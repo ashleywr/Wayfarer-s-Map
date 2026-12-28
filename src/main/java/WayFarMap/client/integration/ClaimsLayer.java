@@ -56,7 +56,12 @@ public final class ClaimsLayer {
      * Chunks the player just unclaimed, with the time. ServerUtilities only marks unclaimed chunks invalid and drops
      * them in a later cleanup, and until then its map updates still list them; they stay hidden here meanwhile.
      */
-    private static final Map<Long, Long> unclaimed = new HashMap<>();
+    private static final Map<Integer, Map<Long, Long>> hidden = new HashMap<>();
+
+    public static void reset() {
+        hidden.clear();
+    }
+
     private static final long UNCLAIMED_MAX_MS = 60_000, UNCLAIMED_MIN_MS = 6000;
     private static boolean haveCounts;
     private static int claimed, maxClaimed, loaded, maxLoaded;
@@ -130,7 +135,8 @@ public final class ClaimsLayer {
     }
 
     private static ClientClaimedChunks.ChunkData get(int chunkX, int chunkZ, int dimension) {
-        if (!unclaimed.isEmpty() && unclaimed.containsKey(pack(chunkX, chunkZ))) {
+        Map<Long, Long> unclaimed = hidden.get(dimension);
+        if (unclaimed != null && unclaimed.containsKey(pack(chunkX, chunkZ))) {
             return null;
         }
         return NavigatorIntegration.CLAIMS.get(new ChunkDimPos(chunkX, chunkZ, dimension));
@@ -138,7 +144,8 @@ public final class ClaimsLayer {
 
     /** Stops hiding unclaimed chunks once the server no longer lists them (or after a minute). */
     private static void expireUnclaimed(int dimension) {
-        if (unclaimed.isEmpty()) {
+        Map<Long, Long> unclaimed = hidden.get(dimension);
+        if (unclaimed == null || unclaimed.isEmpty()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -441,6 +448,7 @@ public final class ClaimsLayer {
         }
 
         // Show the result before the server answers, the way ServerUtilities' own map integration does.
+        Map<Long, Long> unclaimed = hidden.computeIfAbsent(dimension, d -> new HashMap<>());
         long now = System.currentTimeMillis();
         for (ChunkCoordIntPair chunk : chunks) {
             long packed = pack(chunk.chunkXPos, chunk.chunkZPos);

@@ -1072,7 +1072,7 @@ public final class ChunkLoadServer {
                 new S26PacketMapChunkBulk(toSend.subList(from, Math.min(toSend.size(), from + PER_PACKET))));
         }
         for (Chunk chunk : toSend) {
-            for (Object o : chunk.chunkTileEntityMap.values()) {
+            for (Object o : new ArrayList<>(chunk.chunkTileEntityMap.values())) {
                 TileEntity tileEntity = (TileEntity) o;
                 try {
                     Packet packet = tileEntity.getDescriptionPacket();

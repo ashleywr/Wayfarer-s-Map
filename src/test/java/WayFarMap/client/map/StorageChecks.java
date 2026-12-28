@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -15,6 +16,7 @@ import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.client.waypoint.WaypointChecks;
 import WayFarMap.io.AsyncLog;
 import WayFarMap.io.SafeFile;
+import WayFarMap.io.WorldIdentity;
 import WayFarMap.io.WorldWrites;
 import WayFarMap.share.ChunkCodecChecks;
 import WayFarMap.share.ChunkSetChecks;
@@ -30,6 +32,7 @@ public final class StorageChecks {
         Path root = Files.createTempDirectory("wayfarer-storage");
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
+            transfers(root);
             replacement(root);
             diagnostics(root);
             flatExport(root, worker);
@@ -52,6 +55,39 @@ public final class StorageChecks {
                 }
             }
         }
+    }
+
+    private static void transfers(Path root) throws IOException {
+        File address = Files.createDirectories(root.resolve("servers/host")).toFile();
+        UUID first = UUID.randomUUID(), reset = UUID.randomUUID();
+        check(address.equals(WorldIdentity.resolve(address, first)));
+        check(address.equals(WorldIdentity.resolve(root.resolve("servers/alias").toFile(), first)));
+        File second = WorldIdentity.resolve(address, reset);
+        check(second.getName().equals("host-" + reset.toString().substring(0, 8)));
+        File idFile = new File(address, "map-id.txt");
+        UUID map = WorldIdentity.readOrCreate(idFile);
+        check(map != null && map.equals(WorldIdentity.readOrCreate(idFile)));
+        check(!map.equals(WorldIdentity.readOrCreate(new File(second, "map-id.txt"))));
+
+        MapReceipt gap = new MapReceipt(1, 0);
+        check(!gap.accept(1, 1));
+        gap.finish(0, 123);
+        check(!gap.stored());
+        MapReceipt batch = new MapReceipt(2, 0);
+        MapRegion region = new MapRegion(1, 2);
+        region.setPixel(2, 3, 0xffabcdef);
+        long target = region.revision();
+        check(batch.accept(0, 2));
+        batch.track(region);
+        batch.applied();
+        batch.finish(1, 123);
+        check(!batch.complete());
+        batch.applied();
+        region.saveDone(target, false);
+        check(batch.complete() && !batch.stored());
+        region.setPixel(3, 4, 0xff234567);
+        region.saveDone(target, true);
+        check(batch.stored() && region.isSaveDirty());
     }
 
     private static void shutdown(Path root, ExecutorService worker) throws Exception {

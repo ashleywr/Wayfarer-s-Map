@@ -39,6 +39,22 @@ public final class ChunkCodecChecks {
         reject(Arrays.copyOf(packed, packed.length - 1));
         reject(new byte[ChunkCodec.MAX_PACKED + 1]);
         check(ChunkCodec.decode(packed, ChunkCodec.MAX_BYTES - 1) == null);
+        chunk.light = new byte[ChunkRecord.AREA];
+        chunk.bare = new int[ChunkRecord.AREA];
+        random.nextBytes(chunk.light);
+        for (int i = 0; i < chunk.bare.length; i++) chunk.bare[i] = random.nextInt();
+        byte[] modern = ChunkCodec.encode(Collections.nCopies(ChunkCodec.EXTENDED_RECORDS, chunk), true);
+        decoded = ChunkCodec.decode(modern, ChunkCodec.EXTENDED_BYTES, true);
+        check(decoded != null && decoded.get(0).contentHash() == chunk.contentHash());
+        check(ChunkCodec.decode(modern, ChunkCodec.EXTENDED_BYTES - 1, true) == null);
+        check(ChunkCodec.decode(modern, ChunkCodec.MAX_BYTES) == null);
+        check(Arrays.equals(packed, ChunkCodec.encode(Collections.nCopies(32, chunk))));
+        chunk.time = 15000;
+        chunk.translate(ChunkRecord.clockOffset(1000, 15500), 1000);
+        check(chunk.time == 500);
+        chunk.time = Long.MAX_VALUE;
+        chunk.translate(100, 1000);
+        check(chunk.time == 1000);
         chunk.biomes = null;
         reject(ChunkCodec.encode(Collections.nCopies(33, chunk)));
         chunk.layer = -2;
@@ -61,6 +77,8 @@ public final class ChunkCodecChecks {
         UUID player = UUID.randomUUID();
         check(RequestLimits.backfill(player, 1, 0) && !RequestLimits.backfill(player, 1, 1));
         check(RequestLimits.backfill(player, 1, 86400000L));
+        check(!RequestLimits.backfill(player, 4, 86400000L, 4));
+        check(RequestLimits.backfill(player, 4, 86400000L, 3));
         check(RequestLimits.withinBorder(-1875000, 1874999));
         check(!RequestLimits.withinBorder(Integer.MIN_VALUE, 0) && !RequestLimits.withinBorder(0, 1875000));
     }

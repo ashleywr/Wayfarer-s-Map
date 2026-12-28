@@ -10,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import WayFarMap.client.map.iso.BlockStoreChecks;
+import WayFarMap.client.waypoint.WaypointChecks;
 import WayFarMap.io.SafeFile;
 import WayFarMap.share.ChunkCodecChecks;
 import WayFarMap.share.ChunkSetChecks;
@@ -26,6 +27,7 @@ public final class StorageChecks {
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
             replacement(root);
+            WaypointChecks.run(root);
             regions(root, worker);
             BlockStoreChecks.run(root);
             HeaderChecks.run(root);

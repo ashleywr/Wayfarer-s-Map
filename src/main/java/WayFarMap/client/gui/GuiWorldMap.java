@@ -1,11 +1,7 @@
 package WayFarMap.client.gui;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -33,6 +29,7 @@ import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.Tags;
 import WayFarMap.WayFarMap;
+import WayFarMap.io.SafeFile;
 import WayFarMap.client.IsoEntityDrawer;
 import WayFarMap.client.KeyHandler;
 import WayFarMap.client.Lang;
@@ -4707,16 +4704,16 @@ public class GuiWorldMap extends ScaledScreen {
      */
     private static final String VIEW_FILE = "map-view.properties";
 
-    private static Properties readViews(File file) {
-        Properties views = new Properties();
-        if (file.isFile()) {
-            try (InputStream in = new FileInputStream(file)) {
+    private static SafeFile.Loaded<Properties> readViews(File file) {
+        return SafeFile.load(file, in -> {
+            Properties views = new Properties();
+            try {
                 views.load(in);
-            } catch (IOException e) {
-                // Lost view positions only mean the map opens at the player.
+            } catch (IllegalArgumentException e) {
+                throw new SafeFile.Damaged(e);
             }
-        }
-        return views;
+            return views;
+        });
     }
 
     /** Opens the map where it was closed; false if there is nothing saved (or its dimension has no map). */
@@ -4726,7 +4723,9 @@ public class GuiWorldMap extends ScaledScreen {
             return false;
         }
         int playerDimension = mc.theWorld.provider.dimensionId;
-        String saved = readViews(new File(worldDirectory, VIEW_FILE)).getProperty("dim" + playerDimension);
+        Properties views = readViews(new File(worldDirectory, VIEW_FILE)).value;
+        if (views == null) return false;
+        String saved = views.getProperty("dim" + playerDimension);
         if (saved == null) {
             return false;
         }
@@ -4736,6 +4735,7 @@ public class GuiWorldMap extends ScaledScreen {
             double x = Double.parseDouble(parts[1]);
             double z = Double.parseDouble(parts[2]);
             int zoom = Integer.parseInt(parts[3]);
+            if (!Double.isFinite(x) || !Double.isFinite(z)) return false;
             if (dimension != playerDimension) {
                 boolean known = false;
                 for (MapManager.SavedDimension other : MapManager.INSTANCE.listSavedDimensions()) {
@@ -4763,12 +4763,14 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         File file = new File(worldDirectory, VIEW_FILE);
-        Properties views = readViews(file);
+        SafeFile.Loaded<Properties> result = readViews(file);
+        if (!result.writable()) return;
+        Properties views = result.value == null ? new Properties() : result.value;
         views.setProperty(
             "dim" + mc.theWorld.provider.dimensionId,
             viewDimension() + ";" + centerX + ";" + centerZ + ";" + zoomIndex);
-        try (OutputStream out = new FileOutputStream(file)) {
-            views.store(out, "WayFarMap: where the world map was last closed, per dimension the player was in");
+        try {
+            SafeFile.replace(file, out -> views.store(out, "WayFarMap: last map position per dimension"));
         } catch (IOException e) {
             WayFarMap.LOG.warn("Could not save the map position to " + file, e);
         }

@@ -104,18 +104,18 @@ public final class ItemRadar {
             return drops;
         }
         long now = world.getTotalWorldTime();
-        String with = Config.itemRange + ":"
-            + Config.itemMinAge
+        String with = Config.itemRange.get() + ":"
+            + Config.itemMinAge.get()
             + ":"
-            + Config.itemGroup
+            + Config.itemGroup.get()
             + ":"
-            + Config.itemXpOrbs
+            + Config.itemXpOrbs.get()
             + ":"
-            + Config.itemHideJunk
+            + Config.itemHideJunk.get()
             + ":"
-            + Config.itemJunk
+            + Config.itemJunk.get()
             + ":"
-            + Config.entityVerticalRange;
+            + Config.entityVerticalRange.get();
         if (world != scannedWorld || now - scannedAt >= SCAN_TICKS || now < scannedAt || !with.equals(scannedWith)) {
             scannedWorld = world;
             scannedAt = now;
@@ -133,8 +133,8 @@ public final class ItemRadar {
 
     private static List<Drop> scan(Minecraft mc, World world) {
         double px = mc.thePlayer.posX, py = mc.thePlayer.posY, pz = mc.thePlayer.posZ;
-        double range = Config.itemRange, rangeSq = range * range;
-        Set<String> hidden = Config.itemHideJunk ? junk() : Collections.<String>emptySet();
+        double range = Config.itemRange.get(), rangeSq = range * range;
+        Set<String> hidden = Config.itemHideJunk.get() ? junk() : Collections.<String>emptySet();
         List<Drop> found = new ArrayList<>();
         List<?> entities = world.loadedEntityList;
         int looked = 0;
@@ -157,7 +157,7 @@ public final class ItemRadar {
                 amount = Math.max(1, stack.stackSize);
                 age = entity.age;
                 left = entity.lifespan - entity.age;
-            } else if (o instanceof EntityXPOrb && Config.itemXpOrbs) {
+            } else if (o instanceof EntityXPOrb && Config.itemXpOrbs.get()) {
                 EntityXPOrb orb = (EntityXPOrb) o;
                 if (orb.isDead) {
                     continue;
@@ -172,8 +172,8 @@ public final class ItemRadar {
             looked++;
             net.minecraft.entity.Entity entity = (net.minecraft.entity.Entity) o;
             double dx = entity.posX - px, dz = entity.posZ - pz;
-            if (dx * dx + dz * dz > rangeSq || Math.abs(entity.posY - py) > Config.entityVerticalRange
-                || age < Config.itemMinAge) {
+            if (dx * dx + dz * dz > rangeSq || Math.abs(entity.posY - py) > Config.entityVerticalRange.get()
+                || age < Config.itemMinAge.get()) {
                 continue;
             }
             // A leftover whose chunk the client no longer has (the server never said it was picked up).
@@ -185,7 +185,7 @@ public final class ItemRadar {
                 continue;
             }
             Drop pile = null;
-            if (Config.itemGroup) {
+            if (Config.itemGroup.get()) {
                 for (Drop drop : found) {
                     if (drop.sameKind(stack) && drop.near(entity.posX, entity.posY, entity.posZ)) {
                         pile = drop;
@@ -204,7 +204,7 @@ public final class ItemRadar {
 
     /** The junk list, read again when the setting changes. */
     private static Set<String> junk() {
-        String source = Config.itemJunk == null ? "" : Config.itemJunk;
+        String source = Config.itemJunk.get() == null ? "" : Config.itemJunk.get();
         if (!source.equals(junkSource)) {
             Set<String> names = new HashSet<>();
             for (String part : source.split("[,;\\s]+")) {

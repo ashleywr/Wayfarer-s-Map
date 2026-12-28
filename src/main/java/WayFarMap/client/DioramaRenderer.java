@@ -248,7 +248,7 @@ final class DioramaRenderer {
         if (x < left || x >= left + side
             || z < top
             || z >= top + side
-            || Math.abs(y - py) > Config.entityVerticalRange
+            || Math.abs(y - py) > Config.entityVerticalRange.get()
             || entity.isDead
             || entity.isInvisible()
             || entity.getHealth() <= 0

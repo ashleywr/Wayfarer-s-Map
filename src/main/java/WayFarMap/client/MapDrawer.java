@@ -718,7 +718,7 @@ public final class MapDrawer {
                 || entity.getHealth() <= 0f
                 || !mc.theWorld.getChunkProvider()
                     .chunkExists(MathHelper.floor_double(entity.posX) >> 4, MathHelper.floor_double(entity.posZ) >> 4)
-                || Math.abs(entity.posY - playerY) > Config.entityVerticalRange
+                || Math.abs(entity.posY - playerY) > Config.entityVerticalRange.get()
                 || entityColor(entity) == 0
                 || heightAlpha(entity, playerY) <= 0f) {
                 continue;
@@ -734,14 +734,14 @@ public final class MapDrawer {
         // The nearest mobs get an icon, the rest a dot; far ones are drawn first so near ones end up on top.
         final double cx = centerX, cz = centerZ;
         mobs.sort((a, b) -> Double.compare(distanceSq(b, cx, cz), distanceSq(a, cx, cz)));
-        int firstIcon = Config.entityIcons ? Math.max(0, mobs.size() - Config.entityIconLimit) : mobs.size();
+        int firstIcon = Config.entityIcons.get() ? Math.max(0, mobs.size() - Config.entityIconLimit.get()) : mobs.size();
         // Icons shrink when zooming out (like waypoints) so they don't cover the map, down to half their size.
         float zoomFactor = (float) Math.max(0.5, Math.min(1.0, Math.pow(scale, 0.4)));
-        float baseIconSize = (playerSize + 2f) * Config.mobIconScale / 100f;
+        float baseIconSize = (playerSize + 2f) * Config.mobIconScale.get() / 100f;
         float iconSize = Math.max(4f, baseIconSize * zoomFactor);
         // Zoomed in, they grow to cover the block the mob stands on (up to a few times their usual size), so they
         // aren't specks on huge blocks.
-        iconSize = Math.max(iconSize, (float) Math.min(scale * Config.mobIconScale / 100f, baseIconSize * ZOOM_GROWTH));
+        iconSize = Math.max(iconSize, (float) Math.min(scale * Config.mobIconScale.get() / 100f, baseIconSize * ZOOM_GROWTH));
         float nameScale = Math.max(4f, playerSize * zoomFactor) / 10f;
         playerSize = Math.max(Math.max(4f, playerSize * zoomFactor), (float) Math.min(scale, playerSize * ZOOM_GROWTH));
         FontRenderer font = mc.fontRenderer;
@@ -758,7 +758,7 @@ public final class MapDrawer {
                 && sy >= y + half
                 && sx <= x + width - half
                 && sy <= y + height - half) {
-                if (Config.mobFacing) {
+                if (Config.mobFacing.get()) {
                     // On the map itself (turning with the minimap), under the icon.
                     drawFacing(entity, sx, sy, half, color, alpha, partialTicks);
                 }
@@ -851,10 +851,10 @@ public final class MapDrawer {
             (a, b) -> Double.compare(
                 (b.x - playerX) * (b.x - playerX) + (b.z - playerZ) * (b.z - playerZ),
                 (a.x - playerX) * (a.x - playerX) + (a.z - playerZ) * (a.z - playerZ)));
-        int firstIcon = Math.max(0, shown.size() - Config.entityIconLimit);
+        int firstIcon = Math.max(0, shown.size() - Config.entityIconLimit.get());
         float zoomFactor = (float) Math.max(0.5, Math.min(1.0, Math.pow(scale, 0.4)));
         // Sized like the mobs' icons (drawEntities, with their size setting), a little smaller.
-        float share = ITEM_ICON_SHARE * Config.mobIconScale / 100f * Config.itemIconScale / 100f;
+        float share = ITEM_ICON_SHARE * Config.mobIconScale.get() / 100f * Config.itemIconScale.get() / 100f;
         float base = (baseSize + 2f) * share;
         float iconSize = Math.max(4f, base * zoomFactor);
         iconSize = Math.max(iconSize, (float) Math.min(scale * share, base * ZOOM_GROWTH));
@@ -916,7 +916,7 @@ public final class MapDrawer {
 
     /** Opacity of an item about to vanish: it blinks, quicker in its last seconds. */
     private static float blink(ItemRadar.Drop drop, long millis) {
-        if (!Config.itemDespawnBlink || drop.ticksLeft >= ItemRadar.BLINK_TICKS) {
+        if (!Config.itemDespawnBlink.get() || drop.ticksLeft >= ItemRadar.BLINK_TICKS) {
             return 1f;
         }
         double period = drop.ticksLeft < ItemRadar.BLINK_TICKS / 5 ? 400.0 : 1000.0;
@@ -1025,7 +1025,7 @@ public final class MapDrawer {
         if (away <= 0) {
             return 1f;
         }
-        double range = Math.max(1, Config.entityVerticalRange - FADE_START);
+        double range = Math.max(1, Config.entityVerticalRange.get() - FADE_START);
         double t = Math.min(1, away / range);
         // Eased: fades slowly at first, then quicker.
         return (float) (1 - t * t * (3 - 2 * t));
@@ -1126,7 +1126,7 @@ public final class MapDrawer {
 
     /** How far the outline can reach outside the icon, in the drawing's units. */
     private static double outlineOutside() {
-        return Math.max(0, Config.mobFrameWidth) * readPixel;
+        return Math.max(0, Config.mobFrameWidth.get()) * readPixel;
     }
 
     private static int withAlpha(int color, float alpha) {
@@ -1200,15 +1200,15 @@ public final class MapDrawer {
     /** Whether names are shown for the mob's kind, told apart as for its frame color. */
     private static boolean namesShown(EntityLivingBase entity) {
         if (isPet(entity)) {
-            return Config.petNames;
+            return Config.petNames.get();
         }
         if (entity instanceof IMob) {
-            return Config.hostileNames;
+            return Config.hostileNames.get();
         }
         if (isFriendly(entity)) {
-            return Config.friendlyNames;
+            return Config.friendlyNames.get();
         }
-        return entity instanceof EntityAmbientCreature ? Config.ambientNames : Config.neutralNames;
+        return entity instanceof EntityAmbientCreature ? Config.ambientNames.get() : Config.neutralNames.get();
     }
 
     /** Small name centered under an icon, at {@code textScale} of the normal text size. */
@@ -1255,13 +1255,13 @@ public final class MapDrawer {
      */
     static void drawMob(FontRenderer font, EntityLivingBase entity, double sx, double sy, float iconSize, int color,
         float alpha, float textScale) {
-        if (!Config.entityIcons) {
+        if (!Config.entityIcons.get()) {
             drawDot(sx, sy, 1.5f, withAlpha(color, alpha), alpha);
             return;
         }
         readMatrices();
         float half = iconSize / 2f;
-        if (Config.mobFacing && entity != null) {
+        if (Config.mobFacing.get() && entity != null) {
             drawFacing(entity, sx, sy, half, color, alpha, 1f);
         }
         drawEntityIcon(entity, sx, sy, iconSize, color, alpha, 0f);
@@ -1280,8 +1280,8 @@ public final class MapDrawer {
         double cx = (bounds[0] + bounds[2]) / 2, cy = (bounds[1] + bounds[3]) / 2;
         float shown = (float) (bounds[2] - bounds[0]);
         double pixel = bounds[4];
-        int outlineWidth = Math.max(0, Config.mobFrameWidth);
-        int outlineColor = withAlpha(color, alpha * Config.mobFrameOpacity / 100f);
+        int outlineWidth = Math.max(0, Config.mobFrameWidth.get());
+        int outlineColor = withAlpha(color, alpha * Config.mobFrameOpacity.get() / 100f);
         if (entity == null || !MobIcons.draw(entity, cx, cy, shown, alpha, pixel, outlineWidth, outlineColor)
             && !EntityIcons.drawFace(entity, cx, cy, shown, alpha, pixel, outlineWidth, outlineColor)) {
             drawDot(cx, cy, 1f, withAlpha(color, alpha), alpha);

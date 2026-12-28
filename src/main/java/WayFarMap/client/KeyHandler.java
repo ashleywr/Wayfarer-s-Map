@@ -288,31 +288,31 @@ public class KeyHandler {
         }
         if (HOSTILE_MOBS.isPressed()) {
             Config.toggleHostileMobs();
-            tell(mc, HOSTILE_MOBS, Config.showHostileMobs);
+            tell(mc, HOSTILE_MOBS, Config.showHostileMobs.get());
         }
         if (PASSIVE_MOBS.isPressed()) {
             Config.toggleNeutralMobs();
-            tell(mc, PASSIVE_MOBS, Config.showPassiveMobs);
+            tell(mc, PASSIVE_MOBS, Config.showPassiveMobs.get());
         }
         if (AMBIENT_MOBS.isPressed()) {
             Config.toggleAmbientMobs();
-            tell(mc, AMBIENT_MOBS, Config.showAmbientMobs);
+            tell(mc, AMBIENT_MOBS, Config.showAmbientMobs.get());
         }
         if (FRIENDLY_MOBS.isPressed()) {
             Config.toggleFriendlyMobs();
-            tell(mc, FRIENDLY_MOBS, Config.showOtherEntities);
+            tell(mc, FRIENDLY_MOBS, Config.showOtherEntities.get());
         }
         if (PETS.isPressed()) {
             Config.togglePets();
-            tell(mc, PETS, Config.showPets);
+            tell(mc, PETS, Config.showPets.get());
         }
         if (PLAYERS.isPressed()) {
             Config.toggleOtherPlayers();
-            tell(mc, PLAYERS, Config.showOtherPlayers);
+            tell(mc, PLAYERS, Config.showOtherPlayers.get());
         }
         if (ITEMS.isPressed()) {
             Config.toggleItems();
-            tell(mc, ITEMS, Config.showItems);
+            tell(mc, ITEMS, Config.showItems.get());
         }
         if (LIGHT.isPressed()) {
             Config.setMapLightMode((Config.mapLightMode.get() + 1) % LIGHT_MODE_KEYS.length);

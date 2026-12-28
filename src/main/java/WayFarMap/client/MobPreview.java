@@ -48,15 +48,15 @@ public final class MobPreview {
     private static boolean shown(int kind) {
         switch (kind) {
             case 0:
-                return Config.showHostileMobs;
+                return Config.showHostileMobs.get();
             case 1:
-                return Config.showPassiveMobs;
+                return Config.showPassiveMobs.get();
             case 2:
-                return Config.showAmbientMobs;
+                return Config.showAmbientMobs.get();
             case 3:
-                return Config.showOtherEntities;
+                return Config.showOtherEntities.get();
             default:
-                return Config.showPets;
+                return Config.showPets.get();
         }
     }
 
@@ -100,8 +100,8 @@ public final class MobPreview {
     /** Draws the kinds side by side in the area, their names along its top. */
     public static void draw(FontRenderer font, int left, int top, int right, int bottom) {
         EntityLivingBase[][] all = mobs(Minecraft.getMinecraft().theWorld);
-        float size = ICON_SIZE * Config.mobIconScale / 100f;
-        int frame = Config.entityIcons ? Math.max(0, Config.mobFrameWidth) : 0;
+        float size = ICON_SIZE * Config.mobIconScale.get() / 100f;
+        int frame = Config.entityIcons.get() ? Math.max(0, Config.mobFrameWidth.get()) : 0;
         double seconds = System.currentTimeMillis() / 1000.0;
         double columnWidth = (right - left) / (double) KINDS.length;
         // A little over the middle under the names: room for a pet's name under its icon.

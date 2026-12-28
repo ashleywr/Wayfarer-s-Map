@@ -306,59 +306,59 @@ public static final BoolOption showPlants;
 public static final IntOption chunksScannedPerTick;
 public static final IntOption autosaveIntervalSeconds;
 
-    public static boolean showOtherPlayers = true;
+public static final BoolOption showOtherPlayers;
     /** Hostile mobs (red). */
-    public static boolean showHostileMobs = true;
+public static final BoolOption showHostileMobs;
     /** Neutral mobs: animals and the like (grey). */
-    public static boolean showPassiveMobs = true;
+public static final BoolOption showPassiveMobs;
     /** Ambient mobs: bats and the like (purple). */
-    public static boolean showAmbientMobs = true;
+public static final BoolOption showAmbientMobs;
     /** Friendly mobs: villagers, traders, golems (green). */
-    public static boolean showOtherEntities = true;
+public static final BoolOption showOtherEntities;
     /** Tamed mobs (blue). */
-    public static boolean showPets = true;
+public static final BoolOption showPets;
     /** Width of the colored outline along mob icons, in screen pixels. */
-    public static int mobFrameWidth = 1;
+public static final IntOption mobFrameWidth;
     /** Outline opacity and icon size, in percent. */
-    public static int mobFrameOpacity = 100, mobIconScale = 100;
+public static final IntOption mobFrameOpacity, mobIconScale;
     /** A small arrow at the mob's icon pointing where it looks. */
-    public static boolean mobFacing = true;
+public static final BoolOption mobFacing;
     /** Names of pets (given with a name tag) under their icon. */
-    public static boolean petNames = true;
+public static final BoolOption petNames;
     /** Names given with a name tag under the icons of hostile, neutral, ambient and friendly mobs. */
-    public static boolean hostileNames = true, neutralNames = true, ambientNames = true, friendlyNames = true;
+public static final BoolOption hostileNames, neutralNames, ambientNames, friendlyNames;
 
     /**
      * The item radar: items lying on the ground near the player (what was dropped clearing out an ore vein), off by
      * default.
      */
-    public static boolean showItems;
+public static final BoolOption showItems;
     /** On joining a world, tell in the chat whether a new version is out: 0 = never, 1 = only then, 2 = always. */
 public static final ChoiceOption updateCheck;
     /** Experience orbs too, as green dots. */
-    public static boolean itemXpOrbs = true;
+public static final BoolOption itemXpOrbs;
     /** Items of the same kind lying together are one icon with their count. */
-    public static boolean itemGroup = true;
+public static final BoolOption itemGroup;
     /** Icons blink when their item is about to vanish. */
-    public static boolean itemDespawnBlink = true;
+public static final BoolOption itemDespawnBlink;
     /** The items of {@link #itemJunk} are left out. */
-    public static boolean itemHideJunk = true;
+public static final BoolOption itemHideJunk;
     /** How far from the player items are shown, in blocks. */
-    public static int itemRange = 48;
+public static final IntOption itemRange;
     /** Items are shown once they have been on the ground this many ticks (not those one just threw). */
-    public static int itemMinAge = 10;
+public static final IntOption itemMinAge;
     /** Size of item icons, in percent of the usual size. */
-    public static int itemIconScale = 100;
+public static final IntOption itemIconScale;
     public static final String DEFAULT_ITEM_JUNK = "minecraft:cobblestone, minecraft:stone, minecraft:dirt, "
         + "minecraft:gravel, minecraft:sand, minecraft:netherrack, minecraft:end_stone, minecraft:flint, "
         + "minecraft:rotten_flesh, minecraft:bone, minecraft:string, minecraft:arrow, minecraft:spider_eye, "
         + "minecraft:sapling, gregtech:gt.blockgranites, gregtech:gt.blockstones";
     /** Items the radar leaves out: registry names, optionally with :meta, separated by commas. */
-    public static String itemJunk = DEFAULT_ITEM_JUNK;
+public static final StringOption itemJunk;
 
-    public static boolean entityIcons = true;
-    public static int entityIconLimit = 128;
-    public static int entityVerticalRange = 32;
+public static final BoolOption entityIcons;
+public static final IntOption entityIconLimit;
+public static final IntOption entityVerticalRange;
 
     public static boolean waypointsInWorld = true;
     public static boolean waypointsOnMinimap = true;
@@ -643,224 +643,49 @@ public static final ChoiceOption updateCheck;
         c = CATEGORY_ENTITIES;
         group("shown");
         parent(null);
-        bool(
-            c,
-            "showOtherPlayers",
-            "Show other players on the maps.",
-            true,
-            () -> showOtherPlayers,
-            v -> showOtherPlayers = v);
+        showOtherPlayers = bool(c, "showOtherPlayers", "Show other players on the maps.", true);
         // The mobs' own tab; still saved under the entities, where they were before.
         tab(TAB_MOBS);
         group("shown");
-        bool(
-            c,
-            "showHostileMobs",
-            "Show hostile mobs on the maps (red frame).",
-            true,
-            () -> showHostileMobs,
-            v -> showHostileMobs = v);
-        bool(
-            c,
-            "showPassiveMobs",
-            "Show neutral mobs: cows, sheep and other animals (grey frame).",
-            true,
-            () -> showPassiveMobs,
-            v -> showPassiveMobs = v);
-        bool(
-            c,
-            "showAmbientMobs",
-            "Show ambient mobs: bats and the like (purple frame).",
-            true,
-            () -> showAmbientMobs,
-            v -> showAmbientMobs = v);
-        bool(
-            c,
-            "showOtherEntities",
-            "Show friendly mobs: villagers, traders, golems (green frame).",
-            true,
-            () -> showOtherEntities,
-            v -> showOtherEntities = v);
-        bool(c, "showPets", "Show tamed mobs (blue frame).", true, () -> showPets, v -> showPets = v);
-        integer(
-            c,
-            "verticalRange",
-            "Only show mobs at most this many blocks above or below you; those below fade out the lower they are.",
-            32,
-            4,
-            256,
-            4,
-            () -> entityVerticalRange,
-            v -> entityVerticalRange = v);
+        showHostileMobs = bool(c, "showHostileMobs", "Show hostile mobs on the maps (red frame).", true);
+        showPassiveMobs = bool(c, "showPassiveMobs", "Show neutral mobs: cows, sheep and other animals (grey frame).", true);
+        showAmbientMobs = bool(c, "showAmbientMobs", "Show ambient mobs: bats and the like (purple frame).", true);
+        showOtherEntities = bool(c, "showOtherEntities", "Show friendly mobs: villagers, traders, golems (green frame).", true);
+        showPets = bool(c, "showPets", "Show tamed mobs (blue frame).", true);
+        entityVerticalRange = integer(c, "verticalRange", "Only show mobs at most this many blocks above or below you; those below fade out the lower they are.", 32, 4, 256, 4);
         group("icons");
         parent(null);
-        bool(
-            c,
-            "icons",
-            "Draw mobs as a small icon of their face instead of dots.",
-            true,
-            () -> entityIcons,
-            v -> entityIcons = v);
+        entityIcons = bool(c, "icons", "Draw mobs as a small icon of their face instead of dots.", true);
         parent("icons");
-        integer(
-            c,
-            "iconLimit",
-            "Only the nearest this many mobs get an icon, the rest are dots.",
-            128,
-            4,
-            256,
-            4,
-            () -> entityIconLimit,
-            v -> entityIconLimit = v);
-        integer(
-            c,
-            "frameWidth",
-            "Width of the colored outline along mob icons, in screen pixels. 0 turns the outline off.",
-            1,
-            0,
-            3,
-            1,
-            () -> mobFrameWidth,
-            v -> mobFrameWidth = v);
+        entityIconLimit = integer(c, "iconLimit", "Only the nearest this many mobs get an icon, the rest are dots.", 128, 4, 256, 4);
+        mobFrameWidth = integer(c, "frameWidth", "Width of the colored outline along mob icons, in screen pixels. 0 turns the outline off.", 1, 0, 3, 1);
         // Only with a visible outline.
-        when(() -> mobFrameWidth > 0);
-        integer(
-            c,
-            "frameOpacity",
-            "How opaque the colored outline along mob icons is, in percent.",
-            100,
-            10,
-            100,
-            5,
-            () -> mobFrameOpacity,
-            v -> mobFrameOpacity = v);
+        when(() -> mobFrameWidth.get() > 0);
+        mobFrameOpacity = integer(c, "frameOpacity", "How opaque the colored outline along mob icons is, in percent.", 100, 10, 100, 5);
         when(null);
-        integer(
-            c,
-            "iconScale",
-            "Size of mob icons, in percent of the usual size.",
-            100,
-            50,
-            250,
-            10,
-            () -> mobIconScale,
-            v -> mobIconScale = v);
-        bool(
-            c,
-            "facing",
-            "A small arrow at each mob's icon pointing where it looks.",
-            true,
-            () -> mobFacing,
-            v -> mobFacing = v);
+        mobIconScale = integer(c, "iconScale", "Size of mob icons, in percent of the usual size.", 100, 50, 250, 10);
+        mobFacing = bool(c, "facing", "A small arrow at each mob's icon pointing where it looks.", true);
         // Names given with a name tag, each kind of mob on its own.
         group("names");
         parent(null);
-        bool(
-            c,
-            "hostileNames",
-            "Names of hostile mobs (given with a name tag) under their icon.",
-            true,
-            () -> hostileNames,
-            v -> hostileNames = v);
-        bool(
-            c,
-            "neutralNames",
-            "Names of neutral mobs (given with a name tag) under their icon.",
-            true,
-            () -> neutralNames,
-            v -> neutralNames = v);
-        bool(
-            c,
-            "ambientNames",
-            "Names of ambient mobs (given with a name tag) under their icon.",
-            true,
-            () -> ambientNames,
-            v -> ambientNames = v);
-        bool(
-            c,
-            "friendlyNames",
-            "Names of friendly mobs (given with a name tag) under their icon.",
-            true,
-            () -> friendlyNames,
-            v -> friendlyNames = v);
-        bool(
-            c,
-            "petNames",
-            "Names of pets (given with a name tag) under their icon.",
-            true,
-            () -> petNames,
-            v -> petNames = v);
+        hostileNames = bool(c, "hostileNames", "Names of hostile mobs (given with a name tag) under their icon.", true);
+        neutralNames = bool(c, "neutralNames", "Names of neutral mobs (given with a name tag) under their icon.", true);
+        ambientNames = bool(c, "ambientNames", "Names of ambient mobs (given with a name tag) under their icon.", true);
+        friendlyNames = bool(c, "friendlyNames", "Names of friendly mobs (given with a name tag) under their icon.", true);
+        petNames = bool(c, "petNames", "Names of pets (given with a name tag) under their icon.", true);
         // The item radar: items lying on the ground, off by default.
         group("items");
         parent(null);
-        bool(
-            c,
-            "showItems",
-            "Show items lying on the ground near you on the maps (an item radar).",
-            false,
-            () -> showItems,
-            v -> showItems = v);
+        showItems = bool(c, "showItems", "Show items lying on the ground near you on the maps (an item radar).", false);
         parent("showItems");
-        integer(
-            c,
-            "itemRange",
-            "Only show items at most this many blocks from you (the client only knows the items near it).",
-            48,
-            8,
-            128,
-            8,
-            () -> itemRange,
-            v -> itemRange = v);
-        integer(
-            c,
-            "itemMinAge",
-            "Only show items that have been on the ground at least this many ticks (20 ticks = 1 second).",
-            10,
-            0,
-            100,
-            5,
-            () -> itemMinAge,
-            v -> itemMinAge = v);
-        bool(
-            c,
-            "itemGroup",
-            "Items of the same kind lying together are drawn as one icon with their count.",
-            true,
-            () -> itemGroup,
-            v -> itemGroup = v);
-        bool(
-            c,
-            "itemDespawnBlink",
-            "Item icons blink when the item is about to vanish.",
-            true,
-            () -> itemDespawnBlink,
-            v -> itemDespawnBlink = v);
-        bool(c, "itemXpOrbs", "Experience orbs too.", true, () -> itemXpOrbs, v -> itemXpOrbs = v);
-        integer(
-            c,
-            "itemIconScale",
-            "Size of item icons, in percent of the usual size.",
-            100,
-            50,
-            250,
-            10,
-            () -> itemIconScale,
-            v -> itemIconScale = v);
-        bool(
-            c,
-            "itemHideJunk",
-            "Leave out the items of itemJunk (cobblestone, dirt and the like).",
-            true,
-            () -> itemHideJunk,
-            v -> itemHideJunk = v);
-        add(new StringOption(
-                c,
-                "itemJunk",
-                "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally "
-                    + "with :meta, separated by commas.",
-                DEFAULT_ITEM_JUNK,
-                () -> itemJunk,
-                v -> itemJunk = v));
+        itemRange = integer(c, "itemRange", "Only show items at most this many blocks from you (the client only knows the items near it).", 48, 8, 128, 8);
+        itemMinAge = integer(c, "itemMinAge", "Only show items that have been on the ground at least this many ticks (20 ticks = 1 second).", 10, 0, 100, 5);
+        itemGroup = bool(c, "itemGroup", "Items of the same kind lying together are drawn as one icon with their count.", true);
+        itemDespawnBlink = bool(c, "itemDespawnBlink", "Item icons blink when the item is about to vanish.", true);
+        itemXpOrbs = bool(c, "itemXpOrbs", "Experience orbs too.", true);
+        itemIconScale = integer(c, "itemIconScale", "Size of item icons, in percent of the usual size.", 100, 50, 250, 10);
+        itemHideJunk = bool(c, "itemHideJunk", "Leave out the items of itemJunk (cobblestone, dirt and the like).", true);
+        itemJunk = add(new StringOption(c, "itemJunk", "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally " + "with :meta, separated by commas.", DEFAULT_ITEM_JUNK, null, null));
         OPTIONS.get(OPTIONS.size() - 1).inSettings = false;
         tab(null);
 
@@ -1470,55 +1295,55 @@ public static final ChoiceOption updateCheck;
 
     /** Whether every kind of mob and other players are shown (the "Mobs" button is not highlighted then). */
     public static boolean allMobsShown() {
-        return showHostileMobs && showPassiveMobs
-            && showAmbientMobs
-            && showOtherEntities
-            && showPets
-            && showOtherPlayers;
+        return showHostileMobs.get() && showPassiveMobs.get()
+            && showAmbientMobs.get()
+            && showOtherEntities.get()
+            && showPets.get()
+            && showOtherPlayers.get();
     }
 
     /** Whether nothing at all is shown: no kind of mob, no other players. */
     public static boolean noMobsShown() {
-        return !showHostileMobs && !showPassiveMobs
-            && !showAmbientMobs
-            && !showOtherEntities
-            && !showPets
-            && !showOtherPlayers
-            && !showItems;
+        return !showHostileMobs.get() && !showPassiveMobs.get()
+            && !showAmbientMobs.get()
+            && !showOtherEntities.get()
+            && !showPets.get()
+            && !showOtherPlayers.get()
+            && !showItems.get();
     }
 
     public static void toggleItems() {
-        showItems = !showItems;
+        showItems.set(!showItems.get());
         save();
     }
 
     public static void toggleNeutralMobs() {
-        showPassiveMobs = !showPassiveMobs;
+        showPassiveMobs.set(!showPassiveMobs.get());
         save();
     }
 
     public static void toggleAmbientMobs() {
-        showAmbientMobs = !showAmbientMobs;
+        showAmbientMobs.set(!showAmbientMobs.get());
         save();
     }
 
     public static void toggleFriendlyMobs() {
-        showOtherEntities = !showOtherEntities;
+        showOtherEntities.set(!showOtherEntities.get());
         save();
     }
 
     public static void togglePets() {
-        showPets = !showPets;
+        showPets.set(!showPets.get());
         save();
     }
 
     public static void toggleHostileMobs() {
-        showHostileMobs = !showHostileMobs;
+        showHostileMobs.set(!showHostileMobs.get());
         save();
     }
 
     public static void toggleOtherPlayers() {
-        showOtherPlayers = !showOtherPlayers;
+        showOtherPlayers.set(!showOtherPlayers.get());
         save();
     }
 
@@ -1629,32 +1454,32 @@ public static final ChoiceOption updateCheck;
     }
 
     public static boolean otherPlayers(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapPlayers.get() : showOtherPlayers;
+        return minimap && minimapOwnMobs.get() ? minimapPlayers.get() : showOtherPlayers.get();
     }
 
     public static boolean hostileMobs(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapHostileMobs.get() : showHostileMobs;
+        return minimap && minimapOwnMobs.get() ? minimapHostileMobs.get() : showHostileMobs.get();
     }
 
     public static boolean passiveMobs(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapPassiveMobs.get() : showPassiveMobs;
+        return minimap && minimapOwnMobs.get() ? minimapPassiveMobs.get() : showPassiveMobs.get();
     }
 
     public static boolean ambientMobs(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapAmbientMobs.get() : showAmbientMobs;
+        return minimap && minimapOwnMobs.get() ? minimapAmbientMobs.get() : showAmbientMobs.get();
     }
 
     public static boolean otherEntities(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapOtherEntities.get() : showOtherEntities;
+        return minimap && minimapOwnMobs.get() ? minimapOtherEntities.get() : showOtherEntities.get();
     }
 
     public static boolean pets(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapPets.get() : showPets;
+        return minimap && minimapOwnMobs.get() ? minimapPets.get() : showPets.get();
     }
 
     /** Whether the item radar is on for this map. */
     public static boolean items(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapItems.get() : showItems;
+        return minimap && minimapOwnMobs.get() ? minimapItems.get() : showItems.get();
     }
 
     // The minimap's keys: a group that was following the world map starts its own settings from what is shown now.
@@ -1697,13 +1522,13 @@ public static final ChoiceOption updateCheck;
 
     public static void ownMinimapMobs() {
         if (!minimapOwnMobs.get()) {
-            minimapPlayers.set(showOtherPlayers);
-            minimapHostileMobs.set(showHostileMobs);
-            minimapPassiveMobs.set(showPassiveMobs);
-            minimapAmbientMobs.set(showAmbientMobs);
-            minimapOtherEntities.set(showOtherEntities);
-            minimapPets.set(showPets);
-            minimapItems.set(showItems);
+            minimapPlayers.set(showOtherPlayers.get());
+            minimapHostileMobs.set(showHostileMobs.get());
+            minimapPassiveMobs.set(showPassiveMobs.get());
+            minimapAmbientMobs.set(showAmbientMobs.get());
+            minimapOtherEntities.set(showOtherEntities.get());
+            minimapPets.set(showPets.get());
+            minimapItems.set(showItems.get());
             minimapOwnMobs.set(true);
         }
     }

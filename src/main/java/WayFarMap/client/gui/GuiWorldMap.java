@@ -1226,25 +1226,25 @@ public class GuiWorldMap extends ScaledScreen {
     /** "Mobs: neutral, ambient, friendly, pets, hostile, players", or that none are shown. */
     private static String mobsButtonText() {
         List<String> shown = new ArrayList<>();
-        if (Config.showPassiveMobs) {
+        if (Config.showPassiveMobs.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.neutral"));
         }
-        if (Config.showAmbientMobs) {
+        if (Config.showAmbientMobs.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.ambient"));
         }
-        if (Config.showOtherEntities) {
+        if (Config.showOtherEntities.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.friendly"));
         }
-        if (Config.showPets) {
+        if (Config.showPets.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.pets"));
         }
-        if (Config.showHostileMobs) {
+        if (Config.showHostileMobs.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.hostile"));
         }
-        if (Config.showOtherPlayers) {
+        if (Config.showOtherPlayers.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.players"));
         }
-        if (Config.showItems) {
+        if (Config.showItems.get()) {
             shown.add(Lang.format("wayfarmap.gui.mobs.items"));
         }
         return Lang.format("wayfarmap.gui.mobs") + ": "
@@ -1255,36 +1255,36 @@ public class GuiWorldMap extends ScaledScreen {
     private void openMobsMenu() {
         List<MenuEntry> entries = new ArrayList<>();
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.neutral", Config.showPassiveMobs, Config::toggleNeutralMobs)
+            addonToggle("wayfarmap.gui.mobs.menu.neutral", Config.showPassiveMobs.get(), Config::toggleNeutralMobs)
                 .icon(Icons.SMALL_NEUTRAL)
                 .iconColor(Theme.TEXT)
                 .key("passive_mobs"));
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.ambient", Config.showAmbientMobs, Config::toggleAmbientMobs)
+            addonToggle("wayfarmap.gui.mobs.menu.ambient", Config.showAmbientMobs.get(), Config::toggleAmbientMobs)
                 .icon(Icons.SMALL_BAT)
                 .iconColor(0xFFB57EDC)
                 .key("ambient_mobs"));
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.friendly", Config.showOtherEntities, Config::toggleFriendlyMobs)
+            addonToggle("wayfarmap.gui.mobs.menu.friendly", Config.showOtherEntities.get(), Config::toggleFriendlyMobs)
                 .icon(Icons.SMALL_HEART)
                 .iconColor(Theme.SUCCESS)
                 .key("friendly_mobs"));
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.pets", Config.showPets, Config::togglePets).icon(Icons.SMALL_PAW)
+            addonToggle("wayfarmap.gui.mobs.menu.pets", Config.showPets.get(), Config::togglePets).icon(Icons.SMALL_PAW)
                 .iconColor(0xFFF2C14E)
                 .key("pets"));
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.hostile", Config.showHostileMobs, Config::toggleHostileMobs)
+            addonToggle("wayfarmap.gui.mobs.menu.hostile", Config.showHostileMobs.get(), Config::toggleHostileMobs)
                 .icon(Icons.SMALL_CREEPER)
                 .iconColor(Theme.DANGER)
                 .key("hostile_mobs"));
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.players", Config.showOtherPlayers, Config::toggleOtherPlayers)
+            addonToggle("wayfarmap.gui.mobs.menu.players", Config.showOtherPlayers.get(), Config::toggleOtherPlayers)
                 .icon(Icons.SMALL_PERSON)
                 .iconColor(Theme.ACCENT)
                 .key("players"));
         entries.add(
-            addonToggle("wayfarmap.gui.mobs.menu.items", Config.showItems, Config::toggleItems)
+            addonToggle("wayfarmap.gui.mobs.menu.items", Config.showItems.get(), Config::toggleItems)
                 .icon(Icons.SMALL_DIAMOND)
                 .iconColor(0xFF5CE0D8)
                 .key("items"));
@@ -1370,10 +1370,10 @@ public class GuiWorldMap extends ScaledScreen {
         updateLayerButtons();
         // Mobs: highlighted while some are hidden, dim when none are shown; a dot when only hostile or only
         // peaceful mobs are left.
-        boolean peaceful = Config.showPassiveMobs || Config.showAmbientMobs
-            || Config.showOtherEntities
-            || Config.showPets;
-        boolean hostile = Config.showHostileMobs;
+        boolean peaceful = Config.showPassiveMobs.get() || Config.showAmbientMobs.get()
+            || Config.showOtherEntities.get()
+            || Config.showPets.get();
+        boolean hostile = Config.showHostileMobs.get();
         mobsButton.active = !Config.allMobsShown();
         mobsButton.dim = Config.noMobsShown();
         mobsButton.badge = peaceful && !hostile ? Theme.SUCCESS : hostile && !peaceful ? Theme.DANGER : 0;

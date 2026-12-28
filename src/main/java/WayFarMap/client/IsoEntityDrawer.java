@@ -243,7 +243,7 @@ public final class IsoEntityDrawer {
             if (teammate) {
                 scale = (float) Math.max(PLAYER_MIN_PIXELS_PER_BLOCK, pixelsPerBlock);
             } else {
-                if (!Config.showOtherPlayers || other.isInvisible() || pixelsPerBlock < MOB_MIN_PIXELS_PER_BLOCK) {
+                if (!Config.showOtherPlayers.get() || other.isInvisible() || pixelsPerBlock < MOB_MIN_PIXELS_PER_BLOCK) {
                     continue;
                 }
                 scale = (float) pixelsPerBlock;

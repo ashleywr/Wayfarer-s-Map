@@ -10,6 +10,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import WayFarMap.Config;
 import WayFarMap.Options;
 import WayFarMap.client.WorldEventsChecks;
@@ -33,47 +37,73 @@ import WayFarMap.share.TeamMergeChecks;
 /** Headless regression checks. Run with ./gradlew storageChecks. */
 public final class StorageChecks {
 
-    private StorageChecks() {}
+    @TempDir
+    Path root;
 
-    public static void main(String[] args) throws Exception {
-        Path root = Files.createTempDirectory("wayfarer-storage");
-        ExecutorService worker = Executors.newSingleThreadExecutor();
-        try {
-            settings();
-            WorldEventsChecks.run();
-            CameraChecks.run();
-            ThemeImageChecks.run();
-            MachineRequestChecks.run();
-            transfers(root);
-            replacement(root);
-            layerSnapshots(root);
-            diagnostics(root);
-            contours(root, worker);
-            flatExport(root, worker);
-            PreviewChecks.run(root);
-            shutdown(root, worker);
-            WaypointChecks.run(root);
-            regions(root, worker);
-            clearCave(root, worker);
-            clean(root);
-            BlockStoreChecks.run(root);
-            HeaderChecks.run(root);
-            TeamMergeChecks.run(root);
-            ChunkCodecChecks.run();
-            ChunkSetChecks.run();
-            System.out.println("Storage checks passed");
-        } finally {
-            worker.shutdownNow();
-            try (java.util.stream.Stream<Path> paths = Files.walk(root)) {
-                for (Path path : paths.sorted(java.util.Comparator.reverseOrder())
-                    .toArray(Path[]::new)) {
-                    Files.delete(path);
-                }
-            }
-        }
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    @AfterEach
+    void closeWorker() {
+        worker.shutdownNow();
     }
 
-    private static void clean(Path root) throws IOException {
+    @Test
+    void worldEvents() throws Exception {
+        WorldEventsChecks.run();
+    }
+
+    @Test
+    void camera() throws Exception {
+        CameraChecks.run();
+    }
+
+    @Test
+    void themeImage() throws Exception {
+        ThemeImageChecks.run();
+    }
+
+    @Test
+    void machineRequest() throws Exception {
+        MachineRequestChecks.run();
+    }
+
+    @Test
+    void preview() throws Exception {
+        PreviewChecks.run(root);
+    }
+
+    @Test
+    void waypoint() throws Exception {
+        WaypointChecks.run(root);
+    }
+
+    @Test
+    void blockStore() throws Exception {
+        BlockStoreChecks.run(root);
+    }
+
+    @Test
+    void header() throws Exception {
+        HeaderChecks.run(root);
+    }
+
+    @Test
+    void teamMerge() throws Exception {
+        TeamMergeChecks.run(root);
+    }
+
+    @Test
+    void chunkCodec() throws Exception {
+        ChunkCodecChecks.run();
+    }
+
+    @Test
+    void chunkSet() throws Exception {
+        ChunkSetChecks.run();
+    }
+
+    @Test
+    void clean() throws IOException {
         MapCleaner cleaner = new MapCleaner();
         Path world = Files.createDirectory(root.resolve("clean"));
         Path dim = Files.createDirectory(world.resolve("dim-18"));
@@ -97,7 +127,8 @@ public final class StorageChecks {
         check(Files.size(outside) == 19);
     }
 
-    private static void settings() {
+    @Test
+    void settings() {
         java.util.Set<String> keys = new java.util.HashSet<>();
         for (Options.Option option : Config.OPTIONS) {
             check(keys.add(option.langKey()));
@@ -120,7 +151,8 @@ public final class StorageChecks {
         Config.flush();
     }
 
-    private static void layerSnapshots(Path root) throws IOException {
+    @Test
+    void layerSnapshots() throws IOException {
         FileQueue queue = FileQueue.LAYERS;
         com.google.gson.Gson gson = new com.google.gson.Gson();
         Path file = Files.createDirectory(root.resolve("layers.json"));
@@ -133,7 +165,8 @@ public final class StorageChecks {
         check(queue.read(file.toFile(), gson, int[].class).value[0] == 50);
     }
 
-    private static void transfers(Path root) throws IOException {
+    @Test
+    void transfers() throws IOException {
         File address = Files.createDirectories(root.resolve("servers/host"))
             .toFile();
         UUID first = UUID.randomUUID(), reset = UUID.randomUUID();
@@ -177,7 +210,8 @@ public final class StorageChecks {
         check(batch.stored() && region.isSaveDirty());
     }
 
-    private static void shutdown(Path root, ExecutorService worker) throws Exception {
+    @Test
+    void shutdown() throws Exception {
         File folder = root.resolve("old")
             .toFile();
         ExecutorService writer = Executors.newSingleThreadExecutor();
@@ -222,7 +256,8 @@ public final class StorageChecks {
         }
     }
 
-    private static void contours(Path root, ExecutorService worker) throws Exception {
+    @Test
+    void contours() throws Exception {
         File dir = Files.createDirectory(root.resolve("contours"))
             .toFile();
         MapDimension map = new MapDimension(0, dir, worker);
@@ -252,7 +287,8 @@ public final class StorageChecks {
                 .render(0, 0)[7 * MapRegion.SIZE] == Topography.picture(east, true)[7 * MapRegion.SIZE]);
     }
 
-    private static void flatExport(Path root, ExecutorService worker) throws Exception {
+    @Test
+    void flatExport() throws Exception {
         File directory = Files.createDirectory(root.resolve("export"))
             .toFile();
         MapDimension map = new MapDimension(0, directory, worker);
@@ -284,12 +320,14 @@ public final class StorageChecks {
         });
         check(end[0] > 0 && end[0] == end[1]);
         check(tiles == 1 && source.skippedRegions() == 1 && broken.isFile());
+        PreviewChecks.checkGenerated(output);
         check(
             javax.imageio.ImageIO.read(output)
                 .getRGB(1, 2) == 0xffabcdef);
     }
 
-    private static void diagnostics(Path root) throws IOException {
+    @Test
+    void diagnostics() throws IOException {
         Path directory = root.resolve("logs");
         AsyncLog log = new AsyncLog("view");
         File last = null;
@@ -307,7 +345,8 @@ public final class StorageChecks {
         }
     }
 
-    private static void replacement(Path root) throws IOException {
+    @Test
+    void replacement() throws IOException {
         File file = root.resolve("state")
             .toFile();
         check(SafeFile.load(file, in -> in.read()).state == SafeFile.State.MISSING);
@@ -328,7 +367,8 @@ public final class StorageChecks {
         check(Files.readAllBytes(file.toPath())[0] == 42);
     }
 
-    private static void clearCave(Path root, ExecutorService worker) throws Exception {
+    @Test
+    void clearCave() throws Exception {
         File directory = root.resolve("dim0/caves/2")
             .toFile();
         MapDimension map = new MapDimension(0, directory, worker);
@@ -351,7 +391,8 @@ public final class StorageChecks {
         check(saved.getChunkTime(31, 0) == 0);
     }
 
-    private static void regions(Path root, ExecutorService worker) throws Exception {
+    @Test
+    void regions() throws Exception {
         File directory = root.resolve("flat")
             .toFile();
         File png = MapRegion.getFile(directory, 0, 0);

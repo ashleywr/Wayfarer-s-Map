@@ -12,11 +12,12 @@ public final class PreviewChecks {
 
     private PreviewChecks() {}
 
-    public static void run(Path root) throws Exception {
-        File picture = root.resolve("picture.png")
-            .toFile();
+    public static void checkGenerated(File picture) throws Exception {
         if (ImageIO.read(PngPreview.file(picture))
             .getRGB(1, 2) != 0xffabcdef) throw new AssertionError();
+    }
+
+    public static void run(Path root) throws Exception {
         File legacy = root.resolve("old.png")
             .toFile();
         int width = 2077, height = 149;

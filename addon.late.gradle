@@ -208,13 +208,15 @@ tasks.register('deleteMod') { t ->
     }
 }
 
-tasks.register('storageChecks', JavaExec) {
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.register('storageChecks') {
     group = 'verification'
     description = 'Checks map file recovery and save ordering without starting Minecraft'
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass.set('WayFarMap.client.map.StorageChecks')
-    systemProperty 'java.awt.headless', 'true'
+    dependsOn tasks.named('test')
 }
 
 // Keep test commands and scripted renderer runs out of the shipped mod.
@@ -234,9 +236,4 @@ if (providers.gradleProperty('wayfarerDev').map { it.toBoolean() }.getOrElse(fal
             systemProperty key, System.getProperty(key, 'false')
         }
     }
-}
-
-// Exercise the platform-independent regression suite during the normal verification lifecycle.
-tasks.named('check') {
-    dependsOn tasks.named('storageChecks')
 }

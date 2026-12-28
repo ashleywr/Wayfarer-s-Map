@@ -379,7 +379,7 @@ public final class ChunkScanner {
             return NO_BLOCK;
         }
         int y = top;
-        if (noSky) {
+        if (noSky && chunk.worldObj.provider.dimensionId != 1) {
             // Under a ceiling (Nether): skip the ceiling, then look for the floor below the first open space.
             top = Math.min(top, 127);
             y = top;

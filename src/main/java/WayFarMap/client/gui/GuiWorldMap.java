@@ -2574,6 +2574,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (id == from) {
             return;
         }
+        camera.flightStart = 0;
         MapManager.INSTANCE.viewDimension(id);
         if (id == mc.theWorld.provider.dimensionId) {
             centerOn(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);

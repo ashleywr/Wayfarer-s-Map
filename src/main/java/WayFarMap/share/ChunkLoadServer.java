@@ -579,7 +579,7 @@ public final class ChunkLoadServer {
 
     /** Starts answering which chunks of every region file of the player's dimension are saved (operators only). */
     private void startScan(EntityPlayerMP player) {
-        if (!player.canCommandSenderUseCommand(2, "wf")) {
+        if (!mayLoad(player)) {
             player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.not_allowed"));
             return;
         }
@@ -620,7 +620,7 @@ public final class ChunkLoadServer {
 
     /** Answers which chunks of the regions are saved in the player's dimension (operators only). */
     private void answerSaved(EntityPlayerMP player, ShareNetwork.SavedRequest message) {
-        if (!player.canCommandSenderUseCommand(2, "wf")) {
+        if (!mayLoad(player)) {
             return;
         }
         WorldServer world = DimensionManager.getWorld(player.dimension);
@@ -683,7 +683,7 @@ public final class ChunkLoadServer {
             .getConfigurationManager().playerEntityList) {
             EntityPlayerMP player = (EntityPlayerMP) o;
             online.add(player.getUniqueID());
-            boolean allowed = player.canCommandSenderUseCommand(2, "wf");
+            boolean allowed = mayLoad(player);
             boolean teleport = canUseTeleport(player);
             Object[] told = toldAllowed.get(player.getUniqueID());
             if (told == null || told[0] != player) {
@@ -708,12 +708,20 @@ public final class ChunkLoadServer {
      * commands a player may use is the one ServerUtilities hooks into (as for {@code /help}), so it takes ranks into
      * account; without ServerUtilities it is the vanilla check.
      */
-    private static boolean canUseTeleport(EntityPlayerMP player) {
+    static boolean canUseTeleport(EntityPlayerMP player) {
+        return mayRun(player, "tp");
+    }
+
+    private static boolean mayLoad(EntityPlayerMP player) {
+        return mayRun(player, "wf");
+    }
+
+    private static boolean mayRun(EntityPlayerMP player, String name) {
         for (Object o : MinecraftServer.getServer()
             .getCommandManager()
             .getPossibleCommands(player)) {
             if (o instanceof net.minecraft.command.ICommand
-                && "tp".equals(((net.minecraft.command.ICommand) o).getCommandName())) {
+                && name.equals(((net.minecraft.command.ICommand) o).getCommandName())) {
                 return true;
             }
         }
@@ -793,7 +801,7 @@ public final class ChunkLoadServer {
      * what it hasn't done yet. Operators only, like the command.
      */
     private void pick(EntityPlayerMP player, ShareNetwork.LoadChunks message) {
-        if (!player.canCommandSenderUseCommand(2, "wf")) {
+        if (!mayLoad(player)) {
             player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.not_allowed"));
             return;
         }

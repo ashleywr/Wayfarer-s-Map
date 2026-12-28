@@ -62,7 +62,7 @@ public final class TeleportServer {
 
     private void teleport(EntityPlayerMP player, ShareNetwork.TeleportRequest request) {
         if (player.playerNetServerHandler == null) return;
-        if (player.isDead || !player.canCommandSenderUseCommand(2, "wf")) {
+        if (player.isDead || !ChunkLoadServer.canUseTeleport(player)) {
             player.addChatMessage(new ChatComponentTranslation("wayfarmap.tp.denied"));
             return;
         }

@@ -12,6 +12,7 @@ import java.util.concurrent.Future;
 import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.io.SafeFile;
 import WayFarMap.share.ChunkCodecChecks;
+import WayFarMap.share.ChunkSetChecks;
 import WayFarMap.share.HeaderChecks;
 
 /** Headless regression checks. Run with ./gradlew storageChecks. */
@@ -28,6 +29,7 @@ public final class StorageChecks {
             BlockStoreChecks.run(root);
             HeaderChecks.run(root);
             ChunkCodecChecks.run();
+            ChunkSetChecks.run();
             System.out.println("Storage checks passed");
         } finally {
             worker.shutdownNow();

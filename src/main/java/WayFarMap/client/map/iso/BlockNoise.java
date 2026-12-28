@@ -20,6 +20,11 @@ final class BlockNoise {
 
     private BlockNoise() {}
 
+    static void clear() {
+        java.util.Arrays.fill(KINDS, UNKNOWN);
+        java.util.Arrays.fill(SAME_AS, (char) 0);
+    }
+
     private static byte kind(int id) {
         byte kind = KINDS[id];
         if (kind != UNKNOWN) {

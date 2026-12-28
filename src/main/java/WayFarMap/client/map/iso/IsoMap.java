@@ -219,6 +219,7 @@ public final class IsoMap implements BlockStore.Listener {
 
     /** The world was left: saves the blocks, waits for it, and frees everything (render thread). */
     public void close() {
+        BlockNoise.clear();
         FreeView.INSTANCE.reset();
         if (writer != null) {
             // The chunks still to be stored first, then everything saved.

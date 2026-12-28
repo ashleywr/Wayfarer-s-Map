@@ -258,7 +258,7 @@ public final class Theme {
             0xFF9DB18F,
             0xFF5A6C55,
             0xC00F1A11).header(0xF03A2A1C)
-                .decor(3, false, 0xFF4F8A32, 0xFF6AA83D, 0xFF3D6D27, 0xFF5C9A38, 0xFF7BBF45, 0xFF447A2B);
+            .decor(3, false, 0xFF4F8A32, 0xFF6AA83D, 0xFF3D6D27, 0xFF5C9A38, 0xFF7BBF45, 0xFF447A2B);
         PALETTES[NETHER] = new Palette(
             false,
             0xC00D0505,
@@ -276,7 +276,7 @@ public final class Theme {
             0xFFB58C80,
             0xFF6B4A44,
             0xC0180A0A).header(0xF03A1416)
-                .decor(5, true, 0xFFFF9A2A, 0xFFFFCF4A, 0xFFE2561A, 0xFFFFB02E, 0xFFD84A12, 0xFFFF7A1A);
+            .decor(5, true, 0xFFFF9A2A, 0xFFFFCF4A, 0xFFE2561A, 0xFFFFB02E, 0xFFD84A12, 0xFFFF7A1A);
         PALETTES[OCEAN] = new Palette(
             false,
             0xC0040C10,
@@ -294,7 +294,7 @@ public final class Theme {
             0xFF84AEB0,
             0xFF466467,
             0xC00A161B).header(0xF0123039)
-                .decor(4, false, 0xFF2F8F86, 0xFF5FC9B5, 0xFF24706D, 0xFF3FA79A);
+            .decor(4, false, 0xFF2F8F86, 0xFF5FC9B5, 0xFF24706D, 0xFF3FA79A);
         PALETTES[END] = new Palette(
             false,
             0xC006040C,
@@ -312,7 +312,7 @@ public final class Theme {
             0xFFA297B8,
             0xFF5A5170,
             0xC0100D18).header(0xF0221C33)
-                .decor(4, false, 0xFF2A1F44, 0xFF8F6FD6, 0xFFE4DD9A, 0xFF8F6FD6);
+            .decor(4, false, 0xFF2A1F44, 0xFF8F6FD6, 0xFFE4DD9A, 0xFF8F6FD6);
         PALETTES[DESERT] = new Palette(
             false,
             0xC0100B05,
@@ -330,7 +330,7 @@ public final class Theme {
             0xFFB6A07C,
             0xFF6E5F47,
             0xC01E170E).header(0xF03C2F1C)
-                .decor(6, false, 0xFFD8B46A, 0xFFC49A52, 0xFFE4C47C, 0xFFB08646);
+            .decor(6, false, 0xFFD8B46A, 0xFFC49A52, 0xFFE4C47C, 0xFFB08646);
         PALETTES[SNOW] = new Palette(
             true,
             0xA0C8D2DC,
@@ -348,7 +348,7 @@ public final class Theme {
             0xFF5B6A7C,
             0xFF9AA6B4,
             0xE0F2F5F8).header(0xF0DBE4EE)
-                .decor(4, false, 0xFFFFFFFF, 0xFFDCE6F2);
+            .decor(4, false, 0xFFFFFFFF, 0xFFDCE6F2);
         Palette vanilla = new Palette(
             true,
             0xC0101010,
@@ -508,7 +508,8 @@ public final class Theme {
         loaded = true;
         Config.setThemeChoices(ids());
         int chosen = indexOf(Config.uiThemeName.get());
-        if (chosen < 0 && Config.uiThemeName.get().isEmpty()) {
+        if (chosen < 0 && Config.uiThemeName.get()
+            .isEmpty()) {
             // A settings file from before themes had names: the number is one of the built-in ones.
             chosen = Math.max(0, Math.min(NAMES.length - 1, Config.uiTheme.get()));
         }

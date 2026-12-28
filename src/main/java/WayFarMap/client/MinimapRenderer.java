@@ -63,7 +63,8 @@ public class MinimapRenderer {
     /** Height of the minimap with the lines of text under it. */
     public static int boxHeight() {
         // The text starts its gap under the map; the last line's height is its font's, not a whole line's.
-        return Config.minimapSize.get() + (shownLines > 0 ? Config.minimapTextGap.get() + shownLines * lineHeight() - 3 : 0);
+        return Config.minimapSize.get()
+            + (shownLines > 0 ? Config.minimapTextGap.get() + shownLines * lineHeight() - 3 : 0);
     }
 
     /** Height of a line of text under the minimap, at its size. */
@@ -73,7 +74,8 @@ public class MinimapRenderer {
 
     /** Left of the minimap on a screen this wide (GUI pixels of the HUD). */
     public static int left(int screenWidth) {
-        return MARGIN + (int) Math.round(Config.minimapX * Math.max(0, screenWidth - 2 * MARGIN - Config.minimapSize.get()));
+        return MARGIN
+            + (int) Math.round(Config.minimapX * Math.max(0, screenWidth - 2 * MARGIN - Config.minimapSize.get()));
     }
 
     /** Top of the minimap on a screen this high. */
@@ -166,7 +168,9 @@ public class MinimapRenderer {
         List<String> lines = lines(mc);
         shownLines = lines.size();
         int size = Config.minimapSize.get();
-        int frame = Config.minimapFrame.get() && Config.minimapShape.get() != Config.SHAPE_DIORAMA ? Config.minimapFrameWidth.get() : 0;
+        int frame = Config.minimapFrame.get() && Config.minimapShape.get() != Config.SHAPE_DIORAMA
+            ? Config.minimapFrameWidth.get()
+            : 0;
         double textWidth = 0;
         for (String line : lines) {
             textWidth = Math.max(textWidth, mc.fontRenderer.getStringWidth(line) * Config.minimapTextScale.get());
@@ -248,8 +252,8 @@ public class MinimapRenderer {
             lines.add(blockX + ", " + MathHelper.floor_double(player.boundingBox.minY) + ", " + blockZ);
         }
         int caveLayer = MapManager.INSTANCE.getActiveCaveLayer();
-        if (caveLayer >= 0
-            && (Config.minimapShape.get() == Config.SHAPE_DIORAMA || Config.displayMode(true) == Config.DISPLAY_BLOCKS)) {
+        if (caveLayer >= 0 && (Config.minimapShape.get() == Config.SHAPE_DIORAMA
+            || Config.displayMode(true) == Config.DISPLAY_BLOCKS)) {
             lines.add(Lang.format("wayfarmap.gui.cave_layer", caveLayer * 16, caveLayer * 16 + 15));
         }
         if (Config.minimapShowBiome.get()) {
@@ -362,7 +366,8 @@ public class MinimapRenderer {
         if (OpenGlHelper.isFramebufferEnabled()) {
             int pixels = Math.max(1, (int) Math.ceil(size * pixelsPerUnit - 1e-6));
             if (diorama) {
-                pixels = DioramaRenderer.bufferSize(pixels, size, Config.minimapZoom.get(), Config.minimapDioramaQuality.get());
+                pixels = DioramaRenderer
+                    .bufferSize(pixels, size, Config.minimapZoom.get(), Config.minimapDioramaQuality.get());
             }
             // The preview has its own, so neither is made again at the other's size every frame.
             Framebuffer buffer = preview ? previewBuffer : hudBuffer;
@@ -562,7 +567,8 @@ public class MinimapRenderer {
             PlayerTrail.draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, playerX, playerZ);
             // Items under the mobs.
             MapDrawer.drawItems(mc, px, pz, scale, 0, 0, inner, inner, 6f, -1, -1);
-            MapDrawer.drawEntities(mc, px, pz, scale, 0, 0, inner, inner, partialTicks, 6f, Config.minimapPlayerNames.get());
+            MapDrawer
+                .drawEntities(mc, px, pz, scale, 0, 0, inner, inner, partialTicks, 6f, Config.minimapPlayerNames.get());
             MapDrawer.drawTeammates(
                 mc,
                 mc.theWorld.provider.dimensionId,

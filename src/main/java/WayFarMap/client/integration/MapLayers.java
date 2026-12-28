@@ -247,7 +247,8 @@ public final class MapLayers {
         if ((Config.showOpisTimes.get() || Config.showOpisLoaded.get()) && Mods.isOpisAllowed()) {
             tip = query(
                 Addon.OPIS,
-                () -> OpisLayer.tooltip(dimension, chunkX, chunkZ, Config.showOpisTimes.get(), Config.showOpisLoaded.get()),
+                () -> OpisLayer
+                    .tooltip(dimension, chunkX, chunkZ, Config.showOpisTimes.get(), Config.showOpisLoaded.get()),
                 null);
         }
         if (local && Config.showClaims.get() && Mods.isClaimsAvailable()) {

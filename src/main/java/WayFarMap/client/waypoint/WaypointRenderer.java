@@ -288,7 +288,8 @@ public class WaypointRenderer {
         if (fullName) {
             return waypoint.name;
         }
-        return Theme.ellipsize(Minecraft.getMinecraft().fontRenderer, waypoint.name, Config.waypointLabelMaxWidth.get());
+        return Theme
+            .ellipsize(Minecraft.getMinecraft().fontRenderer, waypoint.name, Config.waypointLabelMaxWidth.get());
     }
 
     /** Pictures of icons asked for while the world was drawn are taken here, in the inventory's own state. */
@@ -590,7 +591,8 @@ public class WaypointRenderer {
         double dy = y + 0.5 - RenderManager.renderPosY;
         double dz = z - RenderManager.renderPosZ;
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (distance < 0.5 || (limited && Config.waypointMaxDistance.get() > 0 && distance > Config.waypointMaxDistance.get())) {
+        if (distance < 0.5
+            || (limited && Config.waypointMaxDistance.get() > 0 && distance > Config.waypointMaxDistance.get())) {
             return;
         }
         // Far markers are drawn closer (inside the view distance) and scaled to look as if they were at their real

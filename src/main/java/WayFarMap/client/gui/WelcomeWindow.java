@@ -100,7 +100,8 @@ final class WelcomeWindow {
     /** Where things were drawn last, for the clicks: {x0, y0, x1, y1}. */
     private int[] nextRect = new int[4], backRect = new int[4], helpRect = new int[4], closeRect = new int[4],
         versionRect = new int[4];
-    private final String customTheme = Config.uiTheme.get() >= Theme.NAMES.length ? Theme.id(Config.uiTheme.get()) : null;
+    private final String customTheme = Config.uiTheme.get() >= Theme.NAMES.length ? Theme.id(Config.uiTheme.get())
+        : null;
     private final int themeCount = Theme.NAMES.length + (customTheme == null ? 0 : 1);
     private final int[][] makerRects = new int[GuiAbout.MAKERS.length][4];
     private final int[][] linkRects = new int[LINKS.length][4], dotRects = new int[PAGES][4],

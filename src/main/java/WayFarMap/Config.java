@@ -123,9 +123,12 @@ public class Config {
     public static final int MINIMAP_VIEW_FLAT = 0, MINIMAP_VIEW_BARE = 1, MINIMAP_VIEW_TOPO = 2,
         MINIMAP_VIEW_BIOMES = 3;
     public static final ChoiceOption minimapView, minimapLightMode;
-    public static final BoolOption minimapOreVeins, minimapUndergroundFluids, minimapClaims, minimapPowerfails, minimapThaumcraftNodes, minimapWireless, minimapChargers, minimapDrones, minimapGuards, minimapOpisTimes, minimapOpisLoaded, minimapFlight, minimapPollution;
+    public static final BoolOption minimapOreVeins, minimapUndergroundFluids, minimapClaims, minimapPowerfails,
+        minimapThaumcraftNodes, minimapWireless, minimapChargers, minimapDrones, minimapGuards, minimapOpisTimes,
+        minimapOpisLoaded, minimapFlight, minimapPollution;
     public static final BoolOption minimapChunkGrid;
-    public static final BoolOption minimapPlayers, minimapHostileMobs, minimapPassiveMobs, minimapAmbientMobs, minimapOtherEntities, minimapPets;
+    public static final BoolOption minimapPlayers, minimapHostileMobs, minimapPassiveMobs, minimapAmbientMobs,
+        minimapOtherEntities, minimapPets;
     /** Items lying on the ground on the minimap (with its own players and mobs). */
     public static final BoolOption minimapItems;
     /** The player's marker on the world map and the minimap: its look, size (percent), color and outline. */
@@ -406,43 +409,124 @@ public class Config {
         minimapSize = integer(c, "size", "Minimap size in GUI pixels.", 100, 48, 256, 4);
         group("mapView");
         parent(minimapEnabled);
-        minimapShape = choice(c, "shape", "Minimap shape: 0 = square, 1 = round, 2 = local 3D diorama.", SHAPE_SQUARE, new String[] { "square", "round", "diorama" });
-        minimapDioramaQuality = integer(c, "dioramaQuality", "Diorama rendering detail: 0 = 8, 1 = 16, 2 = 32, 3 = 64 pixels per block at most.", 1, 0, ISO_QUALITY_MAX, 1);
-        minimapDioramaMobScale = integer(c, "dioramaMobScale", "Size of mob models in the 3D minimap, as a percentage of their original size.", 65, 30, 150, 5);
-        minimapZoom = choice(c, "zoomLevel", "Minimap zoom level index (0 = farthest: 1 pixel for 8 blocks).", 3, new String[] { "z8", "z4", "z0", "z1", "z2", "z3" });
-        minimapRotate = bool(c, "rotate", "Turn the minimap with the player so the view direction is always up.", false);
+        minimapShape = choice(
+            c,
+            "shape",
+            "Minimap shape: 0 = square, 1 = round, 2 = local 3D diorama.",
+            SHAPE_SQUARE,
+            new String[] { "square", "round", "diorama" });
+        minimapDioramaQuality = integer(
+            c,
+            "dioramaQuality",
+            "Diorama rendering detail: 0 = 8, 1 = 16, 2 = 32, 3 = 64 pixels per block at most.",
+            1,
+            0,
+            ISO_QUALITY_MAX,
+            1);
+        minimapDioramaMobScale = integer(
+            c,
+            "dioramaMobScale",
+            "Size of mob models in the 3D minimap, as a percentage of their original size.",
+            65,
+            30,
+            150,
+            5);
+        minimapZoom = choice(
+            c,
+            "zoomLevel",
+            "Minimap zoom level index (0 = farthest: 1 pixel for 8 blocks).",
+            3,
+            new String[] { "z8", "z4", "z0", "z1", "z2", "z3" });
+        minimapRotate = bool(
+            c,
+            "rotate",
+            "Turn the minimap with the player so the view direction is always up.",
+            false);
         group("compass");
         parent(minimapEnabled);
         minimapCompass = bool(c, "compass", "Show N, E, S and W on the edge of the minimap.", true);
         parent(minimapCompass);
-        minimapCompassScale = decimal(c, "compassScale", "Size of the N, E, S and W letters: 1.0 = the game's font.", 1.0, 0.5, 3.0, 0.1);
+        minimapCompassScale = decimal(
+            c,
+            "compassScale",
+            "Size of the N, E, S and W letters: 1.0 = the game's font.",
+            1.0,
+            0.5,
+            3.0,
+            0.1);
         group("frame");
         parent(minimapEnabled);
         minimapFrame = bool(c, "frame", "Draw a frame around the minimap.", true);
         parent(minimapFrame);
         minimapFrameColor = color(c, "frameColor", "Color of the minimap frame, as #RRGGBB.", MINIMAP_FRAME_COLOR);
-        minimapFrameOpacity = integer(c, "frameOpacity", "How opaque the minimap frame is, in percent: lower lets the world show through it.", 100, 0, 100, 5);
-        minimapFrameWidth = integer(c, "frameWidth", "Thickness of the minimap frame's colored line, in pixels.", 1, 1, 3, 1);
+        minimapFrameOpacity = integer(
+            c,
+            "frameOpacity",
+            "How opaque the minimap frame is, in percent: lower lets the world show through it.",
+            100,
+            0,
+            100,
+            5);
+        minimapFrameWidth = integer(
+            c,
+            "frameWidth",
+            "Thickness of the minimap frame's colored line, in pixels.",
+            1,
+            1,
+            3,
+            1);
         group("info");
         parent(minimapEnabled);
         minimapShowCoordinates = bool(c, "showCoordinates", "Show coordinates under the minimap.", true);
         minimapShowBiome = bool(c, "showBiome", "Show the current biome under the minimap.", true);
-        minimapPlayerNames = bool(c, "playerNames", "Names of other players and teammates under their heads on the minimap.", true);
+        minimapPlayerNames = bool(
+            c,
+            "playerNames",
+            "Names of other players and teammates under their heads on the minimap.",
+            true);
         // Only while there is text under the minimap.
         when(() -> minimapShowCoordinates.get() || minimapShowBiome.get());
-        minimapTextScale = decimal(c, "textScale", "Size of the coordinates and the biome under the minimap: 1.0 = the game's font.", 1.0, 0.5, 2.0, 0.25);
-        minimapTextGap = integer(c, "textGap", "Room between the minimap and the text under it, in pixels.", 3, 0, 16, 1);
+        minimapTextScale = decimal(
+            c,
+            "textScale",
+            "Size of the coordinates and the biome under the minimap: 1.0 = the game's font.",
+            1.0,
+            0.5,
+            2.0,
+            0.25);
+        minimapTextGap = integer(
+            c,
+            "textGap",
+            "Room between the minimap and the text under it, in pixels.",
+            3,
+            0,
+            16,
+            1);
 
         group("ownView");
         parent(minimapEnabled);
         minimapOwnView = bool(c, "ownView", "The minimap has its own map view instead of the world map's.", false);
         parent(minimapOwnView);
-        minimapView = choice(c, "view", "Minimap view: 0 = 2D, 1 = 2D without plants (also hides diorama plants), 2 = topography, 3 = biomes.", MINIMAP_VIEW_FLAT, new String[] { "flat", "bare", "topo", "biomes" });
-        minimapLightMode = choice(c, "light", "Minimap lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.", LIGHT_AUTO, new String[] { "auto", "day", "night" });
+        minimapView = choice(
+            c,
+            "view",
+            "Minimap view: 0 = 2D, 1 = 2D without plants (also hides diorama plants), 2 = topography, 3 = biomes.",
+            MINIMAP_VIEW_FLAT,
+            new String[] { "flat", "bare", "topo", "biomes" });
+        minimapLightMode = choice(
+            c,
+            "light",
+            "Minimap lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.",
+            LIGHT_AUTO,
+            new String[] { "auto", "day", "night" });
         tab(TAB_MOD_LAYERS);
         group("ownLayers");
         parent(minimapEnabled);
-        minimapOwnLayers = bool(c, "ownLayers", "The minimap has its own choice of mod layers instead of the world map's.", false);
+        minimapOwnLayers = bool(
+            c,
+            "ownLayers",
+            "The minimap has its own choice of mod layers instead of the world map's.",
+            false);
         parent(minimapOwnLayers);
         minimapOreVeins = bool(c, "layerOreVeins", "Ore veins on the minimap.", true);
         minimapUndergroundFluids = bool(c, "layerUndergroundFluids", "Underground fluids on the minimap.", false);
@@ -453,7 +537,11 @@ public class Config {
         minimapWireless = bool(c, "layerWireless", "AE2 wireless access point coverage on the minimap.", true);
         minimapChargers = bool(c, "layerChargers", "GregTech and EnderIO wireless chargers on the minimap.", true);
         minimapDrones = bool(c, "layerDrones", "GregTech drone centres on the minimap.", true);
-        minimapGuards = bool(c, "layerGuards", "Monster Repellators, Magnum Torches and Chandeliers on the minimap.", true);
+        minimapGuards = bool(
+            c,
+            "layerGuards",
+            "Monster Repellators, Magnum Torches and Chandeliers on the minimap.",
+            true);
         minimapPollution = bool(c, "layerPollution", "GregTech pollution of the chunks on the minimap.", false);
         minimapOpisTimes = bool(c, "layerOpisTimes", "Opis chunk update times on the minimap.", false);
         minimapOpisLoaded = bool(c, "layerOpisLoaded", "Opis loaded chunks on the minimap.", false);
@@ -461,12 +549,20 @@ public class Config {
         tab(null);
         group("ownGrid");
         parent(minimapEnabled);
-        minimapOwnGrid = bool(c, "ownGrid", "The minimap has its own chunk grid switch instead of the world map's.", false);
+        minimapOwnGrid = bool(
+            c,
+            "ownGrid",
+            "The minimap has its own chunk grid switch instead of the world map's.",
+            false);
         parent(minimapOwnGrid);
         minimapChunkGrid = bool(c, "grid", "Chunk borders on the minimap.", false);
         group("ownMobs");
         parent(minimapEnabled);
-        minimapOwnMobs = bool(c, "ownMobs", "The minimap has its own choice of players and mobs instead of the world map's.", false);
+        minimapOwnMobs = bool(
+            c,
+            "ownMobs",
+            "The minimap has its own choice of players and mobs instead of the world map's.",
+            false);
         parent(minimapOwnMobs);
         minimapPlayers = bool(c, "mobsPlayers", "Other players on the minimap.", true);
         minimapHostileMobs = bool(c, "mobsHostile", "Hostile mobs on the minimap.", true);
@@ -479,160 +575,540 @@ public class Config {
         tab(TAB_MAP);
         group("language");
         parent(null);
-        modLanguage = choice(c, "language", "Language of the mod's texts, whatever Minecraft's is: 0 = English, 1 = Russian, 2 = Ukrainian, " + "3 = Chinese.", 0, new String[] { "en_US", "ru_RU", "uk_UA", "zh_CN" });
+        modLanguage = choice(
+            c,
+            "language",
+            "Language of the mod's texts, whatever Minecraft's is: 0 = English, 1 = Russian, 2 = Ukrainian, "
+                + "3 = Chinese.",
+            0,
+            new String[] { "en_US", "ru_RU", "uk_UA", "zh_CN" });
         group("theme");
         parent(null);
-        uiTheme = choice(c, "theme", "Look of the mod's screens: 0 = graphite, 1 = forest, 2 = nether, 3 = ocean, 4 = end, 5 = desert, " + "6 = snow (light), 7 = vanilla (like Minecraft's own); higher numbers are the themes added by " + "resource packs and the wayfarmap/CustomThemes folder. The theme is kept by its name (themeName).", 0, new String[] { "graphite", "forest", "nether", "ocean", "end", "desert", "snow", "vanilla" });
-        uiThemeName = add(new StringOption(c, "themeName", "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, " + "vanilla) or the folder of a theme in .minecraft/wayfarmap/CustomThemes.", ""));
+        uiTheme = choice(
+            c,
+            "theme",
+            "Look of the mod's screens: 0 = graphite, 1 = forest, 2 = nether, 3 = ocean, 4 = end, 5 = desert, "
+                + "6 = snow (light), 7 = vanilla (like Minecraft's own); higher numbers are the themes added by "
+                + "resource packs and the wayfarmap/CustomThemes folder. The theme is kept by its name (themeName).",
+            0,
+            new String[] { "graphite", "forest", "nether", "ocean", "end", "desert", "snow", "vanilla" });
+        uiThemeName = add(
+            new StringOption(
+                c,
+                "themeName",
+                "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, "
+                    + "vanilla) or the folder of a theme in .minecraft/wayfarmap/CustomThemes.",
+                ""));
         OPTIONS.get(OPTIONS.size() - 1).inSettings = false;
         group("general");
         parent(null);
-        uiScale = choice(c, "uiScale", "Scale of the map and the mod's screens, independent of Minecraft's GUI scale: " + "0 = auto (fits the window), 1-6 = fixed.", 0, new String[] { "auto", "s1", "s2", "s3", "s4", "s5", "s6" });
-        rightClickClearsText = bool(c, "rightClickClearsText", "Clear a text field of the mod's screens (a search, a name) by right-clicking it.", true);
-        updateCheck = choice(c, "updateCheck", "On joining a world, tell in the chat whether a new version of the mod is out on GitHub: 0 = never, " + "1 = only when a new one is out, 2 = always (also that this one is the latest).", 2, new String[] { "off", "new", "always" });
+        uiScale = choice(
+            c,
+            "uiScale",
+            "Scale of the map and the mod's screens, independent of Minecraft's GUI scale: "
+                + "0 = auto (fits the window), 1-6 = fixed.",
+            0,
+            new String[] { "auto", "s1", "s2", "s3", "s4", "s5", "s6" });
+        rightClickClearsText = bool(
+            c,
+            "rightClickClearsText",
+            "Clear a text field of the mod's screens (a search, a name) by right-clicking it.",
+            true);
+        updateCheck = choice(
+            c,
+            "updateCheck",
+            "On joining a world, tell in the chat whether a new version of the mod is out on GitHub: 0 = never, "
+                + "1 = only when a new one is out, 2 = always (also that this one is the latest).",
+            2,
+            new String[] { "off", "new", "always" });
         group("navigation");
         parent(null);
-        mapFollowPlayer = bool(c, "followPlayer", "The world map always opens at the player. If false, it opens where it was closed.", false);
-        mapSmoothCamera = bool(c, "smoothCamera", "Centering the map on the player or a teammate glides there instead of jumping.", true);
+        mapFollowPlayer = bool(
+            c,
+            "followPlayer",
+            "The world map always opens at the player. If false, it opens where it was closed.",
+            false);
+        mapSmoothCamera = bool(
+            c,
+            "smoothCamera",
+            "Centering the map on the player or a teammate glides there instead of jumping.",
+            true);
         group("buttons");
-        mapButtonLayout = choice(c, "buttonLayout", "Where the world map's buttons are: 0 = modern (name on the left, view switches in the middle, mod layers " + "as a bar on the left of the map), 1 = classic (screens and a mod layers menu on the left, name " + "in the middle, view switches on the right).", MAP_LAYOUT_CLASSIC, new String[] { "modern", "classic" });
+        mapButtonLayout = choice(
+            c,
+            "buttonLayout",
+            "Where the world map's buttons are: 0 = modern (name on the left, view switches in the middle, mod layers "
+                + "as a bar on the left of the map), 1 = classic (screens and a mod layers menu on the left, name "
+                + "in the middle, view switches on the right).",
+            MAP_LAYOUT_CLASSIC,
+            new String[] { "modern", "classic" });
         for (int i = 0; i < MAP_BUTTONS.length; i++) {
-            mapButtonShown[i] = bool(c, "button_" + MAP_BUTTONS[i],
-                "Show the " + MAP_BUTTONS[i] + " button on the world map.", true);
+            mapButtonShown[i] = bool(
+                c,
+                "button_" + MAP_BUTTONS[i],
+                "Show the " + MAP_BUTTONS[i] + " button on the world map.",
+                true);
         }
         tab(TAB_MAP_2D);
         group("view");
         parent(null);
-        mapDisplayMode = choice(c, "displayMode", "Surface map colors: 0 = blocks, 1 = biomes, 2 = topography (colored by height).", DISPLAY_BLOCKS, new String[] { "blocks", "biomes", "topo" });
+        mapDisplayMode = choice(
+            c,
+            "displayMode",
+            "Surface map colors: 0 = blocks, 1 = biomes, 2 = topography (colored by height).",
+            DISPLAY_BLOCKS,
+            new String[] { "blocks", "biomes", "topo" });
         // Contour lines are only drawn on the topography.
         when(() -> mapDisplayMode.get() == DISPLAY_TOPO);
         topoContours = bool(c, "topoContours", "Contour lines on the topography.", true);
         parent(topoContours);
-        topoContourInterval = integer(c, "topoContourInterval", "Blocks of height between two contour lines of the topography.", 4, 2, 32, 2);
+        topoContourInterval = integer(
+            c,
+            "topoContourInterval",
+            "Blocks of height between two contour lines of the topography.",
+            4,
+            2,
+            32,
+            2);
         parent(null);
         when(null);
-        mapLightMode = choice(c, "lightMode", "Map lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.", LIGHT_AUTO, new String[] { "auto", "day", "night" });
-        caveMode = choice(c, "caveMode", "Cave view: 0 = automatic while underground, 1 = off, 2 = always.", CAVES_AUTO, new String[] { "auto", "off", "on" });
-        caveSolid = choice(c, "caveSolid", "Cave view, where the cave layer is solid all through (rock, a machine standing on the floor of a base): " + "0 = black (nothing drawn), 1 = a cut at the top of the layer in the blocks' colors, darker, " + "2 = the same cut in gray. Applies as chunks are rescanned.", CAVE_SOLID_BLACK, new String[] { "black", "cut", "gray" });
-        layerFadeMs = integer(c, "layerFadeMs", "Fade between cave layers and the surface on the 2D map and the minimap, in ms; 0 = at once.", 300, 0, 1000, 50);
+        mapLightMode = choice(
+            c,
+            "lightMode",
+            "Map lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.",
+            LIGHT_AUTO,
+            new String[] { "auto", "day", "night" });
+        caveMode = choice(
+            c,
+            "caveMode",
+            "Cave view: 0 = automatic while underground, 1 = off, 2 = always.",
+            CAVES_AUTO,
+            new String[] { "auto", "off", "on" });
+        caveSolid = choice(
+            c,
+            "caveSolid",
+            "Cave view, where the cave layer is solid all through (rock, a machine standing on the floor of a base): "
+                + "0 = black (nothing drawn), 1 = a cut at the top of the layer in the blocks' colors, darker, "
+                + "2 = the same cut in gray. Applies as chunks are rescanned.",
+            CAVE_SOLID_BLACK,
+            new String[] { "black", "cut", "gray" });
+        layerFadeMs = integer(
+            c,
+            "layerFadeMs",
+            "Fade between cave layers and the surface on the 2D map and the minimap, in ms; 0 = at once.",
+            300,
+            0,
+            1000,
+            50);
         group("colors");
         parent(null);
-        useTextureColors = bool(c, "useTextureColors", "Color the map with the average color of block textures. If false, vanilla map colors are used.", true);
-        biomeColorSaturation = decimal(c, "biomeColorSaturation", "Saturation and contrast of biome-tinted colors (grass, leaves, water) on the 2D map: 1.0 = the game's " + "own colors, lower is more muted, higher more vivid. Transitions between biomes stay smooth. " + "Applies as chunks are rescanned.", 1.0, 0.5, 2.0, 0.05);
-        seeThroughGlass = bool(c, "seeThroughGlass", "Show what is under glass, lightly tinted with the glass color. Applies as chunks are rescanned.", true);
-        showPlants = bool(c, "showPlants", "Draw grass and flowers on the 2D map and on the surface of the 3D minimap when it follows the map view. " + "Older 2D areas may keep plants until mapped again.", true);
+        useTextureColors = bool(
+            c,
+            "useTextureColors",
+            "Color the map with the average color of block textures. If false, vanilla map colors are used.",
+            true);
+        biomeColorSaturation = decimal(
+            c,
+            "biomeColorSaturation",
+            "Saturation and contrast of biome-tinted colors (grass, leaves, water) on the 2D map: 1.0 = the game's "
+                + "own colors, lower is more muted, higher more vivid. Transitions between biomes stay smooth. "
+                + "Applies as chunks are rescanned.",
+            1.0,
+            0.5,
+            2.0,
+            0.05);
+        seeThroughGlass = bool(
+            c,
+            "seeThroughGlass",
+            "Show what is under glass, lightly tinted with the glass color. Applies as chunks are rescanned.",
+            true);
+        showPlants = bool(
+            c,
+            "showPlants",
+            "Draw grass and flowers on the 2D map and on the surface of the 3D minimap when it follows the map view. "
+                + "Older 2D areas may keep plants until mapped again.",
+            true);
         group("explored");
         parent(null);
-        unexploredPattern = choice(c, "unexploredPattern", "Unexplored land on the 2D map and the minimap: 0 = plain, 1 = diagonal lines, 2 = dots.", UNEXPLORED_NONE, new String[] { "none", "lines", "dots" });
-        edgeShadow = bool(c, "edgeShadow", "A soft shadow along the edge of the explored land on the 2D map and the minimap.", false);
+        unexploredPattern = choice(
+            c,
+            "unexploredPattern",
+            "Unexplored land on the 2D map and the minimap: 0 = plain, 1 = diagonal lines, 2 = dots.",
+            UNEXPLORED_NONE,
+            new String[] { "none", "lines", "dots" });
+        edgeShadow = bool(
+            c,
+            "edgeShadow",
+            "A soft shadow along the edge of the explored land on the 2D map and the minimap.",
+            false);
         group("grid");
         parent(null);
         chunkGrid = bool(c, "chunkGrid", "Draw chunk borders on the world map and the minimap.", false);
         parent(chunkGrid);
-        gridStyle = choice(c, "gridStyle", "Lines of the grid: 0 = chunk and region borders, 1 = region borders (every 512 blocks) only," + " 2 = chunk borders only, at any zoom.", GRID_DEFAULT, new String[] { "default", "regions", "chunks" });
+        gridStyle = choice(
+            c,
+            "gridStyle",
+            "Lines of the grid: 0 = chunk and region borders, 1 = region borders (every 512 blocks) only,"
+                + " 2 = chunk borders only, at any zoom.",
+            GRID_DEFAULT,
+            new String[] { "default", "regions", "chunks" });
         gridLineWidth = integer(c, "gridLineWidth", "Thickness of the grid's lines in screen pixels.", 1, 1, 8, 1);
-        gridChunkColor = color(c, "gridChunkColor", "Color of the chunk borders of the grid, as #RRGGBB.", GRID_CHUNK_COLOR);
-        gridChunkOpacity = integer(c, "gridChunkOpacity", "Opacity of the chunk borders of the grid, in percent.", 20, 5, 100, 5);
-        gridRegionColor = color(c, "gridRegionColor", "Color of the region borders (every 512 blocks) of the grid, as #RRGGBB.", GRID_REGION_COLOR);
-        gridRegionOpacity = integer(c, "gridRegionOpacity", "Opacity of the region borders of the grid, in percent.", 45, 5, 100, 5);
+        gridChunkColor = color(
+            c,
+            "gridChunkColor",
+            "Color of the chunk borders of the grid, as #RRGGBB.",
+            GRID_CHUNK_COLOR);
+        gridChunkOpacity = integer(
+            c,
+            "gridChunkOpacity",
+            "Opacity of the chunk borders of the grid, in percent.",
+            20,
+            5,
+            100,
+            5);
+        gridRegionColor = color(
+            c,
+            "gridRegionColor",
+            "Color of the region borders (every 512 blocks) of the grid, as #RRGGBB.",
+            GRID_REGION_COLOR);
+        gridRegionOpacity = integer(
+            c,
+            "gridRegionOpacity",
+            "Opacity of the region borders of the grid, in percent.",
+            45,
+            5,
+            100,
+            5);
         group("trail");
         parent(null);
-        playerTrail = bool(c, "playerTrail", "A fading line on the 2D map and the minimap along the way the player came.", false);
+        playerTrail = bool(
+            c,
+            "playerTrail",
+            "A fading line on the 2D map and the minimap along the way the player came.",
+            false);
         parent(playerTrail);
-        playerTrailLength = integer(c, "playerTrailLength", "Length of the player's trail, in blocks.", 400, 100, 2000, 100);
-        playerTrailColorMode = choice(c, "playerTrailColorMode", "Colors of the trail: 0 = one color, 1 = rainbow, 2 = by speed, 3 = by height, 4 = fire.", TRAIL_SINGLE, new String[] { "single", "rainbow", "speed", "height", "fire" });
+        playerTrailLength = integer(
+            c,
+            "playerTrailLength",
+            "Length of the player's trail, in blocks.",
+            400,
+            100,
+            2000,
+            100);
+        playerTrailColorMode = choice(
+            c,
+            "playerTrailColorMode",
+            "Colors of the trail: 0 = one color, 1 = rainbow, 2 = by speed, 3 = by height, 4 = fire.",
+            TRAIL_SINGLE,
+            new String[] { "single", "rainbow", "speed", "height", "fire" });
         when(() -> playerTrailColorMode.get() == TRAIL_SINGLE);
-        playerTrailColor = color(c, "playerTrailColor", "Color of the trail when it has one color, as #RRGGBB.", TRAIL_COLOR);
+        playerTrailColor = color(
+            c,
+            "playerTrailColor",
+            "Color of the trail when it has one color, as #RRGGBB.",
+            TRAIL_COLOR);
         when(null);
-        playerTrailStyle = choice(c, "playerTrailStyle", "Look of the trail: 0 = line, 1 = dashed line, 2 = dots.", TRAIL_LINE, new String[] { "line", "dashed", "dots" });
+        playerTrailStyle = choice(
+            c,
+            "playerTrailStyle",
+            "Look of the trail: 0 = line, 1 = dashed line, 2 = dots.",
+            TRAIL_LINE,
+            new String[] { "line", "dashed", "dots" });
         playerTrailWidth = integer(c, "playerTrailWidth", "Thickness of the trail, 1 to 4.", 2, 1, 4, 1);
         playerTrailFade = bool(c, "playerTrailFade", "The trail fades out toward its old end.", true);
-        playerTrailAnimated = bool(c, "playerTrailAnimated", "Dashes and dots run toward the player, and the rainbow shimmers along the trail.", true);
+        playerTrailAnimated = bool(
+            c,
+            "playerTrailAnimated",
+            "Dashes and dots run toward the player, and the rainbow shimmers along the trail.",
+            true);
         tab(TAB_MAP_3D);
         group("iso");
         parent(null);
-        isometric = bool(c, "isometric", "Show the world map in 3D (isometric, like Dynmap) instead of from above.", false);
+        isometric = bool(
+            c,
+            "isometric",
+            "Show the world map in 3D (isometric, like Dynmap) instead of from above.",
+            false);
         parent(isometric);
-        isoRotation = choice(c, "isoRotation", "Side the 3D world map is looked at from: 0 = south-east, 1 = north-east, 2 = north-west, " + "3 = south-west.", 0, new String[] { "se", "ne", "nw", "sw" });
+        isoRotation = choice(
+            c,
+            "isoRotation",
+            "Side the 3D world map is looked at from: 0 = south-east, 1 = north-east, 2 = north-west, "
+                + "3 = south-west.",
+            0,
+            new String[] { "se", "ne", "nw", "sw" });
         parent(null);
-        isoPlayerModel = bool(c, "isoPlayerModel", "Show the player as its 3D model (skin, armor, walking) on the 3D map instead of the arrow.", true);
+        isoPlayerModel = bool(
+            c,
+            "isoPlayerModel",
+            "Show the player as its 3D model (skin, armor, walking) on the 3D map instead of the arrow.",
+            true);
         group("record");
         parent(null);
-        record3d = bool(c, "record3d", "Keep the blocks of explored chunks for the 3D world map (dim<id>/blocks, a few MB per region).", false);
+        record3d = bool(
+            c,
+            "record3d",
+            "Keep the blocks of explored chunks for the 3D world map (dim<id>/blocks, a few MB per region).",
+            false);
         parent(record3d);
-        isoWholeChunks = bool(c, "isoWholeChunks", "Keep every block of a chunk down to the bottom of the world (caves, ores), so the 3D map can be cut open " + "anywhere. Takes more room on disk.", true);
-        isoCaptureMs = integer(c, "isoCaptureMs", "Milliseconds per game tick spent copying the blocks of chunks for the 3D map. More puts new chunks on " + "the 3D map sooner but may cost frames while flying over new land.", 5, 1, 20, 1);
-        isoWorkers = integer(c, "isoWorkers", "Threads building the 3D map's drawings from the unpacked blocks; 0 = all processor cores but two. " + "Takes effect when the map is next opened in a world.", 0, 0, 32, 1);
-        isoRegionsMax = integer(c, "isoRegionsMax", "Regions (32x32 chunks) of the 3D map kept unpacked in memory at once at most; 0 = 24. At least 4.", 0, 0, 256, 1);
-        isoRegionMemoryMb = integer(c, "isoRegionMemoryMb", "Memory for the 3D map's unpacked regions, in MB; 0 = a sixth of the game's memory (256 MB to 2 GB). " + "A region kept whole down to bedrock can take up to 256 MB.", 0, 0, 8192, 64);
+        isoWholeChunks = bool(
+            c,
+            "isoWholeChunks",
+            "Keep every block of a chunk down to the bottom of the world (caves, ores), so the 3D map can be cut open "
+                + "anywhere. Takes more room on disk.",
+            true);
+        isoCaptureMs = integer(
+            c,
+            "isoCaptureMs",
+            "Milliseconds per game tick spent copying the blocks of chunks for the 3D map. More puts new chunks on "
+                + "the 3D map sooner but may cost frames while flying over new land.",
+            5,
+            1,
+            20,
+            1);
+        isoWorkers = integer(
+            c,
+            "isoWorkers",
+            "Threads building the 3D map's drawings from the unpacked blocks; 0 = all processor cores but two. "
+                + "Takes effect when the map is next opened in a world.",
+            0,
+            0,
+            32,
+            1);
+        isoRegionsMax = integer(
+            c,
+            "isoRegionsMax",
+            "Regions (32x32 chunks) of the 3D map kept unpacked in memory at once at most; 0 = 24. At least 4.",
+            0,
+            0,
+            256,
+            1);
+        isoRegionMemoryMb = integer(
+            c,
+            "isoRegionMemoryMb",
+            "Memory for the 3D map's unpacked regions, in MB; 0 = a sixth of the game's memory (256 MB to 2 GB). "
+                + "A region kept whole down to bedrock can take up to 256 MB.",
+            0,
+            0,
+            8192,
+            64);
         tab(TAB_MOD_LAYERS);
         group("oreVeins");
         parent(null);
         showOreVeins = bool(c, "oreVeins", "Show ore veins prospected with VisualProspecting (if installed).", true);
         parent(showOreVeins);
-        oreLabels = choice(c, "oreLabels", "Ore vein names on the world map: always (those that would overlap others are left out), or only for the " + "vein under the mouse.", 0, new String[] { "always", "hover" });
-        oreLabelMaxWidth = integer(c, "oreLabelMaxWidth", "Maximum width of ore vein names on the world map, in pixels; longer names end with '...'.", 100, 30, 300, 10);
+        oreLabels = choice(
+            c,
+            "oreLabels",
+            "Ore vein names on the world map: always (those that would overlap others are left out), or only for the "
+                + "vein under the mouse.",
+            0,
+            new String[] { "always", "hover" });
+        oreLabelMaxWidth = integer(
+            c,
+            "oreLabelMaxWidth",
+            "Maximum width of ore vein names on the world map, in pixels; longer names end with '...'.",
+            100,
+            30,
+            300,
+            10);
         parent(null);
-        showUndergroundFluids = bool(c, "undergroundFluids", "Show underground fluids prospected with VisualProspecting (if installed).", false);
+        showUndergroundFluids = bool(
+            c,
+            "undergroundFluids",
+            "Show underground fluids prospected with VisualProspecting (if installed).",
+            false);
         showUndergroundFluids.exclude(showOreVeins);
         showClaims = bool(c, "claims", "Show ServerUtilities chunk claims on the world map (if installed).", false);
-        showPowerfails = bool(c, "powerfails", "Show GregTech power failures on the world map and the minimap (if GregTech has them).", true);
-        showThaumcraftNodes = bool(c, "thaumcraftNodes", "Show the Thaumcraft aura nodes found with TCNodeTracker on the maps (if installed).", true);
+        showPowerfails = bool(
+            c,
+            "powerfails",
+            "Show GregTech power failures on the world map and the minimap (if GregTech has them).",
+            true);
+        showThaumcraftNodes = bool(
+            c,
+            "thaumcraftNodes",
+            "Show the Thaumcraft aura nodes found with TCNodeTracker on the maps (if installed).",
+            true);
         group("wireless");
         parent(null);
-        showWireless = bool(c, "wireless", "Show the coverage of AE2 wireless access points on the maps (if installed).", true);
+        showWireless = bool(
+            c,
+            "wireless",
+            "Show the coverage of AE2 wireless access points on the maps (if installed).",
+            true);
         parent(showWireless);
-        wirelessFullRange = bool(c, "wirelessFullRange", "A thin ring of the full range around the coverage circles, besides the filled slice at the player's " + "height.", true);
+        wirelessFullRange = bool(
+            c,
+            "wirelessFullRange",
+            "A thin ring of the full range around the coverage circles, besides the filled slice at the player's "
+                + "height.",
+            true);
         group("chargers");
         parent(null);
-        showChargers = bool(c, "chargers", "Show where GregTech and EnderIO wireless chargers charge your items, on the maps (if installed).", true);
+        showChargers = bool(
+            c,
+            "chargers",
+            "Show where GregTech and EnderIO wireless chargers charge your items, on the maps (if installed).",
+            true);
         parent(showChargers);
-        chargersFullRange = bool(c, "chargersFullRange", "A thin ring of the full range around the chargers' circles, besides the filled slice at the player's " + "height.", true);
+        chargersFullRange = bool(
+            c,
+            "chargersFullRange",
+            "A thin ring of the full range around the chargers' circles, besides the filled slice at the player's "
+                + "height.",
+            true);
         group("drones");
         parent(null);
-        showDrones = bool(c, "drones", "Show where GregTech drone centres reach the drone downlink modules, on the maps (if GregTech has them).", true);
+        showDrones = bool(
+            c,
+            "drones",
+            "Show where GregTech drone centres reach the drone downlink modules, on the maps (if GregTech has them).",
+            true);
         parent(showDrones);
-        dronesFullRange = bool(c, "dronesFullRange", "A thin ring of the full range around the drone centres' circles, besides the filled slice at the " + "player's height.", true);
+        dronesFullRange = bool(
+            c,
+            "dronesFullRange",
+            "A thin ring of the full range around the drone centres' circles, besides the filled slice at the "
+                + "player's height.",
+            true);
         parent(null);
         group("guards");
-        showGuards = bool(c, "guards", "Show where GregTech Monster Repellators and Extra Utilities Magnum Torches and Chandeliers keep monsters " + "from spawning, on the maps (if either is installed).", true);
+        showGuards = bool(
+            c,
+            "guards",
+            "Show where GregTech Monster Repellators and Extra Utilities Magnum Torches and Chandeliers keep monsters "
+                + "from spawning, on the maps (if either is installed).",
+            true);
         parent(showGuards);
-        guardsFullRange = bool(c, "guardsFullRange", "A thin ring of the full range around the circles of mob protection, besides the filled slice at the " + "player's height.", true);
+        guardsFullRange = bool(
+            c,
+            "guardsFullRange",
+            "A thin ring of the full range around the circles of mob protection, besides the filled slice at the "
+                + "player's height.",
+            true);
         parent(null);
         group("pollution");
-        showPollution = bool(c, "pollution", "Show GregTech pollution on the maps: each chunk tinted by what it does, at GregTech's own limits " + "(the server must have the mod; it tells the loaded chunks around the player).", false);
+        showPollution = bool(
+            c,
+            "pollution",
+            "Show GregTech pollution on the maps: each chunk tinted by what it does, at GregTech's own limits "
+                + "(the server must have the mod; it tells the loaded chunks around the player).",
+            false);
         parent(showPollution);
-        pollutionRefresh = integer(c, "pollutionRefresh", "How often the server is asked for the pollution around the player while it is shown, in seconds.", 5, 2, 60, 1);
-        pollutionStyle = choice(c, "pollutionStyle", "How pollution looks: 0 = a square for each chunk, 1 = a smooth cloud blending the chunks into each other.", POLLUTION_CHUNKS, new String[] { "chunks", "smooth" });
+        pollutionRefresh = integer(
+            c,
+            "pollutionRefresh",
+            "How often the server is asked for the pollution around the player while it is shown, in seconds.",
+            5,
+            2,
+            60,
+            1);
+        pollutionStyle = choice(
+            c,
+            "pollutionStyle",
+            "How pollution looks: 0 = a square for each chunk, 1 = a smooth cloud blending the chunks into each other.",
+            POLLUTION_CHUNKS,
+            new String[] { "chunks", "smooth" });
         parent(null);
         group("opis");
-        showOpisTimes = bool(c, "opisTimes", "Show the slowest chunks of the last Opis run on the maps (if installed; the server answers only players " + "with Opis rights).", false);
-        showOpisLoaded = bool(c, "opisLoaded", "Show the chunks the server has loaded, as Opis knows them, on the maps (if installed; the server answers " + "only players with Opis rights).", false);
-        opisRefresh = integer(c, "opisRefresh", "How often the server is asked for Opis' chunks while they are shown, in seconds. Each time it goes " + "through everything it has loaded or timed, so less often is easier on the server.", 10, 2, 300, 1);
+        showOpisTimes = bool(
+            c,
+            "opisTimes",
+            "Show the slowest chunks of the last Opis run on the maps (if installed; the server answers only players "
+                + "with Opis rights).",
+            false);
+        showOpisLoaded = bool(
+            c,
+            "opisLoaded",
+            "Show the chunks the server has loaded, as Opis knows them, on the maps (if installed; the server answers "
+                + "only players with Opis rights).",
+            false);
+        opisRefresh = integer(
+            c,
+            "opisRefresh",
+            "How often the server is asked for Opis' chunks while they are shown, in seconds. Each time it goes "
+                + "through everything it has loaded or timed, so less often is easier on the server.",
+            10,
+            2,
+            300,
+            1);
         group("flight");
-        showFlight = bool(c, "flight", "Show where GregTech MagLev Pylons let players fly and Automagy Thaumostatic Spires refuel thaumostatic " + "harnesses, on the maps (if either is installed).", true);
+        showFlight = bool(
+            c,
+            "flight",
+            "Show where GregTech MagLev Pylons let players fly and Automagy Thaumostatic Spires refuel thaumostatic "
+                + "harnesses, on the maps (if either is installed).",
+            true);
         parent(showFlight);
-        flightFullRange = bool(c, "flightFullRange", "A thin outline of a MagLev Pylon's whole square where your height is out of its reach.", true);
+        flightFullRange = bool(
+            c,
+            "flightFullRange",
+            "A thin outline of a MagLev Pylon's whole square where your height is out of its reach.",
+            true);
         parent(null);
         tab(TAB_MAP_2D);
         group("data");
         parent(null);
-        chunksScannedPerTick = integer(c, "chunksScannedPerTick", "How many loaded chunks may be scanned into the map per client tick.", 16, 1, 64, 1);
-        autosaveIntervalSeconds = integer(c, "autosaveIntervalSeconds", "How often explored map data is written to disk.", 60, 10, 600, 10);
-        shareMapWithTeam = bool(c, "shareWithTeam", "Share the explored map with your ServerUtilities team, on servers that have this mod too.", true);
+        chunksScannedPerTick = integer(
+            c,
+            "chunksScannedPerTick",
+            "How many loaded chunks may be scanned into the map per client tick.",
+            16,
+            1,
+            64,
+            1);
+        autosaveIntervalSeconds = integer(
+            c,
+            "autosaveIntervalSeconds",
+            "How often explored map data is written to disk.",
+            60,
+            10,
+            600,
+            10);
+        shareMapWithTeam = bool(
+            c,
+            "shareWithTeam",
+            "Share the explored map with your ServerUtilities team, on servers that have this mod too.",
+            true);
 
         tab(null);
         c = CATEGORY_PLAYER_MARKER;
         group("look");
         parent(null);
-        playerMarkerShown = bool(c, "shown", "Show the player on the maps. Off: no marker, arrow or 3D model of the player at all.", true);
+        playerMarkerShown = bool(
+            c,
+            "shown",
+            "Show the player on the maps. Off: no marker, arrow or 3D model of the player at all.",
+            true);
         parent(playerMarkerShown);
-        playerMarkerStyle = choice(c, "style", "Look of the player on the maps: 0 = arrow, 1 = triangle, 2 = chevron, 3 = kite, 4 = circle with a nose, " + "5 = dot.", MARKER_ARROW, new String[] { "arrow", "triangle", "chevron", "kite", "circle", "dot" });
-        playerMarkerScale = integer(c, "scale", "Size of the player marker, in percent of the usual size.", 100, 50, 300, 10);
+        playerMarkerStyle = choice(
+            c,
+            "style",
+            "Look of the player on the maps: 0 = arrow, 1 = triangle, 2 = chevron, 3 = kite, 4 = circle with a nose, "
+                + "5 = dot.",
+            MARKER_ARROW,
+            new String[] { "arrow", "triangle", "chevron", "kite", "circle", "dot" });
+        playerMarkerScale = integer(
+            c,
+            "scale",
+            "Size of the player marker, in percent of the usual size.",
+            100,
+            50,
+            300,
+            10);
         playerMarkerColor = color(c, "color", "Color of the player marker, as #RRGGBB.", PLAYER_MARKER_COLOR);
-        playerMarkerOutline = bool(c, "outline", "Dark outline around the player marker, so it shows on light ground too.", true);
+        playerMarkerOutline = bool(
+            c,
+            "outline",
+            "Dark outline around the player marker, so it shows on light ground too.",
+            true);
         parent(playerMarkerOutline);
-        playerMarkerOutlineColor = color(c, "outlineColor", "Color of the player marker's outline, as #RRGGBB.", PLAYER_MARKER_OUTLINE_COLOR);
+        playerMarkerOutlineColor = color(
+            c,
+            "outlineColor",
+            "Color of the player marker's outline, as #RRGGBB.",
+            PLAYER_MARKER_OUTLINE_COLOR);
 
         c = CATEGORY_ENTITIES;
         group("shown");
@@ -642,20 +1118,56 @@ public class Config {
         tab(TAB_MOBS);
         group("shown");
         showHostileMobs = bool(c, "showHostileMobs", "Show hostile mobs on the maps (red frame).", true);
-        showPassiveMobs = bool(c, "showPassiveMobs", "Show neutral mobs: cows, sheep and other animals (grey frame).", true);
+        showPassiveMobs = bool(
+            c,
+            "showPassiveMobs",
+            "Show neutral mobs: cows, sheep and other animals (grey frame).",
+            true);
         showAmbientMobs = bool(c, "showAmbientMobs", "Show ambient mobs: bats and the like (purple frame).", true);
-        showOtherEntities = bool(c, "showOtherEntities", "Show friendly mobs: villagers, traders, golems (green frame).", true);
+        showOtherEntities = bool(
+            c,
+            "showOtherEntities",
+            "Show friendly mobs: villagers, traders, golems (green frame).",
+            true);
         showPets = bool(c, "showPets", "Show tamed mobs (blue frame).", true);
-        entityVerticalRange = integer(c, "verticalRange", "Only show mobs at most this many blocks above or below you; those below fade out the lower they are.", 32, 4, 256, 4);
+        entityVerticalRange = integer(
+            c,
+            "verticalRange",
+            "Only show mobs at most this many blocks above or below you; those below fade out the lower they are.",
+            32,
+            4,
+            256,
+            4);
         group("icons");
         parent(null);
         entityIcons = bool(c, "icons", "Draw mobs as a small icon of their face instead of dots.", true);
         parent(entityIcons);
-        entityIconLimit = integer(c, "iconLimit", "Only the nearest this many mobs get an icon, the rest are dots.", 128, 4, 256, 4);
-        mobFrameWidth = integer(c, "frameWidth", "Width of the colored outline along mob icons, in screen pixels. 0 turns the outline off.", 1, 0, 3, 1);
+        entityIconLimit = integer(
+            c,
+            "iconLimit",
+            "Only the nearest this many mobs get an icon, the rest are dots.",
+            128,
+            4,
+            256,
+            4);
+        mobFrameWidth = integer(
+            c,
+            "frameWidth",
+            "Width of the colored outline along mob icons, in screen pixels. 0 turns the outline off.",
+            1,
+            0,
+            3,
+            1);
         // Only with a visible outline.
         when(() -> mobFrameWidth.get() > 0);
-        mobFrameOpacity = integer(c, "frameOpacity", "How opaque the colored outline along mob icons is, in percent.", 100, 10, 100, 5);
+        mobFrameOpacity = integer(
+            c,
+            "frameOpacity",
+            "How opaque the colored outline along mob icons is, in percent.",
+            100,
+            10,
+            100,
+            5);
         when(null);
         mobIconScale = integer(c, "iconScale", "Size of mob icons, in percent of the usual size.", 100, 50, 250, 10);
         mobFacing = bool(c, "facing", "A small arrow at each mob's icon pointing where it looks.", true);
@@ -665,21 +1177,60 @@ public class Config {
         hostileNames = bool(c, "hostileNames", "Names of hostile mobs (given with a name tag) under their icon.", true);
         neutralNames = bool(c, "neutralNames", "Names of neutral mobs (given with a name tag) under their icon.", true);
         ambientNames = bool(c, "ambientNames", "Names of ambient mobs (given with a name tag) under their icon.", true);
-        friendlyNames = bool(c, "friendlyNames", "Names of friendly mobs (given with a name tag) under their icon.", true);
+        friendlyNames = bool(
+            c,
+            "friendlyNames",
+            "Names of friendly mobs (given with a name tag) under their icon.",
+            true);
         petNames = bool(c, "petNames", "Names of pets (given with a name tag) under their icon.", true);
         // The item radar: items lying on the ground, off by default.
         group("items");
         parent(null);
         showItems = bool(c, "showItems", "Show items lying on the ground near you on the maps (an item radar).", false);
         parent(showItems);
-        itemRange = integer(c, "itemRange", "Only show items at most this many blocks from you (the client only knows the items near it).", 48, 8, 128, 8);
-        itemMinAge = integer(c, "itemMinAge", "Only show items that have been on the ground at least this many ticks (20 ticks = 1 second).", 10, 0, 100, 5);
-        itemGroup = bool(c, "itemGroup", "Items of the same kind lying together are drawn as one icon with their count.", true);
+        itemRange = integer(
+            c,
+            "itemRange",
+            "Only show items at most this many blocks from you (the client only knows the items near it).",
+            48,
+            8,
+            128,
+            8);
+        itemMinAge = integer(
+            c,
+            "itemMinAge",
+            "Only show items that have been on the ground at least this many ticks (20 ticks = 1 second).",
+            10,
+            0,
+            100,
+            5);
+        itemGroup = bool(
+            c,
+            "itemGroup",
+            "Items of the same kind lying together are drawn as one icon with their count.",
+            true);
         itemDespawnBlink = bool(c, "itemDespawnBlink", "Item icons blink when the item is about to vanish.", true);
         itemXpOrbs = bool(c, "itemXpOrbs", "Experience orbs too.", true);
-        itemIconScale = integer(c, "itemIconScale", "Size of item icons, in percent of the usual size.", 100, 50, 250, 10);
-        itemHideJunk = bool(c, "itemHideJunk", "Leave out the items of itemJunk (cobblestone, dirt and the like).", true);
-        itemJunk = add(new StringOption(c, "itemJunk", "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally " + "with :meta, separated by commas.", DEFAULT_ITEM_JUNK));
+        itemIconScale = integer(
+            c,
+            "itemIconScale",
+            "Size of item icons, in percent of the usual size.",
+            100,
+            50,
+            250,
+            10);
+        itemHideJunk = bool(
+            c,
+            "itemHideJunk",
+            "Leave out the items of itemJunk (cobblestone, dirt and the like).",
+            true);
+        itemJunk = add(
+            new StringOption(
+                c,
+                "itemJunk",
+                "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally "
+                    + "with :meta, separated by commas.",
+                DEFAULT_ITEM_JUNK));
         OPTIONS.get(OPTIONS.size() - 1).inSettings = false;
         tab(null);
 
@@ -688,71 +1239,236 @@ public class Config {
         parent(null);
         waypointsInWorld = bool(c, "showInWorld", "Show waypoint markers in the world.", true);
         parent(waypointsInWorld);
-        waypointMaxDistance = integer(c, "maxDistance", "Waypoints farther than this many blocks are not shown in the world. 0 = no limit.", 0, 0, 10000, 100);
+        waypointMaxDistance = integer(
+            c,
+            "maxDistance",
+            "Waypoints farther than this many blocks are not shown in the world. 0 = no limit.",
+            0,
+            0,
+            10000,
+            100);
         parent(waypointsInWorld);
-        waypointFadeNear = bool(c, "fadeNear", "In-world waypoints (marker and beam) fade out smoothly as you come near them.", true);
+        waypointFadeNear = bool(
+            c,
+            "fadeNear",
+            "In-world waypoints (marker and beam) fade out smoothly as you come near them.",
+            true);
         parent(waypointFadeNear);
-        waypointFadeStart = integer(c, "fadeStart", "In-world waypoints start fading this many blocks away.", 12, 2, 64, 1);
-        waypointFadeEnd = integer(c, "fadeEnd", "In-world waypoints are gone this many blocks away (closer than where they start fading).", 3, 0, 32, 1);
+        waypointFadeStart = integer(
+            c,
+            "fadeStart",
+            "In-world waypoints start fading this many blocks away.",
+            12,
+            2,
+            64,
+            1);
+        waypointFadeEnd = integer(
+            c,
+            "fadeEnd",
+            "In-world waypoints are gone this many blocks away (closer than where they start fading).",
+            3,
+            0,
+            32,
+            1);
         parent(null);
         waypointsOnMinimap = bool(c, "showOnMinimap", "Show waypoints on the minimap.", true);
         parent(waypointsOnMinimap);
-        minimapWaypointSize = integer(c, "minimapSize", "Size of waypoint markers on the minimap, in pixels.", 8, 4, 12, 2);
+        minimapWaypointSize = integer(
+            c,
+            "minimapSize",
+            "Size of waypoint markers on the minimap, in pixels.",
+            8,
+            4,
+            12,
+            2);
         group("size");
         parent(waypointsInWorld);
         waypointScale = decimal(c, "scale", "Size of in-world waypoints (1.0 = default).", 1.0, 0.25, 3.0, 0.05);
-        waypointMinScale = decimal(c, "minScale", "In-world waypoints shrink with distance down to this fraction of their close-up size, then stop.", 0.35, 0.05, 1.0, 0.05);
+        waypointMinScale = decimal(
+            c,
+            "minScale",
+            "In-world waypoints shrink with distance down to this fraction of their close-up size, then stop.",
+            0.35,
+            0.05,
+            1.0,
+            0.05);
         group("names");
         parent(null);
-        waypointLabelMaxWidth = integer(c, "labelMaxWidth", "Maximum width of waypoint names on the maps and in the world, in pixels; longer names end with '...'.", 100, 30, 300, 10);
-        waypointMapLabels = choice(c, "mapLabels", "Waypoint names on the world map (2D and 3D): always, or only for the waypoint under the mouse.", 0, new String[] { "always", "hover" });
+        waypointLabelMaxWidth = integer(
+            c,
+            "labelMaxWidth",
+            "Maximum width of waypoint names on the maps and in the world, in pixels; longer names end with '...'.",
+            100,
+            30,
+            300,
+            10);
+        waypointMapLabels = choice(
+            c,
+            "mapLabels",
+            "Waypoint names on the world map (2D and 3D): always, or only for the waypoint under the mouse.",
+            0,
+            new String[] { "always", "hover" });
         parent(waypointsInWorld);
-        waypointDistanceInline = bool(c, "distanceInline", "In the world, write the distance right of the waypoint's name instead of on a line under it.", false);
-        waypointWorldLabels = choice(c, "worldLabels", "Waypoint names in the world: always, or only for the waypoint the crosshair is on (its icon alone " + "before).", 0, new String[] { "always", "look" });
+        waypointDistanceInline = bool(
+            c,
+            "distanceInline",
+            "In the world, write the distance right of the waypoint's name instead of on a line under it.",
+            false);
+        waypointWorldLabels = choice(
+            c,
+            "worldLabels",
+            "Waypoint names in the world: always, or only for the waypoint the crosshair is on (its icon alone "
+                + "before).",
+            0,
+            new String[] { "always", "look" });
         // Only used when names show for the waypoint looked at.
         when(() -> waypointWorldLabels.get() == LABELS_HOVER);
-        waypointLookZone = integer(c, "lookZone", "With names shown when looked at: how far off the waypoint's icon the crosshair may be, in degrees.", 4, 0, 20, 1);
+        waypointLookZone = integer(
+            c,
+            "lookZone",
+            "With names shown when looked at: how far off the waypoint's icon the crosshair may be, in degrees.",
+            4,
+            0,
+            20,
+            1);
         parent(null);
         group("death");
         parent(null);
         deathWaypoints = bool(c, "deathPoints", "Place a waypoint where you die.", true);
         parent(deathWaypoints);
-        deathWaypointsKeep = integer(c, "deathPointsKeep", "How many death waypoints to keep; older ones are removed.", 20, 1, 100, 1);
-        deathWaypointsGrave = bool(c, "deathPointsGrave", "With OpenBlocks: remove the death waypoint once your grave next to it is gone (emptied or broken).", true);
+        deathWaypointsKeep = integer(
+            c,
+            "deathPointsKeep",
+            "How many death waypoints to keep; older ones are removed.",
+            20,
+            1,
+            100,
+            1);
+        deathWaypointsGrave = bool(
+            c,
+            "deathPointsGrave",
+            "With OpenBlocks: remove the death waypoint once your grave next to it is gone (emptied or broken).",
+            true);
         parent(null);
         tab(TAB_MOD_LAYERS);
         group("tracked");
         parent(null);
-        trackedStyle = choice(c, "trackedStyle", "How a tracked ore vein or Thaumcraft node shows in the world: 0 = its marker, 1 = its marker and a beam.", TRACKED_MARKER, new String[] { "marker", "beam" });
+        trackedStyle = choice(
+            c,
+            "trackedStyle",
+            "How a tracked ore vein or Thaumcraft node shows in the world: 0 = its marker, 1 = its marker and a beam.",
+            TRACKED_MARKER,
+            new String[] { "marker", "beam" });
         parent(null);
         tab(null);
         group("team");
         parent(null);
-        teamWaypointsShown = bool(c, "teamShown", "Show the waypoints teammates share as soon as they come. Off: they come hidden, to be shown one by one. " + "A waypoint group can be set to do otherwise, in the waypoint list.", true);
+        teamWaypointsShown = bool(
+            c,
+            "teamShown",
+            "Show the waypoints teammates share as soon as they come. Off: they come hidden, to be shown one by one. "
+                + "A waypoint group can be set to do otherwise, in the waypoint list.",
+            true);
 
         c = CATEGORY_LOGS;
         group("logs");
         parent(null);
-        log3d = bool(c, "log3d", "Write a detailed log of how chunks get onto the 3D map (.minecraft/wayfarmap/logs/3d-*.log), to find out " + "why some take long. Takes effect when a world is joined.", false);
-        logView3d = bool(c, "logView3d", "Write a log of the open 3D map and of looking at it (.minecraft/wayfarmap/logs/view3d-*.log): each view " + "(zoom, turn, tilt, cut), what each second drew, holes, renderers of blocks that failed, blocks drawn " + "as a box, colors from afar that are a guess, OpenGL errors. To catch what the map draws wrong. " + "Takes effect at once.", false);
-        log2d = bool(c, "log2d", "Write a detailed log of the flat map (.minecraft/wayfarmap/logs/2d-*.log): chunks scanned, regions read " + "from and saved to disk, textures and drawing. Takes effect when a world is joined.", false);
+        log3d = bool(
+            c,
+            "log3d",
+            "Write a detailed log of how chunks get onto the 3D map (.minecraft/wayfarmap/logs/3d-*.log), to find out "
+                + "why some take long. Takes effect when a world is joined.",
+            false);
+        logView3d = bool(
+            c,
+            "logView3d",
+            "Write a log of the open 3D map and of looking at it (.minecraft/wayfarmap/logs/view3d-*.log): each view "
+                + "(zoom, turn, tilt, cut), what each second drew, holes, renderers of blocks that failed, blocks drawn "
+                + "as a box, colors from afar that are a guess, OpenGL errors. To catch what the map draws wrong. "
+                + "Takes effect at once.",
+            false);
+        log2d = bool(
+            c,
+            "log2d",
+            "Write a detailed log of the flat map (.minecraft/wayfarmap/logs/2d-*.log): chunks scanned, regions read "
+                + "from and saved to disk, textures and drawing. Takes effect when a world is joined.",
+            false);
 
         c = CATEGORY_SERVER;
         group(null);
         parent(null);
-        maxChunkloadRadius = integer(c, "maxChunkloadRadius", "Server only: maximum numeric chunkload or regionload radius in chunks.", 512, 1, 2048, 1);
-        dailyBackfillChunks = integer(c, "dailyBackfillChunks", "Server only: maximum existing map chunks accepted per player per UTC day. Zero disables backfill.", 200000, 0, 10000000, 1000);
-        shareMapWithEveryone = bool(c, "shareMapWithEveryone", "Server only, requires ServerUtilities. Share the map with everyone, whatever their team (or with " + "none). Only the map: waypoints shared with the team stay within the team. Takes effect after a " + "restart.", false);
-        mergeTeamMapsIntoShared = bool(c, "mergeTeamMapsIntoShared", "Server only, with shareMapWithEveryone on: copy the maps teams gathered before into the shared map, so " + "nothing explored goes missing. Each team's map is copied once; the team maps themselves are kept.", true);
+        maxChunkloadRadius = integer(
+            c,
+            "maxChunkloadRadius",
+            "Server only: maximum numeric chunkload or regionload radius in chunks.",
+            512,
+            1,
+            2048,
+            1);
+        dailyBackfillChunks = integer(
+            c,
+            "dailyBackfillChunks",
+            "Server only: maximum existing map chunks accepted per player per UTC day. Zero disables backfill.",
+            200000,
+            0,
+            10000000,
+            1000);
+        shareMapWithEveryone = bool(
+            c,
+            "shareMapWithEveryone",
+            "Server only, requires ServerUtilities. Share the map with everyone, whatever their team (or with "
+                + "none). Only the map: waypoints shared with the team stay within the team. Takes effect after a "
+                + "restart.",
+            false);
+        mergeTeamMapsIntoShared = bool(
+            c,
+            "mergeTeamMapsIntoShared",
+            "Server only, with shareMapWithEveryone on: copy the maps teams gathered before into the shared map, so "
+                + "nothing explored goes missing. Each team's map is copied once; the team maps themselves are kept.",
+            true);
 
         c = CATEGORY_COMMANDS;
         group("chunkload");
         parent(null);
-        chunkloadServerMs = integer(c, "chunkloadServerMs", "/wf chunkload: milliseconds of each server tick spent loading and generating chunks. More maps an area " + "faster; on a shared server less keeps the TPS up (in single player the server has time to spare).", 20, 5, 200, 5);
-        chunkloadBatch = integer(c, "chunkloadBatch", "/wf chunkload: chunks per side of a batch. Bigger batches load fewer chunks twice (each batch loads a " + "ring of one chunk around it) and wait less for the client, but hold more chunks in memory. Used by " + "the next command started.", 8, 4, 32, 4);
-        chunkloadClientMs = integer(c, "chunkloadClientMs", "/wf chunkload: milliseconds of each client tick spent mapping the chunks of a batch.", 6, 2, 50, 1);
-        chunkload3d = bool(c, "chunkload3d", "Area loading view of the world map: the chunks picked go onto the 3D map too (their blocks are recorded " + "for it even with Record blocks off). Also the switch in the view's toolbar.", false);
-        chunkloadHints = bool(c, "chunkloadHints", "Area loading view of the world map: the mouse keys are shown in the view's toolbar. Also the arrow in " + "the toolbar's lower right corner.", true);
+        chunkloadServerMs = integer(
+            c,
+            "chunkloadServerMs",
+            "/wf chunkload: milliseconds of each server tick spent loading and generating chunks. More maps an area "
+                + "faster; on a shared server less keeps the TPS up (in single player the server has time to spare).",
+            20,
+            5,
+            200,
+            5);
+        chunkloadBatch = integer(
+            c,
+            "chunkloadBatch",
+            "/wf chunkload: chunks per side of a batch. Bigger batches load fewer chunks twice (each batch loads a "
+                + "ring of one chunk around it) and wait less for the client, but hold more chunks in memory. Used by "
+                + "the next command started.",
+            8,
+            4,
+            32,
+            4);
+        chunkloadClientMs = integer(
+            c,
+            "chunkloadClientMs",
+            "/wf chunkload: milliseconds of each client tick spent mapping the chunks of a batch.",
+            6,
+            2,
+            50,
+            1);
+        chunkload3d = bool(
+            c,
+            "chunkload3d",
+            "Area loading view of the world map: the chunks picked go onto the 3D map too (their blocks are recorded "
+                + "for it even with Record blocks off). Also the switch in the view's toolbar.",
+            false);
+        chunkloadHints = bool(
+            c,
+            "chunkloadHints",
+            "Area loading view of the world map: the mouse keys are shown in the view's toolbar. Also the arrow in "
+                + "the toolbar's lower right corner.",
+            true);
 
         // Switched with the world map's own buttons and menus: kept in the file, left off the settings screen.
         hideFromSettings(
@@ -1052,11 +1768,8 @@ public class Config {
 
     /** Whether every kind of mob and other players are shown (the "Mobs" button is not highlighted then). */
     public static boolean allMobsShown() {
-        return showHostileMobs.get() && showPassiveMobs.get()
-            && showAmbientMobs.get()
-            && showOtherEntities.get()
-            && showPets.get()
-            && showOtherPlayers.get();
+        return showHostileMobs.get() && showPassiveMobs
+            .get() && showAmbientMobs.get() && showOtherEntities.get() && showPets.get() && showOtherPlayers.get();
     }
 
     /** Whether nothing at all is shown: no kind of mob, no other players. */
@@ -1235,9 +1948,10 @@ public class Config {
 
     public static void ownMinimapView() {
         if (!minimapOwnView.get()) {
-            minimapView.set(mapDisplayMode.get() == DISPLAY_BIOMES ? MINIMAP_VIEW_BIOMES
-                : mapDisplayMode.get() == DISPLAY_TOPO ? MINIMAP_VIEW_TOPO
-                    : showPlants.get() ? MINIMAP_VIEW_FLAT : MINIMAP_VIEW_BARE);
+            minimapView.set(
+                mapDisplayMode.get() == DISPLAY_BIOMES ? MINIMAP_VIEW_BIOMES
+                    : mapDisplayMode.get() == DISPLAY_TOPO ? MINIMAP_VIEW_TOPO
+                        : showPlants.get() ? MINIMAP_VIEW_FLAT : MINIMAP_VIEW_BARE);
             minimapLightMode.set(mapLightMode.get());
             minimapOwnView.set(true);
         }

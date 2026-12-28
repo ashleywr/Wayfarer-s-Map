@@ -734,14 +734,16 @@ public final class MapDrawer {
         // The nearest mobs get an icon, the rest a dot; far ones are drawn first so near ones end up on top.
         final double cx = centerX, cz = centerZ;
         mobs.sort((a, b) -> Double.compare(distanceSq(b, cx, cz), distanceSq(a, cx, cz)));
-        int firstIcon = Config.entityIcons.get() ? Math.max(0, mobs.size() - Config.entityIconLimit.get()) : mobs.size();
+        int firstIcon = Config.entityIcons.get() ? Math.max(0, mobs.size() - Config.entityIconLimit.get())
+            : mobs.size();
         // Icons shrink when zooming out (like waypoints) so they don't cover the map, down to half their size.
         float zoomFactor = (float) Math.max(0.5, Math.min(1.0, Math.pow(scale, 0.4)));
         float baseIconSize = (playerSize + 2f) * Config.mobIconScale.get() / 100f;
         float iconSize = Math.max(4f, baseIconSize * zoomFactor);
         // Zoomed in, they grow to cover the block the mob stands on (up to a few times their usual size), so they
         // aren't specks on huge blocks.
-        iconSize = Math.max(iconSize, (float) Math.min(scale * Config.mobIconScale.get() / 100f, baseIconSize * ZOOM_GROWTH));
+        iconSize = Math
+            .max(iconSize, (float) Math.min(scale * Config.mobIconScale.get() / 100f, baseIconSize * ZOOM_GROWTH));
         float nameScale = Math.max(4f, playerSize * zoomFactor) / 10f;
         playerSize = Math.max(Math.max(4f, playerSize * zoomFactor), (float) Math.min(scale, playerSize * ZOOM_GROWTH));
         FontRenderer font = mc.fontRenderer;

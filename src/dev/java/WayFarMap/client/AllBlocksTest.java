@@ -837,8 +837,8 @@ public final class AllBlocksTest {
         wasDifficulty = mc.gameSettings.difficulty;
         // Saved as the player has them, not as the run sets them.
         Config.savingAs = write -> {
-            boolean record3d = Config.record3d.get(), whole = Config.isoWholeChunks.get(), model = Config.isoPlayerModel.get(),
-                log = Config.logView3d.get(), iso = Config.isometric.get();
+            boolean record3d = Config.record3d.get(), whole = Config.isoWholeChunks.get(),
+                model = Config.isoPlayerModel.get(), log = Config.logView3d.get(), iso = Config.isometric.get();
             int captureMs = Config.isoCaptureMs.get(), mode = Config.mapDisplayMode.get();
             Config.record3d.set(wasRecord3d);
             Config.isoWholeChunks.set(wasWholeChunks);

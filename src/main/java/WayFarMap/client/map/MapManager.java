@@ -942,7 +942,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         if (tick % 10 == 0) {
             underground = isUnderground(world, player);
         }
-        boolean caves = Config.caveMode.get() == Config.CAVES_ON || (Config.caveMode.get() == Config.CAVES_AUTO && underground);
+        boolean caves = Config.caveMode.get() == Config.CAVES_ON
+            || (Config.caveMode.get() == Config.CAVES_AUTO && underground);
         int playerLayer = Math.max(0, Math.min(15, MathHelper.floor_double(player.boundingBox.minY) >> 4));
         int layer = !caves ? -1 : caveLayerOverride >= 0 ? caveLayerOverride : playerLayer;
         if (layer != activeCaveLayer) {

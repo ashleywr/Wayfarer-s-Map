@@ -1,6 +1,5 @@
 package WayFarMap.client;
 
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;

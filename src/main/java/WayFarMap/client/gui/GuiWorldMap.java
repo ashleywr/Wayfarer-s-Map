@@ -482,13 +482,15 @@ public class GuiWorldMap extends ScaledScreen {
         }
         if (Mods.isAe2Loaded()) {
             entries.add(
-                addonToggle("wayfarmap.gui.wireless", Config.showWireless.get(), Config::toggleWireless).icon(Icons.WIRELESS)
+                addonToggle("wayfarmap.gui.wireless", Config.showWireless.get(), Config::toggleWireless)
+                    .icon(Icons.WIRELESS)
                     .iconColor(0xFF4FC3F7)
                     .key("wireless"));
         }
         if (Mods.isChargersAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.chargers", Config.showChargers.get(), Config::toggleChargers).icon(Icons.CHARGER)
+                addonToggle("wayfarmap.gui.chargers", Config.showChargers.get(), Config::toggleChargers)
+                    .icon(Icons.CHARGER)
                     .iconColor(0xFFFFB300)
                     .key("chargers"));
         }
@@ -500,13 +502,15 @@ public class GuiWorldMap extends ScaledScreen {
         }
         if (Mods.isGuardsAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.guards", Config.showGuards.get(), Config::toggleGuards).icon(Icons.REPELLATOR)
+                addonToggle("wayfarmap.gui.guards", Config.showGuards.get(), Config::toggleGuards)
+                    .icon(Icons.REPELLATOR)
                     .iconColor(0xFF76FF03)
                     .key("guards"));
         }
         if (Mods.isPollutionAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.pollution", Config.showPollution.get(), Config::togglePollution).icon(Icons.SMOG)
+                addonToggle("wayfarmap.gui.pollution", Config.showPollution.get(), Config::togglePollution)
+                    .icon(Icons.SMOG)
                     .iconColor(0xFFFF8F00)
                     .key("pollution"));
         }
@@ -1337,7 +1341,8 @@ public class GuiWorldMap extends ScaledScreen {
             applySearch();
         }
         // Lighting: the sun or the moon when fixed, a half dark circle with a dot when automatic.
-        int light = Config.mapLightMode.get() >= 0 && Config.mapLightMode.get() < LIGHT_MODE_KEYS.length ? Config.mapLightMode.get()
+        int light = Config.mapLightMode.get() >= 0 && Config.mapLightMode.get() < LIGHT_MODE_KEYS.length
+            ? Config.mapLightMode.get()
             : Config.LIGHT_AUTO;
         lightButton.icon = light == Config.LIGHT_DAY ? Icons.DAY
             : light == Config.LIGHT_NIGHT ? Icons.NIGHT : Icons.DAY_NIGHT;
@@ -1359,12 +1364,12 @@ public class GuiWorldMap extends ScaledScreen {
             + Lang.format("wayfarmap.gui.modes." + MODE_KEYS[mode]);
         gridButton.active = Config.chunkGrid.get();
         gridButton.badge = Config.chunkGrid.get() && Config.gridStyle.get() != Config.GRID_DEFAULT ? Theme.ACCENT : 0;
-        String gridStyle = GRID_STYLE_KEYS[Config.gridStyle.get() >= 0 && Config.gridStyle.get() < GRID_STYLE_KEYS.length
-            ? Config.gridStyle.get()
-            : 0];
+        String gridStyle = GRID_STYLE_KEYS[Config.gridStyle.get() >= 0
+            && Config.gridStyle.get() < GRID_STYLE_KEYS.length ? Config.gridStyle.get() : 0];
         gridButton.tooltip = Lang.format("wayfarmap.gui.grid") + ": "
             + Lang.format(
-                Config.chunkGrid.get() ? "wayfarmap.option.map.gridStyle." + gridStyle : "wayfarmap.option.map.caveMode.off");
+                Config.chunkGrid.get() ? "wayfarmap.option.map.gridStyle." + gridStyle
+                    : "wayfarmap.option.map.caveMode.off");
         followButton.active = Config.mapFollowPlayer.get();
         layoutCenterButtons();
         updateLayerButtons();
@@ -4072,8 +4077,8 @@ public class GuiWorldMap extends ScaledScreen {
                 mouseY,
                 fontRendererObj);
         } else if (overToggle) {
-            String tip = Lang
-                .format(Config.chunkloadHints.get() ? "wayfarmap.gui.load_hints_hide" : "wayfarmap.gui.load_hints_show");
+            String tip = Lang.format(
+                Config.chunkloadHints.get() ? "wayfarmap.gui.load_hints_hide" : "wayfarmap.gui.load_hints_show");
             drawHoveringText(Collections.singletonList(tip), mouseX, mouseY, fontRendererObj);
         } else if (pickButton >= 0 && !pickSelection.isEmpty()) {
             drawPickInfo(mouseX, mouseY);
@@ -4115,7 +4120,8 @@ public class GuiWorldMap extends ScaledScreen {
                 color = Theme.TEXT;
                 break;
             case PICK_DELETE:
-                action = Lang.format(Config.chunkload3d.get() ? "wayfarmap.gui.pick_delete_3d" : "wayfarmap.gui.pick_delete");
+                action = Lang
+                    .format(Config.chunkload3d.get() ? "wayfarmap.gui.pick_delete_3d" : "wayfarmap.gui.pick_delete");
                 count = Lang.format(
                     "wayfarmap.gui.pick_count_mapped",
                     ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), pickSelection));

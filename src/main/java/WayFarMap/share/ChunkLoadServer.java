@@ -262,6 +262,7 @@ public final class ChunkLoadServer {
     /** Progress is saved this often while jobs run, so they go on after a restart. */
     private static final long SAVE_MS = 5000;
     private long lastSave;
+    private int nextJob;
     private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
 
     private ChunkLoadServer() {}
@@ -819,11 +820,10 @@ public final class ChunkLoadServer {
             }
         }
         long end = System.nanoTime() + Math.max(1, Config.chunkloadServerMs) * 1_000_000L;
-        for (Job job : new ArrayList<>(jobs.values())) {
-            if (System.nanoTime() >= end) {
-                break;
-            }
-            work(job, end);
+        List<Job> active = new ArrayList<>(jobs.values());
+        for (int n = 0; n < active.size() && System.nanoTime() < end; n++) {
+            if (nextJob >= active.size()) nextJob = 0;
+            work(active.get(nextJob++), end);
         }
     }
 

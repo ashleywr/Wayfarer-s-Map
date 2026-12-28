@@ -37,7 +37,10 @@ public final class Perf {
         /** Looking for the machines of the coverage layers (AE2, chargers, drone centres, mob guards). */
         COVERAGE_SCAN(Where.TICK, "coverageScan", null),
         CHUNKLOAD(Where.SERVER, "chunkload", null),
-        TEAM_MAP(Where.SERVER, "teamMap", null);
+        TEAM_MAP(Where.SERVER, "teamMap", null),
+        MACHINE(Where.SERVER, "machine", null),
+        WIRELESS(Where.SERVER, "wireless", null),
+        TELEPORT(Where.SERVER, "teleport", null);
 
         public final Where where;
         public final String label;

@@ -16,6 +16,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
 import WayFarMap.Log;
+import WayFarMap.Perf;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -90,11 +91,20 @@ public final class MachineServer {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || broken) {
             return;
         }
+        long started = Perf.start();
+        try {
+            serverTick();
+        } finally {
+            Perf.end(Perf.Part.MACHINE, started);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void serverTick() {
         Object[] entry;
         while ((entry = inbox.poll()) != null) {
             EntityPlayerMP player = (EntityPlayerMP) entry[0];

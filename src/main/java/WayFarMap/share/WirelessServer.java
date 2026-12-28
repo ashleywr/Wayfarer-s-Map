@@ -13,6 +13,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
 import WayFarMap.Log;
+import WayFarMap.Perf;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -71,6 +72,15 @@ public final class WirelessServer {
         if (event.phase != TickEvent.Phase.END || broken) {
             return;
         }
+        long started = Perf.start();
+        try {
+            serverTick();
+        } finally {
+            Perf.end(Perf.Part.WIRELESS, started);
+        }
+    }
+
+    private void serverTick() {
         Object[] next;
         while ((next = inbox.poll()) != null) {
             EntityPlayerMP player = (EntityPlayerMP) next[0];

@@ -14,6 +14,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
 import WayFarMap.Log;
+import WayFarMap.Perf;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -46,6 +47,15 @@ public final class TeleportServer {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
+        long started = Perf.start();
+        try {
+            serverTick();
+        } finally {
+            Perf.end(Perf.Part.TELEPORT, started);
+        }
+    }
+
+    private void serverTick() {
         Object[] next;
         while ((next = inbox.poll()) != null) {
             if (!TeamMapServer.isOnline((EntityPlayerMP) next[0])) {

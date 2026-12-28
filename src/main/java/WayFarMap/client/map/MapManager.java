@@ -1859,7 +1859,12 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 boolean same = scanned != null && scanned == before
                     && scanned.getChanges() == changesBefore
                     && scanned.getChunkTime(cx & (MapRegion.CHUNKS - 1), cz & (MapRegion.CHUNKS - 1)) != 0;
-                if (scanned != null && !same) {
+                if (scanned != null && same) {
+                    int localX = cx & (MapRegion.CHUNKS - 1), localZ = cz & (MapRegion.CHUNKS - 1);
+                    if (scanned.isFromTeammate(localX, localZ)) {
+                        scanned.setChunkTime(localX, localZ, scanned.getChunkTime(localX, localZ));
+                    }
+                } else if (scanned != null) {
                     scanned.setChunkTime(
                         cx & (MapRegion.CHUNKS - 1),
                         cz & (MapRegion.CHUNKS - 1),

@@ -376,7 +376,7 @@ public class GuiWaypointList extends ScaledScreen {
             row.height = row.waypoint == null ? HEADER_HEIGHT : CARD_HEIGHT;
             y += row.height + GAP;
         }
-        contentHeight = Math.max(0, y - GAP);
+        contentHeight = Math.max(0, y);
         if (selected != null && !isListed(selected)) {
             selected = null;
         }

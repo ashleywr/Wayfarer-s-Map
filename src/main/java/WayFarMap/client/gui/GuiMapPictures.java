@@ -215,6 +215,8 @@ public class GuiMapPictures extends ScaledScreen {
     private final List<Quality> flatChoices = new ArrayList<>();
     /** Counted the first time 3D is picked (it reads the 3D map); null until then. */
     private List<Quality> isoChoices;
+    private java.util.concurrent.Future<?> counting;
+    private int countVersion;
 
     /** Every picture, and the ones the filter shows (what the grid and the big view go through). */
     private List<MapPictures.Picture> allPictures = new ArrayList<>();
@@ -375,23 +377,36 @@ public class GuiMapPictures extends ScaledScreen {
 
     /** The 3D map's details, from the least: pixels per block, the picture's size and about how long it takes. */
     private void countIso() {
-        isoChoices = new ArrayList<>();
+        int version = ++countVersion;
+        List<IsoExport> exports = new ArrayList<>();
         for (int level = IsoExport.MAX_LEVEL; level >= 0; level--) {
-            IsoExport export = IsoExport.of(dimension, Config.isoRotation, level, false);
-            if (export == null) {
-                continue;
+            exports.add(IsoExport.of(dimension, Config.isoRotation, level, false));
+        }
+        counting = library.submit(() -> {
+            List<long[]> sizes = new ArrayList<>();
+            for (IsoExport export : exports) {
+                if (Thread.currentThread().isInterrupted()) return sizes;
+                if (export == null) continue;
+                Set<Long> tiles = export.tiles();
+                long[] picture = TilePyramid.pictureSize(tiles, export.tileSize());
+                sizes.add(new long[] { picture[0], picture[1], tiles.size(), export.threads(), (long) export.pixelsPerBlock() });
             }
-            Set<Long> tiles = export.tiles();
-            double minutes = tiles.size() * SECONDS_PER_TILE / export.threads() / 60;
+            return sizes;
+        }, sizes -> {
+            if (version == countVersion) finishCount(sizes);
+        });
+    }
+
+    private void finishCount(List<long[]> sizes) {
+        counting = null;
+        isoChoices = new ArrayList<>();
+        int level = IsoExport.MAX_LEVEL;
+        if (sizes != null) for (long[] picture : sizes) {
+            double minutes = picture[2] * SECONDS_PER_TILE / picture[3] / 60;
             String time = minutes < 1 ? Lang.format("wayfarmap.pictures.under_minute")
                 : Lang.format("wayfarmap.pictures.minutes", (int) Math.ceil(minutes));
-            long[] picture = TilePyramid.pictureSize(tiles, export.tileSize());
-            isoChoices.add(
-                new Quality(
-                    level,
-                    Lang.format("wayfarmap.pictures.pixels", (int) export.pixelsPerBlock()),
-                    picture[0] + "×" + picture[1] + " · " + time,
-                    !tiles.isEmpty()));
+            isoChoices.add(new Quality(level--, Lang.format("wayfarmap.pictures.pixels", picture[4]),
+                picture[0] + "×" + picture[1] + " · " + time, picture[2] != 0));
         }
         isoQuality = Math.min(isoQuality, Math.max(0, isoChoices.size() - 1));
         boolean any = false;
@@ -407,7 +422,8 @@ public class GuiMapPictures extends ScaledScreen {
 
     private List<Quality> choices() {
         if (iso && isoChoices == null) {
-            countIso();
+            if (counting == null) countIso();
+            return Collections.emptyList();
         }
         return iso ? isoChoices : flatChoices;
     }
@@ -926,6 +942,7 @@ public class GuiMapPictures extends ScaledScreen {
             case ID_2D:
             case ID_3D:
                 iso = button.id == ID_3D;
+                if (!iso) stopCounting();
                 break;
             case ID_MAKE:
                 if (MapExport.running()) {
@@ -1307,8 +1324,15 @@ public class GuiMapPictures extends ScaledScreen {
         return -1;
     }
 
+    private void stopCounting() {
+        countVersion++;
+        if (counting != null) counting.cancel(true);
+        counting = null;
+    }
+
     @Override
     public void onGuiClosed() {
+        stopCounting();
         for (Shown shown : thumbs.values()) {
             shown.release();
         }
@@ -1479,7 +1503,7 @@ public class GuiMapPictures extends ScaledScreen {
         List<Quality> list = choices();
         int selected = iso ? isoQuality : flatQuality;
         if (list.isEmpty()) {
-            String none = Lang.format("wayfarmap.pictures.no_3d");
+            String none = Lang.format(counting != null ? "wayfarmap.pictures.counting" : "wayfarmap.pictures.no_3d");
             Theme.text(fontRendererObj, none, x, qualityTop() + 3, Theme.TEXT_DISABLED);
         }
         for (int i = 0; i < list.size(); i++) {

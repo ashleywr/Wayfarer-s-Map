@@ -100,10 +100,12 @@ final class WelcomeWindow {
     /** Where things were drawn last, for the clicks: {x0, y0, x1, y1}. */
     private int[] nextRect = new int[4], backRect = new int[4], helpRect = new int[4], closeRect = new int[4],
         versionRect = new int[4];
+    private final String customTheme = Config.uiTheme >= Theme.NAMES.length ? Theme.id(Config.uiTheme) : null;
+    private final int themeCount = Theme.NAMES.length + (customTheme == null ? 0 : 1);
     private final int[][] makerRects = new int[GuiAbout.MAKERS.length][4];
     private final int[][] linkRects = new int[LINKS.length][4], dotRects = new int[PAGES][4],
         languageRects = new int[Lang.CODES.length][4], layoutRects = new int[LAYOUTS.length][4],
-        themeRects = new int[Theme.NAMES.length][4];
+        themeRects = new int[themeCount][4];
     /** How lit each thing is by the mouse, and how wide each page's dot is (the shown one is a long pill). */
     private final Smooth nextLight = new Smooth(0), backLight = new Smooth(0), helpLight = new Smooth(0),
         closeLight = new Smooth(0), backShown = new Smooth(0), versionLight = new Smooth(0);
@@ -113,8 +115,8 @@ final class WelcomeWindow {
         dotWidth = smooths(PAGES, 6), chipLight = smooths(GuiAbout.TESTERS.length + 1, 0),
         makerLight = smooths(GuiAbout.MAKERS.length, 0), languageLight = smooths(Lang.CODES.length, 0),
         languageChosen = smooths(Lang.CODES.length, 0), layoutLight = smooths(LAYOUTS.length, 0),
-        layoutChosen = smooths(LAYOUTS.length, 0), themeLight = smooths(Theme.NAMES.length, 0),
-        themeChosen = smooths(Theme.NAMES.length, 0);
+        layoutChosen = smooths(LAYOUTS.length, 0), themeLight = smooths(themeCount, 0),
+        themeChosen = smooths(themeCount, 0);
 
     /** @param updatedFrom the version the window was last closed in if the mod was updated since, else null */
     WelcomeWindow(FontRenderer font, String updatedFrom) {
@@ -126,21 +128,26 @@ final class WelcomeWindow {
         themeChosen[theme()].set(1);
     }
 
-    private static int theme() {
-        return Math.max(0, Math.min(Theme.NAMES.length - 1, Config.uiTheme));
+    private int theme() {
+        return Math.max(0, Math.min(themeCount - 1, Config.uiTheme));
     }
 
     /** Chooses the look of the mod's screens: this window too takes it at once. */
-    private static void chooseTheme(int i) {
+    private void chooseTheme(int i) {
+        if (i == Theme.NAMES.length) {
+            i = Theme.indexOf(customTheme);
+            if (i < 0) return;
+        }
         if (Config.uiTheme != i) {
             Config.uiTheme = i;
+            Config.uiThemeName = Theme.id(i);
             Config.save();
             Theme.apply(i);
         }
     }
 
-    private static int themeRows() {
-        return (Theme.NAMES.length + THEME_COLUMNS - 1) / THEME_COLUMNS;
+    private int themeRows() {
+        return (themeCount + THEME_COLUMNS - 1) / THEME_COLUMNS;
     }
 
     /** Index into {@link #LAYOUTS} of the layout set now. */
@@ -727,7 +734,7 @@ final class WelcomeWindow {
         int base = top + SECTION_TITLE + 14 + 4;
         int cardWidth = (textWidth() - (THEME_COLUMNS - 1) * CARD_GAP) / THEME_COLUMNS;
         boolean interactive = start != 0;
-        for (int i = 0; i < Theme.NAMES.length; i++) {
+        for (int i = 0; i < themeCount; i++) {
             int column = i % THEME_COLUMNS, row = i / THEME_COLUMNS;
             int x0 = left + PAD + column * (cardWidth + CARD_GAP);
             int y0 = base + row * (THEME_HEIGHT + CARD_GAP) + slide(start, 2 + i);
@@ -736,7 +743,7 @@ final class WelcomeWindow {
             double chosen = themeChosen[i].update(i == theme() ? 1 : 0, 16);
             drawThemeCard(i, themeRects[i], lit, chosen);
         }
-        y = base + themeRows() * (THEME_HEIGHT + CARD_GAP) - CARD_GAP + 10 + slide(start, 2 + Theme.NAMES.length);
+        y = base + themeRows() * (THEME_HEIGHT + CARD_GAP) - CARD_GAP + 10 + slide(start, 2 + themeCount);
         String[] gear = Icons.SMALL_GEAR;
         String hint = Theme.ellipsize(
             font,
@@ -770,7 +777,8 @@ final class WelcomeWindow {
             y1,
             Theme.blend(Theme.blend(Theme.BORDER, Theme.TEXT_MUTED, lit), Theme.ACCENT, chosen));
         // The picture: a window of the theme.
-        Theme.Palette p = Theme.palette(i);
+        int index = i == Theme.NAMES.length ? Theme.indexOf(customTheme) : i;
+        Theme.Palette p = Theme.palette(index);
         int px0 = x0 + 3, py0 = y0 + 3, px1 = x1 - 3, py1 = y0 + THEME_PICTURE_HEIGHT;
         Theme.fill(px0, py0, px1, py1, p.panel | 0xFF000000);
         Theme.fill(px0, py0, px1, py0 + 7, p.header | 0xFF000000);
@@ -795,7 +803,7 @@ final class WelcomeWindow {
         }
         // Its name, and the round check on the right.
         int nameY = y0 + THEME_PICTURE_HEIGHT + (THEME_HEIGHT - THEME_PICTURE_HEIGHT - 8) / 2;
-        String name = Lang.format("wayfarmap.option.map.theme." + Theme.NAMES[i]);
+        String name = Theme.displayName(index);
         int nameColor = Theme.blend(Theme.blend(Theme.TEXT_MUTED, Theme.TEXT, 0.6 + 0.4 * lit), Theme.TEXT, chosen);
         Theme.text(font, Theme.ellipsize(font, name, x1 - 18 - (x0 + 4)), x0 + 4, nameY, nameColor);
         int checkX = x1 - 9, checkY = nameY + 4;
@@ -1097,7 +1105,7 @@ final class WelcomeWindow {
             }
         }
         if (page == THEME_PAGE) {
-            for (int i = 0; i < Theme.NAMES.length; i++) {
+            for (int i = 0; i < themeCount; i++) {
                 if (inside(mouseX, mouseY, themeRects[i])) {
                     chooseTheme(i);
                     return Click.NONE;
@@ -1156,7 +1164,7 @@ final class WelcomeWindow {
                     chooseLayout((layout() + 1) % LAYOUTS.length);
                 } else if (page == THEME_PAGE) {
                     int step = keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_W ? -THEME_COLUMNS : THEME_COLUMNS;
-                    chooseTheme(Math.floorMod(theme() + step, Theme.NAMES.length));
+                    chooseTheme(Math.floorMod(theme() + step, themeCount));
                 }
                 return Click.NONE;
             default:
@@ -1167,7 +1175,7 @@ final class WelcomeWindow {
                 if (page == LANGUAGE_PAGE && number >= 0 && number < Lang.CODES.length) {
                     chooseLanguage(number);
                 }
-                if (page == THEME_PAGE && number >= 0 && number < Theme.NAMES.length) {
+                if (page == THEME_PAGE && number >= 0 && number < themeCount) {
                     chooseTheme(number);
                 }
                 return Click.NONE;

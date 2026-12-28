@@ -57,7 +57,7 @@ public final class MachineServer {
     /** Per player, per layer: the positions asked about. */
     private final Map<UUID, List<int[]>[]> asked = new HashMap<>();
     private final Map<UUID, ShareNetwork.MachineList[]> sent = new HashMap<>();
-    private final Set<UUID> due = new HashSet<>();
+    private final Map<UUID, Integer> due = new HashMap<>();
     private boolean broken;
     private int tick;
     private long nextRefresh;
@@ -104,6 +104,7 @@ public final class MachineServer {
             UUID id = player.getUniqueID();
             if (entry[1] instanceof ShareNetwork.Hello) {
                 asked.put(id, new List[ShareNetwork.MachineList.LAYERS]);
+                due.remove(id);
                 sent.remove(id);
                 if (chargers()) {
                     ShareNetwork.sendTo(new ShareNetwork.MachineList(ShareNetwork.MachineList.CHARGERS), player);
@@ -125,7 +126,7 @@ public final class MachineServer {
                 List<int[]>[] layers = asked.get(id);
                 if (layers != null) {
                     layers[ask.layer] = ask.positions;
-                    due.add(id);
+                    due.merge(id, 1 << ask.layer, (before, bit) -> before | bit);
                 }
             }
         }
@@ -148,11 +149,14 @@ public final class MachineServer {
                 UUID id = player.getUniqueID();
                 online.add(id);
                 List<int[]>[] layers = asked.get(id);
-                if (layers != null && (round || due.contains(id))) {
+                int requested = due.getOrDefault(id, 0);
+                if (layers != null && (round || requested != 0)) {
                     for (int layer = 0; layer < layers.length; layer++) {
+                        boolean fresh = (requested & (1 << layer)) != 0;
+                        if (!round && !fresh) continue;
                         if (layer == ShareNetwork.MachineList.POLLUTION) {
                             // Answered when asked, as often as the client asks, not every round.
-                            if (layers[layer] != null && due.contains(id)) {
+                            if (layers[layer] != null && fresh) {
                                 pollution(player, layers[layer]);
                                 layers[layer] = null;
                             }

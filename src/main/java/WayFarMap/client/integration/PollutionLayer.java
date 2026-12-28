@@ -217,7 +217,7 @@ public final class PollutionLayer {
     private static IntBuffer smoothBuffer;
     /** What the cloud's texture holds: dimension, data version, and its chunks {minX, minZ, maxX, maxZ}. */
     private static int smoothDimension = Integer.MIN_VALUE, smoothVersion = -1;
-    private static int[] smoothBox;
+    private static int[] smoothBox, searchedBox;
 
     /**
      * The cloud ({@link PollutionPicture#smooth}): the polluted chunks near the view, with a margin to fade out into,
@@ -228,12 +228,13 @@ public final class PollutionLayer {
         double left, double top, double scale, int x, int y, int width, int height) {
         int pad = PollutionPicture.PAD;
         int[] box = smoothBox;
-        boolean fresh = box != null && smoothDimension == dimension
+        boolean fresh = searchedBox != null && smoothDimension == dimension
             && smoothVersion == INSTANCE.version
-            && box[0] <= cx0 - pad
-            && box[1] <= cz0 - pad
-            && box[2] >= cx1 + pad
-            && box[3] >= cz1 + pad;
+            && searchedBox[0] <= cx0 - pad
+            && searchedBox[1] <= cz0 - pad
+            && searchedBox[2] >= cx1 + pad
+            && searchedBox[3] >= cz1 + pad;
+        if (fresh && box == null) return true;
         if (!fresh) {
             // The chunks in view and a little around, so a pan doesn't make it again at once.
             int margin = Math.max(8, (cx1 - cx0) / 2);
@@ -249,7 +250,12 @@ public final class PollutionLayer {
                     maxZ = Math.max(maxZ, chunkZ);
                 }
             }
+            int[] searched = { cx0 - margin, cz0 - margin, cx1 + margin, cz1 + margin };
             if (minX > maxX) {
+                smoothBox = null;
+                searchedBox = searched;
+                smoothDimension = dimension;
+                smoothVersion = INSTANCE.version;
                 return true;
             }
             box = new int[] { minX - pad, minZ - pad, maxX + pad, maxZ + pad };
@@ -266,6 +272,7 @@ public final class PollutionLayer {
             }
             int[] texels = PollutionPicture.smooth(pollution, w, h);
             upload(texels, w * PollutionPicture.FACTOR, h * PollutionPicture.FACTOR);
+            searchedBox = searched;
             smoothBox = box;
             smoothDimension = dimension;
             smoothVersion = INSTANCE.version;

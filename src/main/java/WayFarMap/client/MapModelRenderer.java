@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import WayFarMap.Log;
+import WayFarMap.client.map.iso.ForeignRender;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** The game's model renderer in a map camera. No dependency on either map's tiles or projection. */
@@ -88,8 +89,10 @@ public final class MapModelRenderer {
             // The game draws the player that far below its position.
             GL11.glTranslatef(0f, entity.yOffset, 0f);
             float yaw = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
-            RenderManager.instance.renderEntityWithPosYaw(entity, 0, 0, 0, yaw, partialTicks);
-            return true;
+            return ForeignRender.run(entity.getClass(), () -> {
+                RenderManager.instance.renderEntityWithPosYaw(entity, 0, 0, 0, yaw, partialTicks);
+                return true;
+            });
         } catch (Throwable t) {
             Log.LOGGER.warn(
                 "Could not draw " + entity.getClass()

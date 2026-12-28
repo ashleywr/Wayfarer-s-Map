@@ -37,6 +37,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import WayFarMap.Log;
+import WayFarMap.client.map.iso.ForeignRender;
 
 /**
  * Mob icons drawn by the game itself: each kind of mob is drawn once by its own renderer into an off-screen buffer,
@@ -879,7 +880,10 @@ public final class MobIcons {
             String name = BossStatus.bossName;
             boolean sky = BossStatus.hasColorModifier;
             try {
-                manager.renderEntityWithPosYaw(entity, 0, 0, 0, 0f, 1f);
+                ForeignRender.run(entity.getClass(), () -> {
+                    manager.renderEntityWithPosYaw(entity, 0, 0, 0, 0f, 1f);
+                    return true;
+                });
             } finally {
                 manager.playerViewY = viewY;
                 BossStatus.healthScale = health;

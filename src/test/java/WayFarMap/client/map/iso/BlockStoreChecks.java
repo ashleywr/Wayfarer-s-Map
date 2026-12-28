@@ -133,6 +133,31 @@ public final class BlockStoreChecks {
         if (!restored.chunk(0, 0).legacyMetadata || restored.chunk(1, 0).legacyMetadata) throw new AssertionError();
     }
 
+    public static void concurrentBudget() throws Exception {
+        java.util.concurrent.atomic.AtomicLong resident = new java.util.concurrent.atomic.AtomicLong(11);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> attempts = new java.util.ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                attempts.add(pool.submit(() -> {
+                    start.await();
+                    int admitted = 0;
+                    while (MemoryBudget.reserveDecoded(resident, 5, 40000)) admitted++;
+                    return admitted;
+                }));
+            }
+            start.countDown();
+            int admitted = 0;
+            for (java.util.concurrent.Future<Integer> task : attempts) admitted += task.get();
+            if (admitted != 1997 || resident.get() != 9996) throw new AssertionError();
+            if (!MemoryBudget.reserveDecoded(resident, 4, 40000) || MemoryBudget.reserveDecoded(resident, 1, 40000))
+                throw new AssertionError();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     private static void pipeline(BlockStore store, ChunkBlocks ore) throws Exception {
         FreePipeline pipeline = new FreePipeline(store, (job, worker) -> {}, 40L * 8192);
         try {

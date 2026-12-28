@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
@@ -133,22 +134,24 @@ final class FreePipeline {
                 int cz = (owner == null ? 0 : owner.rz << 5) + (i >> 5);
                 b = decode(blob, cx, cz, times[i]);
                 Unpacked u = owner;
-                if (b == null) {
-                    blobs[i] = null;
-                } else if (u != null && residentInts.get() * 4 >= regionBudget()) {
-                    // The builder can finish even when all regions are pinned.
-                    return b;
-                }
-                blocks[i] = b;
-                long change = b == null ? -(blob.length / 4) : b.weight();
                 if (u != null) {
                     synchronized (u) {
-                        if (u.data == this && u.ints.get() >= 0 && account(u, change) * 4 > regionBudget()) {
-                            changed = true;
-                            wake();
+                        if (u.data != this || u.ints.get() < 0) return b;
+                        if (b == null) {
+                            account(u, -packedWeight(blob));
+                        } else {
+                            int weight = b.weight();
+                            if (!MemoryBudget.reserveDecoded(residentInts, weight, regionBudget())) {
+                                // This builder can still finish using its temporary value.
+                                if (trimRequested.compareAndSet(false, true)) wake();
+                                return b;
+                            }
+                            u.ints.addAndGet(weight);
                         }
                     }
                 }
+                if (b == null) blobs[i] = null;
+                blocks[i] = b;
                 return b;
             }
         }
@@ -171,7 +174,7 @@ final class FreePipeline {
         long weight() {
             long sum = 0;
             for (int i = 0; i < blocks.length; i++) {
-                sum += (blocks[i] == null ? 0 : blocks[i].weight()) + (blobs[i] == null ? 0 : blobs[i].length / 4);
+                sum += (blocks[i] == null ? 0 : blocks[i].weight()) + (blobs[i] == null ? 0 : packedWeight(blobs[i]));
             }
             return sum;
         }
@@ -416,6 +419,7 @@ final class FreePipeline {
     private final ConcurrentHashMap<Long, Long> unreadable = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Unpacked> resident = new ConcurrentHashMap<>();
     private final AtomicLong residentInts = new AtomicLong();
+    private final AtomicBoolean trimRequested = new AtomicBoolean();
     private final AtomicInteger residentCount = new AtomicInteger();
 
     /** The plan as the view last gave it, and how many times it was given. */
@@ -540,6 +544,7 @@ final class FreePipeline {
         wakeWorkers();
         resident.clear();
         residentInts.set(0);
+        trimRequested.set(false);
         residentCount.set(0);
     }
 
@@ -1217,14 +1222,18 @@ final class FreePipeline {
         return false;
     }
 
-    private long account(Unpacked u, long change) {
+    private static long packedWeight(byte[] bytes) {
+        return (bytes.length + 3L) / Integer.BYTES;
+    }
+
+    private void account(Unpacked u, long change) {
         u.ints.addAndGet(change);
-        return residentInts.addAndGet(change);
+        residentInts.addAndGet(change);
     }
 
     private void trim(Map<Long, Long> priority) {
         long limit = regionBudget() / 4;
-        if (residentInts.get() <= limit) {
+        if (!trimRequested.getAndSet(false) && residentInts.get() <= limit) {
             return;
         }
         long target = limit * 9 / 10;
@@ -1287,14 +1296,14 @@ final class FreePipeline {
                 times[i] = 0;
                 continue;
             }
-            ints += blobs[i].length / 4;
+            ints += packedWeight(blobs[i]);
             count++;
         }
         Unpacked u = new Unpacked(rx, rz, false, new Snapshot(times, new ChunkBlocks[CHUNKS * CHUNKS], blobs));
         u.ints.set(ints);
         long k = key(rx, rz);
-        resident.put(k, u);
         residentInts.addAndGet(ints);
+        resident.put(k, u);
         residentCount.incrementAndGet();
         measurements.regionsRead.incrementAndGet();
         measurements.readNanos.addAndGet(got.readNanos);

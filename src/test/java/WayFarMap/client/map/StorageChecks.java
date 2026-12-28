@@ -99,6 +99,11 @@ public final class StorageChecks {
     }
 
     @Test
+    void concurrentDecodeBudget() throws Exception {
+        BlockStoreChecks.concurrentBudget();
+    }
+
+    @Test
     void chunkSet() throws Exception {
         ChunkSetChecks.run();
     }

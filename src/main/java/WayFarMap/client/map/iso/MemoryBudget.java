@@ -1,5 +1,7 @@
 package WayFarMap.client.map.iso;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 import WayFarMap.Config;
 
 /** Limits for cached data. A builder may also hold a temporary decoded chunk. */
@@ -15,6 +17,16 @@ final class MemoryBudget {
 
     static long share(long limit) {
         return exporting ? limit / 2 : limit;
+    }
+
+    /** All builders must reserve space before adding a decoded chunk to their scene's cache. */
+    static boolean reserveDecoded(AtomicLong residentInts, int weight, long limitBytes) {
+        long max = limitBytes / Integer.BYTES;
+        while (true) {
+            long current = residentInts.get();
+            if (weight < 0 || current > max - weight) return false;
+            if (residentInts.compareAndSet(current, current + weight)) return true;
+        }
     }
 
     /** Memory of the graphics card for the drawings, in bytes: block by block, and from afar. */

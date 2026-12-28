@@ -5,6 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
@@ -14,7 +17,6 @@ import WayFarMap.share.RequestLimits.Kind;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
-import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 import io.netty.buffer.ByteBuf;
@@ -54,29 +56,69 @@ public final class ShareNetwork {
 
     public static void register() {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(WayFarMap.MODID);
-        channel.registerMessage(HelloToServer.class, Hello.class, 0, Side.SERVER);
-        channel.registerMessage(HelloToClient.class, Hello.class, 1, Side.CLIENT);
-        channel.registerMessage(ChunksToServer.class, Chunks.class, 2, Side.SERVER);
-        channel.registerMessage(ChunksToClient.class, Chunks.class, 3, Side.CLIENT);
-        channel.registerMessage(TeammatesToClient.class, Teammates.class, 5, Side.CLIENT);
-        channel.registerMessage(LoadBatchToClient.class, LoadBatch.class, 6, Side.CLIENT);
-        channel.registerMessage(LoadDoneToServer.class, LoadDone.class, 7, Side.SERVER);
-        channel.registerMessage(LoadChunksToServer.class, LoadChunks.class, 8, Side.SERVER);
-        channel.registerMessage(SavedRequestToServer.class, SavedRequest.class, 9, Side.SERVER);
-        channel.registerMessage(SavedChunksToClient.class, SavedChunks.class, 10, Side.CLIENT);
-        channel.registerMessage(LoadAllowedToClient.class, LoadAllowed.class, 11, Side.CLIENT);
-        channel.registerMessage(LoadEndedToClient.class, LoadEnded.class, 12, Side.CLIENT);
-        channel.registerMessage(WaypointsToServer.class, Waypoints.class, 13, Side.SERVER);
-        channel.registerMessage(WaypointsToClient.class, Waypoints.class, 14, Side.CLIENT);
-        channel.registerMessage(TeleportToServer.class, TeleportRequest.class, 15, Side.SERVER);
-        channel.registerMessage(WirelessToClient.class, Wireless.class, 16, Side.CLIENT);
-        channel.registerMessage(MachinesToClient.class, MachineList.class, 17, Side.CLIENT);
-        channel.registerMessage(MachineAskToServer.class, MachineAsk.class, 18, Side.SERVER);
-        channel.registerMessage(SavedScanToServer.class, SavedScan.class, 19, Side.SERVER);
-        channel.registerMessage(SavedScanToClient.class, SavedScan.class, 20, Side.CLIENT);
-        channel.registerMessage(PollutionToClient.class, PollutionData.class, 21, Side.CLIENT);
-        channel.registerMessage(MapTransfer.Server.class, MapTransfer.class, 22, Side.SERVER);
-        channel.registerMessage(MapTransfer.Client.class, MapTransfer.class, 23, Side.CLIENT);
+        server(0, Hello.class, m -> Kind.HELLO, (player, message) -> {
+            TeamMapServer.receive(player, message);
+            WirelessServer.INSTANCE.receive(player, message);
+            MachineServer.INSTANCE.receive(player, message);
+        });
+        client(1, Hello.class, message -> WayFarMap.proxy.receiveTeamMap(message));
+        server(2, Chunks.class, m -> Kind.UPLOAD, TeamMapServer::receive);
+        client(3, Chunks.class, message -> {
+            if (message.unpack()) WayFarMap.proxy.receiveTeamMap(message);
+        });
+        // ID 4 remains reserved for compatibility.
+        client(5, Teammates.class, message -> WayFarMap.proxy.receiveTeamMap(message));
+        client(6, LoadBatch.class, message -> {
+            if (message.valid) WayFarMap.proxy.receiveChunkLoad(message);
+            else if (LoadBatch.WARNED.compareAndSet(false, true)) Log.LOGGER.warn("Ignored invalid map chunk batch");
+        });
+        server(7, LoadDone.class, m -> Kind.LOAD_DONE, (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
+        server(8, LoadChunks.class, m -> Kind.LOAD_CHUNKS, (player, m) -> {
+            if (m.chunks.length > 0) ChunkLoadServer.INSTANCE.receive(player, m);
+        });
+        server(9, SavedRequest.class, m -> Kind.SAVED_REQUEST, (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
+        client(10, SavedChunks.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
+        client(11, LoadAllowed.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
+        client(12, LoadEnded.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
+        server(13, Waypoints.class, m -> Kind.WAYPOINTS, TeamMapServer::receive);
+        client(14, Waypoints.class, message -> WayFarMap.proxy.receiveTeamMap(message));
+        server(15, TeleportRequest.class, m -> Kind.TELEPORT, (player, m) -> TeleportServer.INSTANCE.receive(player, m));
+        client(16, Wireless.class, message -> WayFarMap.proxy.receiveWireless(message));
+        client(17, MachineList.class, message -> WayFarMap.proxy.receiveMachines(message));
+        server(18, MachineAsk.class, m -> m.layer == MachineList.POLLUTION ? Kind.POLLUTION : Kind.MACHINE,
+            (player, m) -> {
+                if (m.layer >= 0 && m.layer < MachineList.LAYERS) MachineServer.INSTANCE.receive(player, m);
+            });
+        server(19, SavedScan.class, m -> Kind.SAVED_SCAN, (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
+        client(20, SavedScan.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
+        client(21, PollutionData.class, message -> WayFarMap.proxy.receiveMachines(message));
+        server(22, MapTransfer.class, m -> m.kind == MapTransfer.READY ? Kind.MAP_READY
+            : m.kind == MapTransfer.STORED ? Kind.STORED : null, TeamMapServer::receive);
+        client(23, MapTransfer.class, m -> {
+            if (m.kind == MapTransfer.READY || m.kind == MapTransfer.CHECKPOINT || m.kind == MapTransfer.UPLOAD_RESULT)
+                WayFarMap.proxy.receiveTeamMap(m);
+        });
+    }
+
+    /** All server messages pass through the same admission check before any work is queued. */
+    private static <T extends IMessage> void server(int id, Class<T> type, Function<T, Kind> classify,
+        BiConsumer<EntityPlayerMP, T> receive) {
+        IMessageHandler<T, IMessage> handler = (message, context) -> {
+            Kind kind = classify.apply(message);
+            if (kind != null && RequestLimits.allow(context.getServerHandler(), kind)) {
+                receive.accept(context.getServerHandler().playerEntity, message);
+            }
+            return null;
+        };
+        channel.registerMessage(handler, type, id, Side.SERVER);
+    }
+
+    private static <T extends IMessage> void client(int id, Class<T> type, Consumer<T> receive) {
+        IMessageHandler<T, IMessage> handler = (message, context) -> {
+            receive.accept(message);
+            return null;
+        };
+        channel.registerMessage(handler, type, id, Side.CLIENT);
     }
 
     public static void sendToServer(IMessage message) {
@@ -743,117 +785,6 @@ public final class ShareNetwork {
         }
     }
 
-    // Handlers run on the network thread; both sides only queue the message for their own thread.
-
-    public static final class WaypointsToServer implements IMessageHandler<Waypoints, IMessage> {
-
-        @Override
-        public IMessage onMessage(Waypoints message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.WAYPOINTS)) return null;
-            TeamMapServer.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class WaypointsToClient implements IMessageHandler<Waypoints, IMessage> {
-
-        @Override
-        public IMessage onMessage(Waypoints message, MessageContext context) {
-            WayFarMap.proxy.receiveTeamMap(message);
-            return null;
-        }
-    }
-
-    public static final class LoadBatchToClient implements IMessageHandler<LoadBatch, IMessage> {
-
-        @Override
-        public IMessage onMessage(LoadBatch message, MessageContext context) {
-            if (message.valid) {
-                WayFarMap.proxy.receiveChunkLoad(message);
-            } else if (LoadBatch.WARNED.compareAndSet(false, true)) {
-                Log.LOGGER.warn("Ignored invalid map chunk batch");
-            }
-            return null;
-        }
-    }
-
-    public static final class LoadDoneToServer implements IMessageHandler<LoadDone, IMessage> {
-
-        @Override
-        public IMessage onMessage(LoadDone message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.LOAD_DONE)) return null;
-            ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class LoadChunksToServer implements IMessageHandler<LoadChunks, IMessage> {
-
-        @Override
-        public IMessage onMessage(LoadChunks message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.LOAD_CHUNKS)) return null;
-            if (message.chunks.length > 0)
-                ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class SavedRequestToServer implements IMessageHandler<SavedRequest, IMessage> {
-
-        @Override
-        public IMessage onMessage(SavedRequest message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.SAVED_REQUEST)) return null;
-            ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class SavedScanToServer implements IMessageHandler<SavedScan, IMessage> {
-
-        @Override
-        public IMessage onMessage(SavedScan message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.SAVED_SCAN)) return null;
-            ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class SavedScanToClient implements IMessageHandler<SavedScan, IMessage> {
-
-        @Override
-        public IMessage onMessage(SavedScan message, MessageContext context) {
-            WayFarMap.proxy.receiveChunkLoad(message);
-            return null;
-        }
-    }
-
-    public static final class SavedChunksToClient implements IMessageHandler<SavedChunks, IMessage> {
-
-        @Override
-        public IMessage onMessage(SavedChunks message, MessageContext context) {
-            WayFarMap.proxy.receiveChunkLoad(message);
-            return null;
-        }
-    }
-
-    public static final class LoadEndedToClient implements IMessageHandler<LoadEnded, IMessage> {
-
-        @Override
-        public IMessage onMessage(LoadEnded message, MessageContext context) {
-            WayFarMap.proxy.receiveChunkLoad(message);
-            return null;
-        }
-    }
-
-    public static final class LoadAllowedToClient implements IMessageHandler<LoadAllowed, IMessage> {
-
-        @Override
-        public IMessage onMessage(LoadAllowed message, MessageContext context) {
-            WayFarMap.proxy.receiveChunkLoad(message);
-            return null;
-        }
-    }
-
     /**
      * Teleport from the world map, also into another dimension (operators only, see {@link TeleportServer}).
      * {@code y} is 0 when the client doesn't know the height there: the server finds it.
@@ -1039,15 +970,6 @@ public final class ShareNetwork {
         }
     }
 
-    public static final class PollutionToClient implements IMessageHandler<PollutionData, IMessage> {
-
-        @Override
-        public IMessage onMessage(PollutionData message, MessageContext context) {
-            WayFarMap.proxy.receiveMachines(message);
-            return null;
-        }
-    }
-
     /** The machines of one layer the client has seen: {dimension, x, y, z} each, at most {@link #MAX}. */
     public static final class MachineAsk implements IMessage {
 
@@ -1085,97 +1007,6 @@ public final class ShareNetwork {
                     buf.writeInt(v);
                 }
             }
-        }
-    }
-
-    public static final class MachinesToClient implements IMessageHandler<MachineList, IMessage> {
-
-        @Override
-        public IMessage onMessage(MachineList message, MessageContext context) {
-            WayFarMap.proxy.receiveMachines(message);
-            return null;
-        }
-    }
-
-    public static final class MachineAskToServer implements IMessageHandler<MachineAsk, IMessage> {
-
-        @Override
-        public IMessage onMessage(MachineAsk message, MessageContext context) {
-            Kind kind = message.layer == MachineList.POLLUTION ? Kind.POLLUTION : Kind.MACHINE;
-            if (!RequestLimits.allow(context.getServerHandler(), kind)) return null;
-            if (message.layer >= 0 && message.layer < MachineList.LAYERS) {
-                MachineServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            }
-            return null;
-        }
-    }
-
-    public static final class WirelessToClient implements IMessageHandler<Wireless, IMessage> {
-
-        @Override
-        public IMessage onMessage(Wireless message, MessageContext context) {
-            WayFarMap.proxy.receiveWireless(message);
-            return null;
-        }
-    }
-
-    public static final class TeleportToServer implements IMessageHandler<TeleportRequest, IMessage> {
-
-        @Override
-        public IMessage onMessage(TeleportRequest message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.TELEPORT)) return null;
-            TeleportServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class HelloToServer implements IMessageHandler<Hello, IMessage> {
-
-        @Override
-        public IMessage onMessage(Hello message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.HELLO)) return null;
-            TeamMapServer.receive(context.getServerHandler().playerEntity, message);
-            WirelessServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            MachineServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    public static final class ChunksToServer implements IMessageHandler<Chunks, IMessage> {
-
-        @Override
-        public IMessage onMessage(Chunks message, MessageContext context) {
-            if (!RequestLimits.allow(context.getServerHandler(), Kind.UPLOAD)) return null;
-            TeamMapServer.receive(context.getServerHandler().playerEntity, message);
-            return null;
-        }
-    }
-
-    /** The client proxy passes these to the client's team map (the dedicated server never gets them). */
-    public static final class HelloToClient implements IMessageHandler<Hello, IMessage> {
-
-        @Override
-        public IMessage onMessage(Hello message, MessageContext context) {
-            WayFarMap.proxy.receiveTeamMap(message);
-            return null;
-        }
-    }
-
-    public static final class TeammatesToClient implements IMessageHandler<Teammates, IMessage> {
-
-        @Override
-        public IMessage onMessage(Teammates message, MessageContext context) {
-            WayFarMap.proxy.receiveTeamMap(message);
-            return null;
-        }
-    }
-
-    public static final class ChunksToClient implements IMessageHandler<Chunks, IMessage> {
-
-        @Override
-        public IMessage onMessage(Chunks message, MessageContext context) {
-            if (message.unpack()) WayFarMap.proxy.receiveTeamMap(message);
-            return null;
         }
     }
 }

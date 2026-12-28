@@ -182,7 +182,7 @@ public final class BlockColors {
     }
 
     private static int getBaseColor(Block block, int meta) {
-        int key = (Block.getIdFromBlock(block) << 4) | (meta & 15);
+        int key = (Block.getIdFromBlock(block) << 16) | (meta & 0xFFFF);
         Integer cached = BASE_COLORS.get(key);
         if (cached != null) {
             return cached;

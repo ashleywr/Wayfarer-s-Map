@@ -2922,6 +2922,7 @@ public final class FreeView {
         private final int[] columnCount = new int[TILE_TEXELS * TILE_TEXELS];
         private int[] blockList = new int[64];
         private int blockCount;
+        private boolean full;
 
         private final class Slot {
 
@@ -2944,6 +2945,7 @@ public final class FreeView {
             nextChunk = 0;
             nextTile = 0;
             nextBlock = 0;
+            full = false;
             materialIndex.clear();
         }
 
@@ -3044,6 +3046,7 @@ public final class FreeView {
          */
         void update(Frame f, long deadline) {
             textures();
+            if (full && (hasUnused(chunkSlots) || hasUnused(tileSlots))) full = false;
             missing = false;
             int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
             try {
@@ -3063,6 +3066,13 @@ public final class FreeView {
             } finally {
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
             }
+        }
+
+        private boolean hasUnused(Map<Long, Slot> slots) {
+            for (Slot slot : slots.values()) {
+                if (slot.lastFrame < frame - 1 && slot.blocks.length != 0) return true;
+            }
+            return false;
         }
 
         boolean missing() {
@@ -3095,6 +3105,7 @@ public final class FreeView {
                         }
                     }
                     if (oldest == null || oldest.getValue().lastFrame >= frame - 1) {
+                        full = true;
                         return null;
                     }
                     slots.remove(oldest.getKey());
@@ -3108,6 +3119,7 @@ public final class FreeView {
         }
 
         private void release(Slot slot) {
+            if (slot.blocks.length != 0) full = false;
             for (int b : slot.blocks) {
                 freeBlocks.add(b);
             }
@@ -3126,6 +3138,7 @@ public final class FreeView {
                     return true;
                 }
             }
+            if (full && (slot == null || slot.blocks.length == 0)) return false;
             FreeColumns c = pipeline.columns.get(k);
             if (c == null || c.time != time) {
                 askColumns(cx, cz);
@@ -3155,7 +3168,7 @@ public final class FreeView {
                     return true;
                 }
             }
-            if (late) {
+            if (late || full && (slot == null || slot.blocks.length == 0)) {
                 return false;
             }
             int chunks = FreeLod.tileChunks(tile.level), v = FreeLod.cube(tile.level);
@@ -3267,6 +3280,7 @@ public final class FreeView {
                     block = evictBlock();
                 }
                 if (block < 0) {
+                    full = true;
                     for (int i = 0; i < b; i++) {
                         freeBlocks.add(blocks[i]);
                     }

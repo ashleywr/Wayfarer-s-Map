@@ -58,16 +58,24 @@ final class TeamWaypointServer {
         UUID id = player.getUniqueID();
         ShareNetwork.Waypoints first = new ShareNetwork.Waypoints();
         first.full = true;
-        List<SharedWaypoint> theirs = new ArrayList<>();
+        List<SharedWaypoint> theirs = new ArrayList<>(), mine = new ArrayList<>();
         Store store = store(teamId);
         if (store.readOnly) return;
         for (SharedWaypoint waypoint : store.waypoints.values()) {
             if (!id.equals(waypoint.owner)) {
                 first.ids.add(waypoint.id);
                 theirs.add(waypoint);
+            } else if (server.modern(id)) {
+                mine.add(waypoint);
             }
         }
         for (ShareNetwork.Waypoints part : first.split(server.modern(id))) ShareNetwork.sendTo(part, player);
+        for (ShareNetwork.Waypoints part : parts(new ArrayList<>(), mine)) {
+            part.part = 0;
+            part.own = true;
+            part.last = true;
+            ShareNetwork.sendTo(part, player);
+        }
         for (ShareNetwork.Waypoints part : parts(new ArrayList<>(), theirs)) {
             ShareNetwork.sendTo(part, player);
         }
@@ -118,6 +126,16 @@ final class TeamWaypointServer {
             }
             store.waypoints.put(put.id, put);
             changed.add(put);
+        }
+        // A retry after the periodic save confirms the deletion. A failed write keeps dirty set.
+        if (server.modern(owner) && !store.dirty && !message.full && !message.ids.isEmpty()
+            && removed.isEmpty() && changed.isEmpty()) {
+            ShareNetwork.Waypoints receipt = new ShareNetwork.Waypoints();
+            receipt.confirmed = true;
+            for (UUID id : message.ids) if (!store.waypoints.containsKey(id)) receipt.ids.add(id);
+            if (!receipt.ids.isEmpty()) {
+                for (ShareNetwork.Waypoints part : receipt.split(true)) ShareNetwork.sendTo(part, player);
+            }
         }
         if (removed.isEmpty() && changed.isEmpty()) {
             return;

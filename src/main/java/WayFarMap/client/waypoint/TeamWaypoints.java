@@ -26,6 +26,7 @@ public final class TeamWaypoints {
     private boolean available, modern;
     private final Set<String> joining = new HashSet<>();
     private int expected;
+    private long retryAt;
     /** What the server was last told of each shared waypoint, by its id. */
     private final Map<String, SharedWaypoint> sent = new HashMap<>();
     /** What came from the server before the world's waypoints were loaded. */
@@ -50,6 +51,7 @@ public final class TeamWaypoints {
     public void onTeam(boolean supported, String team, boolean extended) {
         pending.add(() -> {
             modern = extended;
+            retryAt = 0;
             joining.clear();
             expected = 0;
             available = supported && !team.isEmpty();
@@ -75,6 +77,10 @@ public final class TeamWaypoints {
             for (UUID id : message.ids) {
                 ids.add(id.toString());
             }
+            if (message.confirmed) {
+                if (modern && available) WaypointManager.INSTANCE.confirmDeletions(ids);
+                return;
+            }
             if (message.full && message.part >= 0) {
                 if (!modern || !available) return;
                 if (message.part == 0) {
@@ -99,6 +105,10 @@ public final class TeamWaypoints {
                     puts.add(fromShared(shared));
                 }
             }
+            if (message.own) {
+                if (modern && available) WaypointManager.INSTANCE.restoreShares(puts);
+                return;
+            }
             WaypointManager.INSTANCE.applyTeam(puts, id -> message.full != ids.contains(id));
         });
     }
@@ -108,6 +118,23 @@ public final class TeamWaypoints {
         while (!pending.isEmpty() && WaypointManager.INSTANCE.isLoaded()) {
             pending.poll()
                 .run();
+        }
+        if (modern && available && WaypointManager.INSTANCE.isLoaded() && System.currentTimeMillis() >= retryAt)
+            sendDeletions();
+    }
+
+    private void sendDeletions() {
+        retryAt = System.currentTimeMillis() + 5000;
+        ShareNetwork.Waypoints message = new ShareNetwork.Waypoints();
+        for (String id : WaypointManager.INSTANCE.pendingDeletions()) {
+            try {
+                if (id != null) message.ids.add(UUID.fromString(id));
+            } catch (IllegalArgumentException ignored) {
+                // Invalid local IDs were never accepted by the server.
+            }
+        }
+        if (!message.ids.isEmpty()) {
+            for (ShareNetwork.Waypoints part : message.split(true)) ShareNetwork.sendToServer(part);
         }
     }
 
@@ -126,7 +153,10 @@ public final class TeamWaypoints {
                 changed.add(waypoint);
             }
         }
-        if (!gone.isEmpty()) {
+        if (!gone.isEmpty() && modern) {
+            sent.keySet().removeAll(gone);
+            sendDeletions();
+        } else if (!gone.isEmpty()) {
             ShareNetwork.Waypoints message = new ShareNetwork.Waypoints();
             for (String id : gone) {
                 sent.remove(id);

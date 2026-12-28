@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -36,6 +37,7 @@ public class WaypointManager {
     /** On-disk format. */
     private static class Data {
 
+        Set<String> deletedShares = new HashSet<>();
         List<WaypointGroup> groups = new ArrayList<>();
         List<Waypoint> waypoints = new ArrayList<>();
         boolean ungroupedVisible = true;
@@ -47,6 +49,7 @@ public class WaypointManager {
     private boolean teamReadOnly, migrating;
     private boolean readOnly, backupNeeded;
     private Data data = new Data();
+    private Set<String> savedShares = new HashSet<>();
     /** Goes up each time waypoints are loaded, so the death group's name is checked against the language again. */
     private int loads;
     /** Goes up when teammates' waypoints change, so an open list knows to show them anew. */
@@ -94,6 +97,8 @@ public class WaypointManager {
             if (waypoint.name == null) waypoint.name = "";
             if (waypoint.group != null && getGroup(waypoint.group) == null) waypoint.group = null;
         }
+        if (data.deletedShares == null) data.deletedShares = new HashSet<>();
+        savedShares = currentShares();
         if (migrating && !teamReadOnly) saveChecked();
     }
 
@@ -103,6 +108,7 @@ public class WaypointManager {
 
     public void unload() {
         file = teamFile = null;
+        savedShares.clear();
         data = new Data();
     }
 
@@ -130,11 +136,15 @@ public class WaypointManager {
                     Log.LOGGER.warn("Could not save cached team waypoints", failure);
                 }
             }
+            Set<String> current = currentShares();
+            data.deletedShares.addAll(savedShares);
+            data.deletedShares.removeAll(current);
             // Keep the original mixed format until its team records have a durable home.
             List<Waypoint> all = data.waypoints;
             try {
                 if (!migrating) data.waypoints = personal;
                 JsonFile.write(file, GSON.toJson(data));
+                savedShares = current;
             } finally {
                 data.waypoints = all;
             }
@@ -446,6 +456,37 @@ public class WaypointManager {
     }
 
     // ---- Shared with the team ----
+
+    private Set<String> currentShares() {
+        Set<String> ids = new HashSet<>();
+        for (Waypoint waypoint : data.waypoints) if (waypoint.isShared()) ids.add(waypoint.shareId);
+        return ids;
+    }
+
+    Set<String> pendingDeletions() {
+        return Collections.unmodifiableSet(data.deletedShares);
+    }
+
+    void confirmDeletions(Set<String> ids) {
+        if (data.deletedShares.removeAll(ids)) save();
+    }
+
+    void restoreShares(List<Waypoint> incoming) {
+        Set<String> existing = currentShares();
+        boolean changed = false;
+        for (Waypoint waypoint : incoming) {
+            if (data.deletedShares.contains(waypoint.shareId) || !existing.add(waypoint.shareId)) continue;
+            waypoint.owner = waypoint.ownerName = null;
+            if (waypoint.group != null && getGroup(waypoint.group) == null)
+                data.groups.add(new WaypointGroup(waypoint.group));
+            data.waypoints.add(waypoint);
+            changed = true;
+        }
+        if (changed) {
+            teamRevision++;
+            save();
+        }
+    }
 
     /** Shares the player's own waypoint with the team, or stops sharing it; call {@link #waypointChanged} after. */
     public static void setShared(Waypoint waypoint, boolean shared) {

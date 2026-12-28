@@ -2,6 +2,7 @@ package WayFarMap.client.map;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -106,6 +107,13 @@ public class MapDimension {
     /** Which biome each value of this biome map's extra bytes stands for (see {@link BiomePalette}). */
     public BiomePalette biomePalette() {
         return BiomePalette.of(directory);
+    }
+
+    java.util.concurrent.Future<BitSet> mappedChunks(int rx, int rz, Runnable readHeader) {
+        return loadExecutor.submit(() -> {
+            readHeader.run();
+            return MapRegion.mappedChunks(MapRegion.getFile(directory, rx, rz), rx, rz);
+        });
     }
 
     public File getDirectory() {

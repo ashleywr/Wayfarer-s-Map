@@ -1,6 +1,9 @@
 package WayFarMap.client.map;
 
 import java.util.ArrayDeque;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.concurrent.Future;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -9,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentTranslation;
 
 import WayFarMap.client.Lang;
+import WayFarMap.client.map.iso.BlockStore;
 import WayFarMap.client.map.iso.IsoMap;
 import WayFarMap.share.ShareNetwork;
 
@@ -32,6 +36,7 @@ public final class ChunkLoadMissing {
     private static int regionCount, unreadable;
     private static ArrayDeque<Map.Entry<Long, long[]>> left;
     private static Set<Long> found;
+    private static final Map<Long, Future<BitSet>> reads = new HashMap<>();
     /** The server knows {@link ShareNetwork.SavedScan} (an older one would not). */
     private static boolean serverAnswers;
 
@@ -87,9 +92,7 @@ public final class ChunkLoadMissing {
         }
         if (mc.theWorld == null || mc.theWorld.provider.dimensionId != dimension) {
             // Left the world or the dimension: the look is dropped.
-            state = IDLE;
-            left = null;
-            found = null;
+            reset();
             return;
         }
         if (state == ASKING) {
@@ -103,13 +106,33 @@ public final class ChunkLoadMissing {
         if (surface == null) {
             return;
         }
+        BlockStore store = IsoMap.INSTANCE.store(dimension);
+        for (Map.Entry<Long, long[]> item : left) {
+            if (reads.size() >= 16) break;
+            long key = item.getKey();
+            int x = (int) (key >> 32), z = (int) key;
+            reads.computeIfAbsent(key, k -> surface.mappedChunks(x, z, () -> {
+                if (store != null) store.anyInRegion(x, z);
+            }));
+        }
         long end = System.nanoTime() + LOOK_NANOS;
         while (!left.isEmpty() && System.nanoTime() < end) {
-            Map.Entry<Long, long[]> entry = left.poll();
+            Map.Entry<Long, long[]> entry = left.peek();
+            Future<BitSet> read = reads.get(entry.getKey());
+            if (read == null || !read.isDone()) return;
+            reads.remove(entry.getKey());
+            left.poll();
+            BitSet mapped;
+            try {
+                mapped = read.get();
+            } catch (Exception failure) {
+                unreadable++;
+                continue;
+            }
             int rx = (int) (entry.getKey() >> 32), rz = (int) (long) entry.getKey();
             long[] bits = entry.getValue();
-            MapRegion region = surface.peekRegion(rx, rz);
-            if (surface.unreadable(rx, rz)) {
+            MapRegion region = surface.getLoadedRegion(rx, rz);
+            if (surface.unreadable(rx, rz) || region == null && mapped == null) {
                 unreadable++;
                 continue;
             }
@@ -119,7 +142,7 @@ public final class ChunkLoadMissing {
                 }
                 int lx = bit & 31, lz = bit >> 5;
                 int cx = rx * 32 + lx, cz = rz * 32 + lz;
-                if (region != null && region.getChunkTime(lx, lz) > 0) {
+                if (region != null ? region.getChunkTime(lx, lz) > 0 : mapped.get(bit)) {
                     continue;
                 }
                 if (IsoMap.INSTANCE.hasChunk(dimension, cx, cz) || ChunkLoadView.isQueued(dimension, cx, cz)) {
@@ -167,6 +190,8 @@ public final class ChunkLoadMissing {
 
     /** Forgets a look going on (leaving the world). */
     public static void reset() {
+        for (Future<BitSet> read : reads.values()) read.cancel(false);
+        reads.clear();
         state = IDLE;
         left = null;
         found = null;

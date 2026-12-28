@@ -994,6 +994,30 @@ public class MapRegion implements PixelSource {
         }
     }
 
+    /** Missing-area scans need only the timestamp plane. Legacy pictures have no time file. */
+    static BitSet mappedChunks(File image, int rx, int rz) {
+        if (java.nio.file.Files.notExists(image.toPath())) return new BitSet();
+        SafeFile.Loaded<BitSet> times = SafeFile.inspect(getTimesFile(image), stream -> {
+            BitSet seen = new BitSet(CHUNKS * CHUNKS);
+            try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
+                for (int i = 0; i < CHUNKS * CHUNKS; i++) if (in.readLong() > 0) seen.set(i);
+                for (int n = 0; in.read() != -1; n++) {
+                    if (n >= 65536) throw new SafeFile.Damaged("Oversized time file");
+                }
+            }
+            return seen;
+        });
+        if (times.state != SafeFile.State.MISSING) return times.value;
+        try {
+            MapRegion legacy = readForExport(image, rx, rz);
+            BitSet seen = new BitSet(CHUNKS * CHUNKS);
+            for (int i = 0; i < legacy.chunkTimes.length; i++) if (legacy.chunkTimes[i] > 0) seen.set(i);
+            return seen;
+        } catch (IOException failure) {
+            return null;
+        }
+    }
+
     static MapRegion readForExport(File file, int rx, int rz) throws IOException {
         long start = System.nanoTime();
         if (java.nio.file.Files.size(file.toPath()) > 8L << 20) throw new IOException("Oversized region " + file);

@@ -4522,7 +4522,7 @@ public class GuiWorldMap extends ScaledScreen {
             }
             return;
         }
-        if (keyCode == KeyHandler.OPEN_MAP.getKeyCode()) {
+        if (keyCode != Keyboard.KEY_NONE && keyCode == KeyHandler.OPEN_MAP.getKeyCode() && !Keyboard.isRepeatEvent()) {
             mc.displayGuiScreen(null);
             return;
         }

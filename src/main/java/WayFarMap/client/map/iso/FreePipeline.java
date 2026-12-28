@@ -746,6 +746,7 @@ final class FreePipeline {
                         for (Unpacked u : pins) {
                             u.unpin();
                         }
+                        if (residentInts.get() * 4 > regionBudget()) wake();
                     }
                     access.forget();
                     if (finished && job.kind == COLUMNS) {

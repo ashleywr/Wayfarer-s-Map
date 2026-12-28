@@ -8,12 +8,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -78,18 +76,8 @@ final class TeamWaypointServer {
         Store store = store(teamId);
         List<UUID> removed = new ArrayList<>();
         List<SharedWaypoint> changed = new ArrayList<>();
-        if (message.full) {
-            Set<UUID> keep = new HashSet<>(message.ids);
-            Iterator<SharedWaypoint> it = store.waypoints.values()
-                .iterator();
-            while (it.hasNext()) {
-                SharedWaypoint waypoint = it.next();
-                if (owner.equals(waypoint.owner) && !keep.contains(waypoint.id)) {
-                    it.remove();
-                    removed.add(waypoint.id);
-                }
-            }
-        } else {
+        // A joining client may have no local file. Only explicit deletions are authoritative.
+        if (!message.full) {
             for (UUID id : message.ids) {
                 SharedWaypoint waypoint = store.waypoints.get(id);
                 if (waypoint != null && owner.equals(waypoint.owner)) {

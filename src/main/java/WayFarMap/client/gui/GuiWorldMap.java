@@ -1522,7 +1522,7 @@ public class GuiWorldMap extends ScaledScreen {
         List<MenuEntry> entries = new ArrayList<>();
         int current = currentMode();
         for (int mode = 0; mode < MODE_KEYS.length; mode++) {
-            if (mode == MODE_CHUNKLOAD && !ChunkLoadView.isAllowed()) {
+            if (mode == MODE_CHUNKLOAD && (!ChunkLoadView.isAllowed() || MapManager.INSTANCE.isViewingOtherDimension())) {
                 // Loading from the map is for operators: the mode isn't offered to others.
                 continue;
             }
@@ -2573,6 +2573,7 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         camera.flightStart = 0;
+        chunkloadView = false;
         MapManager.INSTANCE.viewDimension(id);
         if (id == mc.theWorld.provider.dimensionId) {
             centerOn(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);

@@ -34,18 +34,18 @@ public final class SharedWaypoint {
             out.writeLong(owner.getMostSignificantBits());
             out.writeLong(owner.getLeastSignificantBits());
         }
-        out.writeUTF(ownerName);
-        out.writeUTF(name);
+        out.writeUTF(cut(ownerName, 64));
+        out.writeUTF(cut(name, 64));
         out.writeInt(x);
         out.writeInt(y);
         out.writeInt(z);
         out.writeInt(dimension);
         out.writeInt(outlineColor);
-        out.writeUTF(iconItem);
+        out.writeUTF(cut(iconItem, 128));
         out.writeInt(iconMeta);
-        out.writeUTF(iconNbt);
-        out.writeUTF(symbol);
-        out.writeUTF(group);
+        out.writeUTF(cut(iconNbt, MAX_NBT).length() == iconNbt.length() ? iconNbt : "");
+        out.writeUTF(cut(symbol, 32));
+        out.writeUTF(cut(group, 32));
         out.writeBoolean(beam);
     }
 
@@ -65,7 +65,7 @@ public final class SharedWaypoint {
         waypoint.iconItem = cut(in.readUTF(), 128);
         waypoint.iconMeta = in.readInt();
         waypoint.iconNbt = in.readUTF();
-        if (waypoint.iconNbt.length() > MAX_NBT) {
+        if (cut(waypoint.iconNbt, MAX_NBT).length() != waypoint.iconNbt.length()) {
             waypoint.iconNbt = "";
         }
         waypoint.symbol = cut(in.readUTF(), 32);
@@ -75,7 +75,14 @@ public final class SharedWaypoint {
     }
 
     private static String cut(String text, int max) {
-        return text.length() <= max ? text : text.substring(0, max);
+        // DataOutput.writeUTF encodes NUL as two bytes and supplementary code points as two surrogates.
+        for (int i = 0; i < text.length();) {
+            int cp = text.codePointAt(i);
+            max -= cp > 0xFFFF ? 6 : cp > 0x7FF ? 3 : cp == 0 || cp > 0x7F ? 2 : 1;
+            if (max < 0) return text.substring(0, i);
+            i += Character.charCount(cp);
+        }
+        return text;
     }
 
     /** Whether teammates would see no difference between the two. */

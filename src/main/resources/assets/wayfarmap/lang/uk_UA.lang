@@ -1304,3 +1304,4 @@ wayfarmap.gui.confirm_unclaim=Зняти приват із чанків (%s)?
 wayfarmap.gui.confirm_both=Вивантажити чанки й зняти приват (%s)?
 wayfarmap.chunkload.list=%s у вимірі %s (%s/%s)
 wayfarmap.chunkload.conflict=Уже триває завантаження %s у вимірі %s. Спершу виконайте /wf chunkload stop.
+wayfarmap.waypoint.limit=Можна надати спільний доступ щонайбільше до %s міток.

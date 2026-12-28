@@ -94,9 +94,16 @@ final class TeamWaypointServer {
                 owned++;
             }
         }
+        boolean warned = false;
         for (SharedWaypoint put : message.puts) {
             SharedWaypoint existing = store.waypoints.get(put.id);
-            if (existing != null ? !owner.equals(existing.owner) : owned >= MAX_PER_PLAYER) {
+            if (existing != null && !owner.equals(existing.owner)) continue;
+            if (existing == null && owned >= MAX_PER_PLAYER) {
+                if (!warned) {
+                    player.addChatMessage(
+                        new net.minecraft.util.ChatComponentTranslation("wayfarmap.waypoint.limit", MAX_PER_PLAYER));
+                    warned = true;
+                }
                 continue;
             }
             put.owner = owner;

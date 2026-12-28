@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import WayFarMap.Config;
 import WayFarMap.client.gui.CameraChecks;
 import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
@@ -34,6 +35,7 @@ public final class StorageChecks {
         Path root = Files.createTempDirectory("wayfarer-storage");
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
+            settings();
             CameraChecks.run();
             transfers(root);
             replacement(root);
@@ -60,6 +62,29 @@ public final class StorageChecks {
                 }
             }
         }
+    }
+
+    private static void settings() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (Config.Option option : Config.OPTIONS) {
+            check(keys.add(option.langKey()));
+            check(option.parent == null || keys.contains(option.parent.langKey()));
+            option.reset();
+            check(option.isDefault());
+        }
+        check(Config.minimapCompass.parent == Config.minimapEnabled);
+        check(Config.minimapCompassScale.parent == Config.minimapCompass);
+        Config.showUndergroundFluids.set(true);
+        check(!Config.oreVeins(false) && !Config.oreVeins(true));
+        Config.showClaims.set(true);
+        check(Config.showOreVeins.toggleMinimap());
+        check(Config.claims(true) && Config.oreVeins(true) && !Config.undergroundFluids(true));
+        Config.showClaims.set(false);
+        check(!Config.claims(false) && Config.claims(true));
+        check(!Config.oreVeins(false) && Config.undergroundFluids(false));
+        check(!Config.minimapOwnMobs.get());
+        for (Config.Option option : Config.OPTIONS) option.reset();
+        Config.flush();
     }
 
     private static void layerSnapshots(Path root) throws IOException {

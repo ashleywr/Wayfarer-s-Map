@@ -43,6 +43,7 @@ import WayFarMap.Perf;
 import WayFarMap.WayFarMap;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.client.gui.GuiWorldMap;
+import WayFarMap.io.SafeFile;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.iso.FreeView;
 import WayFarMap.client.map.iso.IsoLog;
@@ -1168,7 +1169,7 @@ public class MapManager implements IResourceManagerReloadListener {
         File root = new File(mc.mcDataDir, "wayfarmap");
         worldDirectory = accountDirectory(mc, new File(root, getWorldFolder(mc)));
         migrateOldSingleplayerFolder(mc, root, worldDirectory);
-        checkSameWorld(mc, worldDirectory);
+        worldDirectory = checkSameWorld(mc, worldDirectory);
         dimensionDirectory = new File(worldDirectory, "dim" + dimensionId);
         // Name and sky saved so the world map can show this dimension from elsewhere.
         writeInfo(dimensionDirectory, world.provider);
@@ -1287,22 +1288,25 @@ public class MapManager implements IResourceManagerReloadListener {
      * A single player world deleted and made again under the same name gets the same save folder, so it would show
      * the old world's map: the seed is saved with the map, and a map of another seed is put aside (not deleted).
      */
-    private static void checkSameWorld(Minecraft mc, File directory) {
+    private static File checkSameWorld(Minecraft mc, File directory) {
         IntegratedServer server = mc.getIntegratedServer();
         if (!mc.isSingleplayer() || server == null
             || server.worldServers == null
             || server.worldServers.length == 0
             || server.worldServers[0] == null) {
-            return;
+            return directory;
         }
         String seed = String.valueOf(server.worldServers[0].getSeed());
         File file = new File(directory, WORLD_FILE);
-        if (file.isFile()) {
+        File fallback = new File(directory.getParentFile(), directory.getName() + "-seed" + sanitize(seed));
+        if (fallback.isDirectory()) return fallback;
+        if (!Files.notExists(file.toPath())) {
             String saved = null;
             try {
                 saved = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
             } catch (IOException e) {
                 WayFarMap.LOG.warn("Could not read {}", file, e);
+                directory = fallback;
             }
             if (saved != null && !saved.isEmpty() && !saved.equals(seed)) {
                 File aside = new File(
@@ -1310,19 +1314,21 @@ public class MapManager implements IResourceManagerReloadListener {
                     directory.getName() + "-seed" + sanitize(saved) + "-" + System.currentTimeMillis());
                 if (!directory.renameTo(aside)) {
                     WayFarMap.LOG.warn("The map in {} is of another world but could not be moved", directory);
-                    return;
+                    directory = fallback;
+                } else {
+                    WayFarMap.LOG.info("Previous world map moved to {}", aside);
                 }
-                WayFarMap.LOG.info("The map in {} is of another world (seed {}), moved to {}", directory, saved, aside);
             } else if (seed.equals(saved)) {
-                return;
+                return directory;
             }
         }
         try {
-            directory.mkdirs();
-            Files.write(file.toPath(), seed.getBytes(StandardCharsets.UTF_8));
+            file = new File(directory, WORLD_FILE);
+            SafeFile.replace(file, out -> out.write(seed.getBytes(StandardCharsets.UTF_8)));
         } catch (IOException e) {
             WayFarMap.LOG.warn("Could not save the world's seed to {}", file, e);
         }
+        return directory;
     }
 
     private static String sanitize(String name) {

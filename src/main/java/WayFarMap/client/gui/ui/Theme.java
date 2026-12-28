@@ -527,12 +527,13 @@ public final class Theme {
         return ids;
     }
 
+    public static void refreshChoices() {
+        if (!loaded || ThemeLoader.folderChanged()) reload();
+    }
+
     /** Takes the theme of the settings if it was changed: called before a screen of the mod is drawn. */
     public static void sync() {
         if (!loaded) {
-            reload();
-        } else if (ThemeLoader.folderChanged()) {
-            // A theme of the CustomThemes folder was added, removed or saved: shown at once.
             reload();
         }
         if (Config.uiTheme.get() != lastSetting) {

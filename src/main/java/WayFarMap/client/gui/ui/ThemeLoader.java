@@ -54,11 +54,9 @@ public final class ThemeLoader {
     private static final String DEFAULTS = "/assets/wayfarmap/custom_themes/";
     /** The first line of the description the mod writes, so it can write it again when it changes. */
     private static final String README_MARK = "<!-- wayfarmap:auto";
-    private static final long CHECK_MS = 1000;
 
     /** What the folder held when it was last read: its files and when they were saved, to see a change. */
     private static String folderState = "";
-    private static long lastCheck;
     /** Whether the folder with its description and example was made (or found) this start. */
     private static boolean folderReady;
     /** What was wrong in the themes last read, also written to {@code CustomThemes/errors.txt}. */
@@ -90,18 +88,12 @@ public final class ThemeLoader {
             problem(FOLDER, "could not be read: " + e);
         }
         folderState = folderState();
-        lastCheck = System.currentTimeMillis();
         writeProblems();
         return list;
     }
 
-    /** Whether a theme file of the folder was added, removed or saved since it was read (checked once a second). */
+    /** Check only on opening settings, never while drawing a frame. */
     static boolean folderChanged() {
-        long now = System.currentTimeMillis();
-        if (now - lastCheck < CHECK_MS) {
-            return false;
-        }
-        lastCheck = now;
         return !folderState().equals(folderState);
     }
 

@@ -219,6 +219,7 @@ public class GuiSettings extends ScaledScreen {
 
     @Override
     public void initGui() {
+        Theme.refreshChoices();
         Keyboard.enableRepeatEvents(true);
         int panelWidth = Math.min(width - 16, 520);
         int panelHeight = Math.min(height - 16, 380);

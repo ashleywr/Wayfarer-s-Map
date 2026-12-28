@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import WayFarMap.client.gui.CameraChecks;
 import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
 import WayFarMap.client.map.iso.BlockStoreChecks;
@@ -32,6 +33,7 @@ public final class StorageChecks {
         Path root = Files.createTempDirectory("wayfarer-storage");
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
+            CameraChecks.run();
             transfers(root);
             replacement(root);
             diagnostics(root);

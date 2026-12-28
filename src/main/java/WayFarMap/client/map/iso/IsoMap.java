@@ -28,6 +28,7 @@ import WayFarMap.Config;
 import WayFarMap.Log;
 import WayFarMap.client.map.ChunkScanner;
 import WayFarMap.client.map.MapManager;
+import WayFarMap.io.WorldWrites;
 import WayFarMap.share.DevStress;
 
 /**
@@ -189,6 +190,7 @@ public final class IsoMap implements BlockStore.Listener {
     /** A world was joined: its maps live in {@code worldDirectory/dim<id>/}. */
     public void open(File worldDirectory) {
         close();
+        WorldWrites.await(worldDirectory);
         this.worldDirectory = worldDirectory;
         IsoLog.open(Minecraft.getMinecraft().mcDataDir, worldDirectory);
         OldPictures.delete(Minecraft.getMinecraft().mcDataDir, worldDirectory);
@@ -209,28 +211,12 @@ public final class IsoMap implements BlockStore.Listener {
         });
     }
 
-    /** Lets the thread finish what it was given, for up to 30 seconds. */
-    private static void finish(ExecutorService executor) {
-        executor.shutdown();
-        try {
-            if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
-                Log.LOGGER.warn("Saving the 3D map took too long");
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread()
-                .interrupt();
-        }
-    }
-
-    /** The world was left: saves the blocks, waits for it, and frees everything (render thread). */
+    /** Detach the stores on the render thread. A reopen or explicit deletion waits for the final save. */
     public void close() {
         BlockNoise.clear();
         FreeView.INSTANCE.reset();
         if (writer != null) {
-            // The chunks still to be stored first, then everything saved.
-            finish(writer);
-            saver.submit(saveTask());
-            finish(saver);
+            WorldWrites.finish(worldDirectory, writer, saver, saveTask());
             writer = null;
             saver = null;
         }

@@ -43,6 +43,7 @@ import WayFarMap.Perf;
 import WayFarMap.Log;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.io.SafeFile;
+import WayFarMap.io.WorldWrites;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.iso.FreeView;
 import WayFarMap.client.map.iso.IsoLog;
@@ -1176,6 +1177,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         long start = System.nanoTime();
         MapExport.cancel();
         close();
+        if (world != null) WorldWrites.await(world);
         long closed = System.nanoTime();
         // Opened again by the next tick, as when a world is joined.
         delete.run();
@@ -1230,6 +1232,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         File root = new File(mc.mcDataDir, "wayfarmap");
         worldDirectory = accountDirectory(mc, new File(root, getWorldFolder(mc)));
         migrateOldSingleplayerFolder(mc, root, worldDirectory);
+        WorldWrites.await(worldDirectory);
         worldDirectory = checkSameWorld(mc, worldDirectory);
         dimensionDirectory = new File(worldDirectory, "dim" + dimensionId);
         // Name and sky saved so the world map can show this dimension from elsewhere.
@@ -1267,7 +1270,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         for (MapDimension map : allMaps()) {
             map.deleteTextures();
         }
-        // Saves the blocks of the 3D map and waits for it too.
+        // Hand the 3D stores to their final saver.
         IsoMap.INSTANCE.close();
         FlatLog.close();
         BlockColors.clearCache();

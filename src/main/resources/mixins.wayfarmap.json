@@ -6,6 +6,10 @@
   "plugin": "WayFarMap.mixinplugin.EarlyMixins",
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "AnvilAccess",
+    "ProviderAccess"
+  ],
   "client": [
     "MixinAngelicaFeedback",
     "MixinCTMUtils",

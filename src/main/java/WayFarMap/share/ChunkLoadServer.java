@@ -42,6 +42,8 @@ import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.WayFarMap;
 import WayFarMap.io.SafeFile;
+import WayFarMap.mixins.early.AnvilAccess;
+import WayFarMap.mixins.early.ProviderAccess;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -637,6 +639,16 @@ public final class ChunkLoadServer {
         answer.dimension = dimension;
         answer.regionX = rx;
         answer.regionZ = rz;
+        AnvilAccess loader = anvil(world);
+        if (loader != null) {
+            synchronized (loader.wayfarerLock()) {
+                for (ChunkCoordIntPair pos : loader.wayfarerPending()) {
+                    if ((pos.chunkXPos >> 5) != rx || (pos.chunkZPos >> 5) != rz) continue;
+                    int bit = (pos.chunkZPos & 31) * 32 + (pos.chunkXPos & 31);
+                    answer.bits[bit >> 6] |= 1L << (bit & 63);
+                }
+            }
+        }
         RegionHeaders.Header region = HEADERS.read(folder, rx, rz);
         for (int lz = 0; lz < 32; lz++) {
             for (int lx = 0; lx < 32; lx++) {
@@ -1151,6 +1163,12 @@ public final class ChunkLoadServer {
         }
     }
 
+    private static AnvilAccess anvil(WorldServer world) {
+        if (!(world.theChunkProviderServer instanceof ProviderAccess)) return null;
+        Object loader = ((ProviderAccess) world.theChunkProviderServer).wayfarerLoader();
+        return loader instanceof AnvilAccess ? (AnvilAccess) loader : null;
+    }
+
     /**
      * Whether the chunk is in the world already: loaded, or saved in its region file. Region files that aren't there
      * are not made (the game's region cache would create them).
@@ -1158,6 +1176,12 @@ public final class ChunkLoadServer {
     private static boolean isSaved(WorldServer world, int x, int z) {
         if (world.theChunkProviderServer.chunkExists(x, z)) {
             return true;
+        }
+        AnvilAccess loader = anvil(world);
+        if (loader != null) {
+            synchronized (loader.wayfarerLock()) {
+                if (loader.wayfarerPending().contains(new ChunkCoordIntPair(x, z))) return true;
+            }
         }
         RegionHeaders.Header header = HEADERS.read(world.getChunkSaveLocation(), x >> 5, z >> 5);
         return header != null && header.contains(x, z);

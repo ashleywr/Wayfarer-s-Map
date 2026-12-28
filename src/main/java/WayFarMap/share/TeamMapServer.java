@@ -324,6 +324,10 @@ public final class TeamMapServer {
         ShareNetwork.sendTo(reply, player);
     }
 
+    boolean modern(UUID id) {
+        return modern.contains(id);
+    }
+
     private void sendWaypoints(EntityPlayerMP player, String team) {
         if (team != null && waypointCapable.contains(player.getUniqueID())) {
             waypoints.sendAll(player, team);

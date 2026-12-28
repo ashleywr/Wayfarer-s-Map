@@ -67,7 +67,7 @@ final class TeamWaypointServer {
                 theirs.add(waypoint);
             }
         }
-        ShareNetwork.sendTo(first, player);
+        for (ShareNetwork.Waypoints part : first.split(server.modern(id))) ShareNetwork.sendTo(part, player);
         for (ShareNetwork.Waypoints part : parts(new ArrayList<>(), theirs)) {
             ShareNetwork.sendTo(part, player);
         }

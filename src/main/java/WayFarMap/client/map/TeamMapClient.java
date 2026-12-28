@@ -253,7 +253,7 @@ public final class TeamMapClient {
             Log.LOGGER.info("This server shares the map between team members");
         }
         serverShares = true;
-        TeamWaypoints.INSTANCE.onTeam(hello.protocol >= ShareNetwork.WAYPOINTS_PROTOCOL, hello.team);
+        TeamWaypoints.INSTANCE.onTeam(hello.protocol >= ShareNetwork.WAYPOINTS_PROTOCOL, hello.team, modern);
         if (!hello.team.equals(waypointTeam)) {
             waypointTeam = hello.team;
             TeamMates.INSTANCE.clear();

@@ -661,21 +661,49 @@ public final class ShareNetwork {
         public static final int MAX_PUTS = 8;
         private static final int MAX_IDS = 8192;
 
-        public boolean full;
+        public static final int PART_IDS = 500;
+        public boolean full, own, confirmed, last;
+        public int part = -1;
         public final List<UUID> ids = new ArrayList<>();
         public final List<SharedWaypoint> puts = new ArrayList<>();
+
+        public List<Waypoints> split(boolean modern) {
+            if (!modern) return java.util.Collections.singletonList(this);
+            List<Waypoints> result = new ArrayList<>();
+            for (int i = 0; i < Math.max(1, ids.size()); i += PART_IDS) {
+                Waypoints next = new Waypoints();
+                next.part = result.size();
+                next.full = full;
+                next.confirmed = confirmed;
+                next.last = i + PART_IDS >= ids.size();
+                next.ids.addAll(ids.subList(i, Math.min(i + PART_IDS, ids.size())));
+                result.add(next);
+            }
+            return result;
+        }
 
         @Override
         public void fromBytes(ByteBuf buf) {
             try (ByteBufInputStream in = new ByteBufInputStream(buf)) {
                 full = in.readBoolean();
-                int count = Math.min(MAX_IDS, in.readInt());
+                int count = in.readInt();
+                if (count < 0 || count > MAX_IDS) throw new IOException("Invalid waypoint ID count");
                 for (int i = 0; i < count; i++) {
                     ids.add(new UUID(in.readLong(), in.readLong()));
                 }
-                count = Math.min(MAX_PUTS, in.readInt());
+                count = in.readInt();
+                if (count < 0 || count > MAX_PUTS) throw new IOException("Invalid waypoint count");
                 for (int i = 0; i < count; i++) {
                     puts.add(SharedWaypoint.read(in));
+                }
+                if (in.available() != 0) {
+                    int flags = in.readUnsignedByte();
+                    part = in.readInt();
+                    if ((flags & ~7) != 0 || part < 0 || ids.size() > PART_IDS || in.available() != 0)
+                        throw new IOException("Invalid waypoint part");
+                    last = (flags & 1) != 0;
+                    own = (flags & 2) != 0;
+                    confirmed = (flags & 4) != 0;
                 }
             } catch (IOException | RuntimeException e) {
                 Log.LOGGER.warn("Bad team waypoints message", e);
@@ -697,6 +725,10 @@ public final class ShareNetwork {
                 out.writeInt(puts.size());
                 for (SharedWaypoint waypoint : puts) {
                     waypoint.write(out);
+                }
+                if (part >= 0) {
+                    out.writeByte((last ? 1 : 0) | (own ? 2 : 0) | (confirmed ? 4 : 0));
+                    out.writeInt(part);
                 }
             } catch (IOException e) {
                 throw new IllegalStateException(e);

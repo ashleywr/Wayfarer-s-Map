@@ -23,7 +23,9 @@ public final class TeamWaypoints {
 
     public static final TeamWaypoints INSTANCE = new TeamWaypoints();
 
-    private boolean available;
+    private boolean available, modern;
+    private final Set<String> joining = new HashSet<>();
+    private int expected;
     /** What the server was last told of each shared waypoint, by its id. */
     private final Map<String, SharedWaypoint> sent = new HashMap<>();
     /** What came from the server before the world's waypoints were loaded. */
@@ -38,14 +40,18 @@ public final class TeamWaypoints {
 
     /** Left the server. */
     public void reset() {
-        available = false;
+        available = modern = false;
+        joining.clear();
         sent.clear();
         pending.clear();
     }
 
     /** The server said which team the player is in (empty for none), and whether it knows team waypoints. */
-    public void onTeam(boolean supported, String team) {
+    public void onTeam(boolean supported, String team, boolean extended) {
         pending.add(() -> {
+            modern = extended;
+            joining.clear();
+            expected = 0;
             available = supported && !team.isEmpty();
             sent.clear();
             if (available) {
@@ -54,7 +60,7 @@ public final class TeamWaypoints {
                 for (SharedWaypoint waypoint : shared()) {
                     all.ids.add(waypoint.id);
                 }
-                ShareNetwork.sendToServer(all);
+                for (ShareNetwork.Waypoints part : all.split(modern)) ShareNetwork.sendToServer(part);
                 localChanged();
             } else if (supported) {
                 // Not in a team any more: nobody's waypoints to see.
@@ -68,6 +74,24 @@ public final class TeamWaypoints {
             Set<String> ids = new HashSet<>();
             for (UUID id : message.ids) {
                 ids.add(id.toString());
+            }
+            if (message.full && message.part >= 0) {
+                if (!modern || !available) return;
+                if (message.part == 0) {
+                    joining.clear();
+                    expected = 0;
+                }
+                if (message.part != expected) {
+                    expected = -1;
+                    joining.clear();
+                    return;
+                }
+                expected++;
+                joining.addAll(ids);
+                if (!message.last) return;
+                ids.addAll(joining);
+                joining.clear();
+                expected = -1;
             }
             List<Waypoint> puts = new ArrayList<>();
             for (SharedWaypoint shared : message.puts) {
@@ -108,7 +132,7 @@ public final class TeamWaypoints {
                 sent.remove(id);
                 message.ids.add(UUID.fromString(id));
             }
-            ShareNetwork.sendToServer(message);
+            for (ShareNetwork.Waypoints part : message.split(modern)) ShareNetwork.sendToServer(part);
         }
         for (int i = 0; i < changed.size(); i += ShareNetwork.Waypoints.MAX_PUTS) {
             ShareNetwork.Waypoints message = new ShareNetwork.Waypoints();

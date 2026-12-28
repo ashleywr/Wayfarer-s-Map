@@ -306,7 +306,7 @@ public final class ShareNetwork {
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            if (buf.readableBytes() < 85) return;
+            if (buf.readableBytes() < 89) return;
             job = buf.readInt();
             index = buf.readInt();
             dimension = buf.readInt();

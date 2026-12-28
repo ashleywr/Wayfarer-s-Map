@@ -35,6 +35,7 @@ import net.minecraftforge.common.DimensionManager;
 import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.WayFarMap;
+import WayFarMap.io.SafeFile;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
@@ -598,6 +599,7 @@ public final class TeamMapServer {
             }
             long start = System.currentTimeMillis();
             int chunks = shared.mergeFrom(new TeamStore(teamDir));
+            if (chunks < 0) continue;
             merged.add(name);
             any = true;
             WayFarMap.LOG.info(
@@ -670,6 +672,7 @@ public final class TeamMapServer {
 
         final Map<Integer, StoredChunk> chunks = new HashMap<>();
         long newest;
+        boolean noSave;
         boolean dirty;
         long lastUse;
         /** Writes queued or running (changed by the writer thread too), and whether the last one failed. */
@@ -705,6 +708,7 @@ public final class TeamMapServer {
                 record.chunkX >> REGION_SHIFT,
                 record.chunkZ >> REGION_SHIFT);
             StoredRegion region = region(key, true);
+            if (region.noSave) return false;
             int index = (record.chunkX & 31) | (record.chunkZ & 31) << REGION_SHIFT;
             StoredChunk existing = region.chunks.get(index);
             if (existing != null && existing.record.time >= record.time) {
@@ -721,7 +725,14 @@ public final class TeamMapServer {
         StoredRegion region(RegionKey key, boolean create) {
             StoredRegion region = loaded.get(key);
             if (region == null) {
-                region = read(file(key));
+                SafeFile.Loaded<StoredRegion> result = read(file(key));
+                region = result.value;
+                if (!result.writable()) {
+                    if (!create) return null;
+                    region = new StoredRegion();
+                    region.noSave = true;
+                    return region;
+                }
                 if (region == null) {
                     if (!create) {
                         return null;
@@ -746,12 +757,15 @@ public final class TeamMapServer {
                 for (RegionKey key : new ArrayList<>(
                     other.index(dimension)
                         .keySet())) {
-                    StoredRegion source = read(other.file(key));
+                    SafeFile.Loaded<StoredRegion> result = read(other.file(key));
+                    if (!result.writable()) return -1;
+                    StoredRegion source = result.value;
                     if (source == null || source.chunks.isEmpty()) {
                         continue;
                     }
                     boolean wasLoaded = loaded.containsKey(key);
                     StoredRegion target = region(key, true);
+                    if (target.noSave) return -1;
                     boolean changed = false;
                     for (Map.Entry<Integer, StoredChunk> entry : source.chunks.entrySet()) {
                         StoredChunk mine = target.chunks.get(entry.getKey());
@@ -786,7 +800,10 @@ public final class TeamMapServer {
         /** The region as loaded, or read from its file without loading it; null if there is none. */
         StoredRegion peek(RegionKey key) {
             StoredRegion region = loaded.get(key);
-            return region != null ? region : read(file(key));
+            if (region != null) return region;
+            SafeFile.Loaded<StoredRegion> result = read(file(key));
+            if (result.value != null && result.value.dirty) loaded.put(key, result.value);
+            return result.value;
         }
 
         Map<RegionKey, Long> index(int dimension) {
@@ -898,7 +915,7 @@ public final class TeamMapServer {
         void save(boolean all) {
             for (Map.Entry<RegionKey, StoredRegion> entry : loaded.entrySet()) {
                 StoredRegion region = entry.getValue();
-                if (region.dirty || region.failed) {
+                if (!region.noSave && (region.dirty || region.failed)) {
                     // The chunks are never changed once stored, so a copy of the map is enough.
                     List<StoredChunk> chunks = new ArrayList<>(region.chunks.values());
                     long newest = region.newest;
@@ -967,31 +984,32 @@ public final class TeamMapServer {
             }
         }
 
-        private static StoredRegion read(File file) {
-            if (!file.isFile()) {
-                return null;
-            }
-            try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(file)))) {
-                int version;
-                if (in.readInt() != FILE_MAGIC || (version = in.readInt()) < 1 || version > FILE_VERSION) {
-                    return null;
+        private static SafeFile.Loaded<StoredRegion> read(File file) {
+            StoredRegion region = new StoredRegion();
+            SafeFile.Loaded<StoredRegion> result = SafeFile.load(file, stream -> {
+                try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
+                    if (in.readInt() != FILE_MAGIC) throw new SafeFile.Damaged("Invalid team map header");
+                    int version = in.readInt();
+                    if (version > FILE_VERSION) throw new SafeFile.Newer(version);
+                    if (version < 1) throw new SafeFile.Damaged("Invalid team map version");
+                    region.newest = in.readLong();
+                    int count = in.readInt();
+                    if (count < 0 || count > 1024) throw new SafeFile.Damaged("Invalid team chunk count");
+                    for (int i = 0; i < count; i++) {
+                        UUID author = new UUID(in.readLong(), in.readLong());
+                        long received = version >= 2 ? in.readLong() : 0;
+                        ChunkRecord record = ChunkRecord.read(in);
+                        region.chunks.put(
+                            (record.chunkX & 31) | (record.chunkZ & 31) << REGION_SHIFT,
+                            new StoredChunk(record, author, version >= 2 ? received : record.time));
+                    }
+                    if (in.read() != -1) throw new SafeFile.Damaged("Trailing team map data");
+                    return region;
                 }
-                StoredRegion region = new StoredRegion();
-                region.newest = in.readLong();
-                int count = in.readInt();
-                for (int i = 0; i < count; i++) {
-                    UUID author = new UUID(in.readLong(), in.readLong());
-                    long received = version >= 2 ? in.readLong() : 0;
-                    ChunkRecord record = ChunkRecord.read(in);
-                    region.chunks.put(
-                        (record.chunkX & 31) | (record.chunkZ & 31) << REGION_SHIFT,
-                        new StoredChunk(record, author, version >= 2 ? received : record.time));
-                }
-                return region;
-            } catch (IOException e) {
-                WayFarMap.LOG.warn("Team map: could not read " + file, e);
-                return null;
-            }
+            });
+            if (result.state != SafeFile.State.DAMAGED) return result;
+            region.dirty = !region.chunks.isEmpty();
+            return new SafeFile.Loaded<>(result.state, region);
         }
 
         private static long readNewest(File file) throws IOException {

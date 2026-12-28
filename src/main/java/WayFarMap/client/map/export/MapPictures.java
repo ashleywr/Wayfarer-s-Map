@@ -112,6 +112,7 @@ public final class MapPictures {
     }
 
     private static long size(File file) {
+        if (java.nio.file.Files.isSymbolicLink(file.toPath())) return 0;
         File[] children = file.listFiles();
         if (children == null) {
             return file.length();
@@ -135,7 +136,7 @@ public final class MapPictures {
             } finally {
                 reader.dispose();
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             return null;
         }
     }

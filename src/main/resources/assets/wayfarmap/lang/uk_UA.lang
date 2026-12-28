@@ -1305,3 +1305,4 @@ wayfarmap.iso.other_view=Спочатку відкрийте 3D-мапу цьо�
 wayfarmap.layer.failed=Шар мапи %s вимкнено через помилку. Подробиці в журналі.
 wayfarmap.layer.claim_failed=Не вдалося змінити привати.
 wayfarmap.export.skipped=Пропущено нечитабельних регіонів (%s).
+wayfarmap.pictures.counting=Підрахунок…

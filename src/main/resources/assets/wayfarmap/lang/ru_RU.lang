@@ -1305,3 +1305,4 @@ wayfarmap.iso.other_view=Сначала откройте 3D-карту этог�
 wayfarmap.layer.failed=Слой карты %s отключён после ошибки. Подробности в журнале.
 wayfarmap.layer.claim_failed=Не удалось изменить приваты.
 wayfarmap.export.skipped=Пропущено нечитаемых регионов (%s).
+wayfarmap.pictures.counting=Подсчёт…

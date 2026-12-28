@@ -38,6 +38,7 @@ import WayFarMap.client.gui.ui.Smooth;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.gui.ui.WindowHeader;
 import WayFarMap.client.map.FlatExport;
+import WayFarMap.client.map.export.PictureLibrary;
 import WayFarMap.client.map.MapDimension;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.MapRegion;
@@ -222,6 +223,9 @@ public class GuiMapPictures extends ScaledScreen {
     /** Pictures there when the screen opened: the others are new, and marked. */
     private Set<File> seenAtOpen;
     /** Bytes the pictures folder takes, counted with the list. */
+    private final PictureLibrary library = new PictureLibrary();
+    private int refreshVersion;
+    private boolean listing;
     private long folderBytes;
     private int seenFinished = -1;
     private final Map<File, Shown> thumbs = new HashMap<>();
@@ -643,9 +647,22 @@ public class GuiMapPictures extends ScaledScreen {
         armed = -1;
         armedPicture = null;
         seenFinished = MapExport.finished();
+        int version = ++refreshVersion;
+        listing = true;
+        library.submit(PictureLibrary.Snapshot::new, snapshot -> {
+            if (version != refreshVersion) return;
+            listing = false;
+            if (snapshot != null) applySnapshot(snapshot);
+        });
+    }
+
+    private void applySnapshot(PictureLibrary.Snapshot snapshot) {
         File shown = viewing >= 0 && viewing < pictures.size() ? pictures.get(viewing).root : null;
-        allPictures = MapPictures.list();
-        folderBytes = MapPictures.folderSize();
+        allPictures = snapshot.pictures;
+        folderBytes = snapshot.bytes;
+        dimensions.clear();
+        dimensions.putAll(snapshot.dimensions);
+        kinds.clear();
         Set<File> present = new HashSet<>();
         for (MapPictures.Picture picture : allPictures) {
             present.add(picture.preview);
@@ -723,7 +740,12 @@ public class GuiMapPictures extends ScaledScreen {
             return new Kind(null, null, Icons.CAMERA, Theme.TEXT_MUTED, 0, false);
         }
         String what = m.group(1);
-        int pixels = Integer.parseInt(m.group(2));
+        int pixels;
+        try {
+            pixels = Integer.parseInt(m.group(2));
+        } catch (NumberFormatException malformed) {
+            return new Kind(null, null, Icons.CAMERA, Theme.TEXT_MUTED, 0, false);
+        }
         boolean night = m.group(3) != null;
         if (what.startsWith("caves_")) {
             return new Kind(
@@ -805,7 +827,7 @@ public class GuiMapPictures extends ScaledScreen {
     }
 
     private int[] dimensions(MapPictures.Picture picture) {
-        return dimensions.computeIfAbsent(picture.image, MapPictures::dimensions);
+        return dimensions.get(picture.image);
     }
 
     /** Opens the picture big (or goes on to another one), fitted to the window. */
@@ -872,11 +894,13 @@ public class GuiMapPictures extends ScaledScreen {
 
     /** Deletes the picture, saying how it went; the list is read again. */
     private void delete(MapPictures.Picture picture) {
-        if (MapPictures.delete(picture)) {
-            say(Lang.format("wayfarmap.pictures.deleted"), Theme.SUCCESS);
-        } else {
-            say(Lang.format("wayfarmap.pictures.delete_failed"), Theme.DANGER);
-        }
+        library.submit(() -> MapPictures.delete(picture), success -> {
+            if (Boolean.TRUE.equals(success)) {
+                say(Lang.format("wayfarmap.pictures.deleted"), Theme.SUCCESS);
+            } else {
+                say(Lang.format("wayfarmap.pictures.delete_failed"), Theme.DANGER);
+            }
+        });
     }
 
     // ---------------------------------------------------------------- input
@@ -917,8 +941,10 @@ public class GuiMapPictures extends ScaledScreen {
                 break;
             case ID_DELETE_ALL:
                 if (confirmed(ID_DELETE_ALL)) {
-                    int[] counts = MapPictures.deleteAll();
-                    say(Lang.format("wayfarmap.pictures.deleted_all", counts[0], counts[1]), Theme.SUCCESS);
+                    library.submit(MapPictures::deleteAll, counts -> {
+                        if (counts == null) say(Lang.format("wayfarmap.pictures.delete_failed"), Theme.DANGER);
+                        else say(Lang.format("wayfarmap.pictures.deleted_all", counts[0], counts[1]), Theme.SUCCESS);
+                    });
                     refresh();
                 }
                 break;
@@ -953,11 +979,6 @@ public class GuiMapPictures extends ScaledScreen {
         int index = viewing;
         delete(pictures.get(index));
         refresh();
-        if (pictures.isEmpty()) {
-            closeBig();
-        } else {
-            showBig(Math.min(index, pictures.size() - 1));
-        }
     }
 
     @Override
@@ -1299,6 +1320,7 @@ public class GuiMapPictures extends ScaledScreen {
 
     @Override
     public void drawScaled(int mouseX, int mouseY, float partialTicks) {
+        library.publish();
         if (MapExport.finished() != seenFinished) {
             refresh();
         }
@@ -1648,11 +1670,11 @@ public class GuiMapPictures extends ScaledScreen {
             boolean none = allPictures.isEmpty();
             Theme.centered(
                 fontRendererObj,
-                Lang.format(none ? "wayfarmap.pictures.empty" : "wayfarmap.pictures.empty_filter"),
+                Lang.format(listing ? "wayfarmap.pictures.counting" : none ? "wayfarmap.pictures.empty" : "wayfarmap.pictures.empty_filter"),
                 cx,
                 cy - 4,
                 Theme.TEXT_MUTED);
-            if (none) {
+            if (none && !listing) {
                 String hint = Lang.format("wayfarmap.pictures.empty_hint");
                 Theme.centered(fontRendererObj, hint, cx, cy + 8, Theme.TEXT_DISABLED);
             }

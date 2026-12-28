@@ -11,12 +11,9 @@ import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.IntBuffer;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -27,6 +24,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 
+import WayFarMap.io.SafeFile;
 import WayFarMap.client.GlTextures;
 
 /**
@@ -862,29 +860,28 @@ public class MapRegion implements PixelSource {
         }
         long start = System.nanoTime();
         File timesFile = getTimesFile(file);
-        File tmp = new File(timesFile.getPath() + ".tmp");
-        try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(tmp)))) {
-            for (long time : snapshot.chunkTimes) {
-                out.writeLong(time);
+        replace(timesFile, trace, stream -> {
+            try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(stream))) {
+                for (long time : snapshot.chunkTimes) {
+                    out.writeLong(time);
+                }
+                for (long bits : snapshot.fromTeam) {
+                    out.writeLong(bits);
+                }
             }
-            // Added later: older versions stop reading before it.
-            for (long bits : snapshot.fromTeam) {
-                out.writeLong(bits);
-            }
-        }
-        long written = tmp.length();
-        replace(tmp, timesFile, trace);
+        });
+        long written = timesFile.length();
         trace.part("time", System.nanoTime() - start, written, null);
     }
 
     private static void writeGzip(File target, byte[] data, String name, IoTrace trace) throws IOException {
         long start = System.nanoTime();
-        File tmp = new File(target.getPath() + ".tmp");
-        try (OutputStream out = new GZIPOutputStream(new FileOutputStream(tmp))) {
-            out.write(data);
-        }
-        long written = tmp.length();
-        replace(tmp, target, trace);
+        replace(target, trace, stream -> {
+            try (OutputStream out = new GZIPOutputStream(stream)) {
+                out.write(data);
+            }
+        });
+        long written = target.length();
         trace.part(name, System.nanoTime() - start, written, ratio(data.length, written));
     }
 
@@ -894,15 +891,11 @@ public class MapRegion implements PixelSource {
     }
 
     /** Puts the new file in place in one step where the file system can: a crash never leaves no file at all. */
-    private static void replace(File tmp, File file, IoTrace trace) throws IOException {
-        try {
-            Files
-                .move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    private static void replace(File file, IoTrace trace, SafeFile.Writer writer) throws IOException {
+        if (SafeFile.replace(file, writer)) {
             trace.atomicMoves++;
-        } catch (IOException e) {
-            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } else {
             trace.plainMoves++;
-            trace.warn("atomic move of " + file.getName() + " failed (" + e + "), replaced in two steps");
         }
     }
 
@@ -914,21 +907,14 @@ public class MapRegion implements PixelSource {
             .getDataBuffer()).getData();
         System.arraycopy(data, 0, target, 0, SIZE * SIZE);
         trace.pixelCopyNanos = System.nanoTime() - start;
-        File parent = file.getParentFile();
-        if (parent != null && !parent.isDirectory()) {
-            if (!parent.mkdirs()) {
-                throw new IOException("Could not create " + parent);
-            }
-            trace.part("mkdirs", 0, -1, parent.getName());
-        }
-        File tmp = new File(file.getPath() + ".tmp");
         long encodeStart = System.nanoTime();
-        if (!ImageIO.write(image, "png", tmp)) {
-            throw new IOException("No PNG writer available");
-        }
+        replace(file, trace, stream -> {
+            if (!ImageIO.write(image, "png", stream)) {
+                throw new IOException("No PNG writer available");
+            }
+        });
         trace.pngNanos = System.nanoTime() - encodeStart;
-        long written = tmp.length();
-        replace(tmp, file, trace);
+        long written = file.length();
         trace.part(
             "png",
             System.nanoTime() - start,

@@ -6,10 +6,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -19,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import WayFarMap.io.SafeFile;
 import WayFarMap.WayFarMap;
 import WayFarMap.share.DevStress;
 
@@ -648,32 +646,21 @@ public final class BlockStore {
 
     private static void write(File file, long[] times, short[] yMin, short[] yMax, int[] lengths, byte[][] blobs)
         throws IOException {
-        File parent = file.getParentFile();
-        if (!parent.isDirectory() && !parent.mkdirs()) {
-            throw new IOException("Could not create " + parent);
-        }
-        File tmp = new File(file.getPath() + ".tmp");
-        try (
-            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp), 1 << 16))) {
-            out.writeInt(MAGIC);
-            for (int i = 0; i < times.length; i++) {
-                out.writeLong(times[i]);
-                out.writeShort(yMin[i]);
-                out.writeShort(yMax[i]);
-                out.writeInt(blobs[i] == null ? 0 : lengths[i]);
-            }
-            for (byte[] blob : blobs) {
-                if (blob != null) {
-                    out.write(blob);
+        SafeFile.replace(file, stream -> {
+            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(stream, 1 << 16))) {
+                out.writeInt(MAGIC);
+                for (int i = 0; i < times.length; i++) {
+                    out.writeLong(times[i]);
+                    out.writeShort(yMin[i]);
+                    out.writeShort(yMax[i]);
+                    out.writeInt(blobs[i] == null ? 0 : lengths[i]);
+                }
+                for (byte[] blob : blobs) {
+                    if (blob != null) {
+                        out.write(blob);
+                    }
                 }
             }
-        }
-        // In one step where the file system can: a crash never leaves the region without its file.
-        try {
-            Files
-                .move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        }
+        });
     }
 }

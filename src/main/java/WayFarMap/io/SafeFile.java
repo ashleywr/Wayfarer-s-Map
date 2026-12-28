@@ -162,7 +162,7 @@ public final class SafeFile {
     }
 
     /** The writer may close its encoder. Keep the underlying descriptor open until the data has been synced. */
-    public static void replace(File file, Writer writer) throws IOException {
+    public static boolean replace(File file, Writer writer) throws IOException {
         Path target = file.toPath().toAbsolutePath();
         Path dir = Files.createDirectories(target.getParent());
         Path tmp = Files.createTempFile(dir, ".wayfarer-", ".tmp");
@@ -185,10 +185,11 @@ public final class SafeFile {
                 try {
                     try {
                         Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                        return true;
                     } catch (AtomicMoveNotSupportedException e) {
                         Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                        return false;
                     }
-                    return;
                 } catch (IOException failure) {
                     if (attempt == 3) throw failure;
                     try {

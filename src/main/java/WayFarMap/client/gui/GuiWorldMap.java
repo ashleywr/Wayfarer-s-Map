@@ -112,26 +112,8 @@ public class GuiWorldMap extends ScaledScreen {
     /** Lang key suffixes of {@link Config#mapLightMode} values. */
     private static final String[] LIGHT_MODE_KEYS = { "auto", "day", "night" };
 
-    /** How fast the zoom animation approaches the target zoom (higher is faster). */
-    private static final double ZOOM_SPEED = 18.0;
-
-    private double centerX;
-    private double centerZ;
-    /** Currently displayed scale; animates towards {@code Config.MAP_ZOOMS[zoomIndex]}. */
-    private double scale = Config.MAP_ZOOMS[zoomIndex];
+    private final MapCamera camera = new MapCamera(Config.MAP_ZOOMS[zoomIndex]);
     private boolean initialized;
-
-    /** World point that stays under {@link #anchorScreenX}/{@link #anchorScreenY} while the zoom animates. */
-    private double anchorWorldX, anchorWorldZ, anchorScreenX, anchorScreenY;
-    private boolean zooming;
-
-    /** Longest glide of the view to a point, and how far (in screens) it starts from at most. */
-    private static final int FLIGHT_MAX_MS = 650;
-    private static final double FLIGHT_MAX_SCREENS = 1.5;
-    /** Glide of the view to a point: from where it was to where it goes; flightStart is 0 when not gliding. */
-    private double flightFromX, flightFromZ, flightToX, flightToZ;
-    private long flightStart;
-    private int flightMillis;
 
     /** Map lighting: auto, day or night, switched in turn. */
     private IconButton lightButton;
@@ -975,7 +957,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (!following()) {
             centerOn(turnPivot[0], turnPivot[1], turnPivot[2]);
         }
-        zooming = false;
+        camera.zooming = false;
     }
 
     /** Glides the camera to a side ({@code yaw} as the tiles' azimuth, taken the short way round) and height. */
@@ -1034,31 +1016,31 @@ public class GuiWorldMap extends ScaledScreen {
             }
 
             @Override
-            public void set(double yaw, double pitch, double scale, double x, double z, int cut) {
+            public void set(double yaw, double pitch, double newScale, double x, double z, int cut) {
                 isoYaw = yaw;
                 isoPitch = pitch;
-                GuiWorldMap.this.scale = scale;
-                zooming = false;
+                camera.scale = newScale;
+                camera.zooming = false;
                 glideYaw = Double.NaN;
                 followPaused = true;
-                centerX = x;
-                centerZ = z;
+                camera.centerX = x;
+                camera.centerZ = z;
                 isoCut = cut;
             }
 
             @Override
             public double scale() {
-                return scale;
+                return camera.scale;
             }
 
             @Override
             public double centerX() {
-                return centerX;
+                return camera.centerX;
             }
 
             @Override
             public double centerZ() {
-                return centerZ;
+                return camera.centerZ;
             }
 
             @Override
@@ -1094,23 +1076,16 @@ public class GuiWorldMap extends ScaledScreen {
         }
     }
 
-    /** World move {dx, dz} that shows as the screen move (ox, oy); in 3D on the plane at sea level. */
-    private double[] screenToWorldOffset(double ox, double oy) {
-        if (isoShown()) {
-            IsoProjection p = isoProjection();
-            return p.ground(ox / scale, oy / scale / p.sinE);
-        }
-        return new double[] { ox / scale, oy / scale };
+    private IsoProjection projection() {
+        return isoShown() ? isoProjection() : null;
     }
 
-    /** Screen position {x, y} of a world point. */
+    private double[] screenToWorldOffset(double ox, double oy) {
+        return camera.offset(ox, oy, projection());
+    }
+
     private double[] toScreen(double x, double y, double z) {
-        if (isoShown()) {
-            IsoProjection p = isoProjection();
-            return new double[] { width / 2.0 + (p.u(x, z) - p.u(centerX, centerZ)) * scale,
-                height / 2.0 + (p.v(x, y, z) - p.v(centerX, IsoProjection.REFERENCE_Y, centerZ)) * scale };
-        }
-        return new double[] { width / 2.0 + (x - centerX) * scale, height / 2.0 + (z - centerZ) * scale };
+        return camera.toScreen(x, y, z, width, height, projection());
     }
 
     /**
@@ -1121,62 +1096,26 @@ public class GuiWorldMap extends ScaledScreen {
         if (isoShown()) {
             IsoProjection p = isoProjection();
             int[] hit = FreeView.INSTANCE
-                .pick(viewDimension(), p, centerX, centerZ, scale, mouseX - width / 2.0, mouseY - height / 2.0);
+                .pick(viewDimension(), p, camera.centerX, camera.centerZ, camera.scale, mouseX - width / 2.0, mouseY - height / 2.0);
             if (hit != null) {
                 return hit;
             }
             double[] ground = p.unproject(
-                p.u(centerX, centerZ) + (mouseX - width / 2.0) / scale,
-                p.v(centerX, IsoProjection.REFERENCE_Y, centerZ) + (mouseY - height / 2.0) / scale,
+                p.u(camera.centerX, camera.centerZ) + (mouseX - width / 2.0) / camera.scale,
+                p.v(camera.centerX, IsoProjection.REFERENCE_Y, camera.centerZ) + (mouseY - height / 2.0) / camera.scale,
                 IsoProjection.REFERENCE_Y);
             return new int[] { MathHelper.floor_double(ground[0]), -1, MathHelper.floor_double(ground[1]) };
         }
-        return new int[] { MathHelper.floor_double(centerX + (mouseX - width / 2.0) / scale), -1,
-            MathHelper.floor_double(centerZ + (mouseY - height / 2.0) / scale) };
+        return new int[] { MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale), -1,
+            MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) };
     }
 
-    /** Puts a world point in the middle of the screen (in 3D the point itself, not the ground below it). */
     private void centerOn(double x, double y, double z) {
-        flightStart = 0;
-        if (isoShown()) {
-            IsoProjection p = isoProjection();
-            double toward = p.toward(x, z) + (IsoProjection.REFERENCE_Y - y) * p.cosE / p.sinE;
-            double[] center = p.ground(p.u(x, z), toward);
-            centerX = center[0];
-            centerZ = center[1];
-        } else {
-            centerX = x;
-            centerZ = z;
-        }
+        camera.centerOn(x, y, z, projection());
     }
 
-    /**
-     * Glides the view to a world point, like {@link #centerOn} but over a moment: quicker for short ways, eased at
-     * both ends. From far away it starts a screen and a half off, so the way there isn't a blur of maps to load.
-     */
     private void flyTo(double x, double y, double z) {
-        double fromX = centerX, fromZ = centerZ;
-        centerOn(x, y, z);
-        double toX = centerX, toZ = centerZ;
-        double pixels = Math.hypot(toX - fromX, toZ - fromZ) * scale;
-        if (!Config.mapSmoothCamera || pixels < 1) {
-            return;
-        }
-        double far = FLIGHT_MAX_SCREENS * Math.max(width, height);
-        if (pixels > far) {
-            double part = far / pixels;
-            fromX = toX + (fromX - toX) * part;
-            fromZ = toZ + (fromZ - toZ) * part;
-            pixels = far;
-        }
-        flightFromX = fromX;
-        flightFromZ = fromZ;
-        flightToX = toX;
-        flightToZ = toZ;
-        flightMillis = (int) Math.min(FLIGHT_MAX_MS, 200 + Math.sqrt(pixels) * 14);
-        flightStart = System.currentTimeMillis();
-        centerX = fromX;
-        centerZ = fromZ;
+        camera.flyTo(x, y, z, projection(), width, height, Config.mapSmoothCamera, System.currentTimeMillis());
     }
 
     /** The search field shows up in biome view and with the ore vein or fluid layer (not in 3D). */
@@ -1460,7 +1399,7 @@ public class GuiWorldMap extends ScaledScreen {
                 // Turned on: show the player now, as the map will be every time it opens.
                 showDimension(mc.theWorld.provider.dimensionId);
                 flyTo(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);
-                zooming = false;
+                camera.zooming = false;
             }
         } else if (button.id == ID_GRID) {
             Config.cycleGrid();
@@ -1497,16 +1436,7 @@ public class GuiWorldMap extends ScaledScreen {
         double seconds = Math.min(0.1, (now - lastFrameNanos) / 1.0e9);
         lastFrameNanos = now;
 
-        if (flightStart != 0) {
-            float t = Math.min(1f, (System.currentTimeMillis() - flightStart) / (float) flightMillis);
-            // Eased in and out: sets off softly and comes to rest softly.
-            double eased = t < 0.5f ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-            centerX = flightFromX + (flightToX - flightFromX) * eased;
-            centerZ = flightFromZ + (flightToZ - flightFromZ) * eased;
-            if (t >= 1f) {
-                flightStart = 0;
-            }
-        }
+        camera.glide(System.currentTimeMillis());
 
         if (dragging) {
             if (!Mouse.isButtonDown(0)) {
@@ -1519,34 +1449,15 @@ public class GuiWorldMap extends ScaledScreen {
                 double dy = -(rawY - lastRawMouseY) * (double) height / mc.displayHeight;
                 lastRawMouseX = rawX;
                 lastRawMouseY = rawY;
-                double[] move = screenToWorldOffset(dx, dy);
-                centerX -= move[0];
-                centerZ -= move[1];
-                if (zooming) {
-                    anchorWorldX -= move[0];
-                    anchorWorldZ -= move[1];
-                }
+                camera.pan(dx, dy, projection());
             }
         }
 
-        if (zooming) {
-            double target = Config.MAP_ZOOMS[zoomIndex];
-            // Interpolate in log space so every zoom step feels equally fast.
-            double t = 1.0 - Math.exp(-ZOOM_SPEED * seconds);
-            double logScale = Math.log(scale) + (Math.log(target) - Math.log(scale)) * t;
-            scale = Math.exp(logScale);
-            if (Math.abs(scale - target) < target * 0.002) {
-                scale = target;
-                zooming = false;
-            }
-            double[] offset = screenToWorldOffset(anchorScreenX - width / 2.0, anchorScreenY - height / 2.0);
-            centerX = anchorWorldX - offset[0];
-            centerZ = anchorWorldZ - offset[1];
-        }
+        if (camera.zooming) camera.zoom(Config.MAP_ZOOMS[zoomIndex], seconds, width, height, projection());
 
         updateIsoTurn(seconds);
 
-        if (following() && flightStart == 0) {
+        if (following() && camera.flightStart == 0) {
             // Follow mode: the player stays in the middle as they walk, zoomed around them too.
             EntityPlayer player = mc.thePlayer;
             centerOn(
@@ -1642,7 +1553,7 @@ public class GuiWorldMap extends ScaledScreen {
         chunkloadView = mode == MODE_CHUNKLOAD;
         updateSurfaceView();
         centerOn(middle[0], middle[1], middle[2]);
-        zooming = false;
+        camera.zooming = false;
         updateLightButtons();
         applySearch();
     }
@@ -1657,11 +1568,11 @@ public class GuiWorldMap extends ScaledScreen {
             if (block[1] >= 0) {
                 return new double[] { block[0] + 0.5, block[1] + 1, block[2] + 0.5 };
             }
-            return new double[] { centerX, IsoProjection.REFERENCE_Y, centerZ };
+            return new double[] { camera.centerX, IsoProjection.REFERENCE_Y, camera.centerZ };
         }
         int ground = MapManager.INSTANCE
-            .getViewSurfaceHeight(MathHelper.floor_double(centerX), MathHelper.floor_double(centerZ));
-        return new double[] { centerX, ground > 0 ? ground : IsoProjection.REFERENCE_Y, centerZ };
+            .getViewSurfaceHeight(MathHelper.floor_double(camera.centerX), MathHelper.floor_double(camera.centerZ));
+        return new double[] { camera.centerX, ground > 0 ? ground : IsoProjection.REFERENCE_Y, camera.centerZ };
     }
 
     // ---------------------------------------------------------------- welcome window
@@ -1919,14 +1830,14 @@ public class GuiWorldMap extends ScaledScreen {
         boolean model = false;
         if (live) {
             // The recorded blocks drawn live: at any angle, cut, and the same at the four views.
-            FreeView.INSTANCE.draw(dimensionId, isoProjection(), centerX, centerZ, scale, width, height, isoCut, true);
+            FreeView.INSTANCE.draw(dimensionId, isoProjection(), camera.centerX, camera.centerZ, camera.scale, width, height, isoCut, true);
             if (!otherDimension) {
                 // The mobs in sight and the player as their 3D models, in the map's depth: hidden by the blocks in
                 // front of them the same at any angle, zoom and cut.
                 model = IsoEntityDrawer.draw(
                     mc,
                     this::toScreen,
-                    scale,
+                    camera.scale,
                     isoProjection(),
                     width,
                     height,
@@ -1953,7 +1864,7 @@ public class GuiWorldMap extends ScaledScreen {
                 mc,
                 dimensionId,
                 this::toScreen,
-                scale,
+                camera.scale,
                 0,
                 0,
                 width,
@@ -1969,7 +1880,7 @@ public class GuiWorldMap extends ScaledScreen {
 
         if (iso && !otherDimension) {
             // The items lying on the ground, over the 3D map.
-            MapDrawer.drawItems(mc, this::toScreen, scale, 0, 0, width, height, 8f, mouseX, mouseY);
+            MapDrawer.drawItems(mc, this::toScreen, camera.scale, 0, 0, width, height, 8f, mouseX, mouseY);
         }
         if (playerOnScreen) {
             float yaw = mc.thePlayer.prevRotationYaw
@@ -1991,16 +1902,16 @@ public class GuiWorldMap extends ScaledScreen {
     /** The flat map and everything drawn on it (not in 3D). */
     private void drawFlatLayers(MapDimension dimension, int dimensionId, boolean otherDimension, int mouseX, int mouseY,
         float partialTicks) {
-        MapDrawer.drawMap(MapManager.INSTANCE, dimension, centerX, centerZ, scale, 0, 0, width, height);
+        MapDrawer.drawMap(MapManager.INSTANCE, dimension, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         if (chunkloadShown()) {
             // Only the map and its chunks (and the grid when it is on, as on the other 2D maps): no layers or mobs.
             updatePick(mouseX, mouseY);
             ChunkLoadView.draw(
                 MapManager.INSTANCE.getViewMap(),
                 dimensionId,
-                centerX,
-                centerZ,
-                scale,
+                camera.centerX,
+                camera.centerZ,
+                camera.scale,
                 0,
                 0,
                 width,
@@ -2012,34 +1923,34 @@ public class GuiWorldMap extends ScaledScreen {
                 pickMode == PICK_SAVED,
                 pickMode == PICK_CANCEL);
             if (Config.chunkGrid) {
-                MapDrawer.drawChunkGrid(centerX, centerZ, scale, 0, 0, width, height);
+                MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
             }
             return;
         }
         // Drawn with the view off too: it fades out.
-        Topography.draw(dimension, centerX, centerZ, scale, 0, 0, width, height, false);
+        Topography.draw(dimension, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, false);
         boolean prospecting = Mods.isVisualProspectingLoaded();
         // Search: gray over everything that doesn't match; matching biomes keep their color and get an outline.
         if (biomeViewShown() && BiomeHighlight.isActive()) {
-            BiomeHighlight.draw(MapManager.INSTANCE.getViewBiomeMap(), centerX, centerZ, scale, 0, 0, width, height);
+            BiomeHighlight.draw(MapManager.INSTANCE.getViewBiomeMap(), camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         } else if (prospecting && prospectingLayerShown() && MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isSearchActive(), false)) {
             Theme.fill(0, 0, width, height, 0xB0202428);
         }
         if (Config.chunkGrid) {
-            MapDrawer.drawChunkGrid(centerX, centerZ, scale, 0, 0, width, height);
+            MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         }
         if (claimsShown()) updateClaimPaint(mouseX, mouseY);
         MapLayers.drawAll(new MapViewport(
-            dimensionId, centerX, centerZ, scale, width, height, false, mouseX, mouseY,
+            dimensionId, camera.centerX, camera.centerZ, camera.scale, width, height, false, mouseX, mouseY,
             !otherDimension, claimSelection, claimAction));
         CoverageHover.endFrame();
         if (!otherDimension) {
             double px = mc.thePlayer.prevPosX + (mc.thePlayer.posX - mc.thePlayer.prevPosX) * partialTicks;
             double pz = mc.thePlayer.prevPosZ + (mc.thePlayer.posZ - mc.thePlayer.prevPosZ) * partialTicks;
-            PlayerTrail.draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, px, pz);
+            PlayerTrail.draw(dimensionId, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, px, pz);
             // Items under the mobs.
-            MapDrawer.drawItems(mc, centerX, centerZ, scale, 0, 0, width, height, 8f, mouseX, mouseY);
-            MapDrawer.drawEntities(mc, centerX, centerZ, scale, 0, 0, width, height, partialTicks, 8f, true);
+            MapDrawer.drawItems(mc, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, 8f, mouseX, mouseY);
+            MapDrawer.drawEntities(mc, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, partialTicks, 8f, true);
         }
     }
 
@@ -2635,7 +2546,7 @@ public class GuiWorldMap extends ScaledScreen {
         } else {
             flyTo(position[0], position[1], position[2]);
         }
-        zooming = false;
+        camera.zooming = false;
     }
 
     /** Shows the waypoint in the middle of the map, switching to its dimension if it has a saved map. */
@@ -2654,7 +2565,7 @@ public class GuiWorldMap extends ScaledScreen {
             }
         }
         centerOn(waypoint.x + 0.5, waypoint.y, waypoint.z + 0.5);
-        zooming = false;
+        camera.zooming = false;
     }
 
     /** Switches the map to a saved dimension, keeping the view roughly in place (Nether coordinates are 1:8). */
@@ -2667,14 +2578,14 @@ public class GuiWorldMap extends ScaledScreen {
         if (id == mc.theWorld.provider.dimensionId) {
             centerOn(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);
         } else if (id == -1 && from != -1) {
-            centerX /= 8;
-            centerZ /= 8;
+            camera.centerX /= 8;
+            camera.centerZ /= 8;
         } else if (from == -1 && id != -1) {
-            centerX *= 8;
-            centerZ *= 8;
+            camera.centerX *= 8;
+            camera.centerZ *= 8;
         }
-        zooming = false;
-        scale = Config.MAP_ZOOMS[zoomIndex];
+        camera.zooming = false;
+        camera.scale = Config.MAP_ZOOMS[zoomIndex];
         cancelDrags();
         applySearch();
     }
@@ -3313,7 +3224,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Marker size in GUI pixels: markers shrink when zooming out so nearby waypoints don't pile up. */
     private float markerSize() {
-        return (float) Math.max(MIN_MARKER_SIZE, Math.min(MARKER_SIZE, MARKER_SIZE * Math.pow(scale, 0.4)));
+        return (float) Math.max(MIN_MARKER_SIZE, Math.min(MARKER_SIZE, MARKER_SIZE * Math.pow(camera.scale, 0.4)));
     }
 
     /** Waypoint under the mouse last frame, and how far its hover effect has grown (0 to 1). */
@@ -3529,15 +3440,8 @@ public class GuiWorldMap extends ScaledScreen {
         if (newIndex == zoomIndex) {
             return;
         }
-        anchorScreenX = screenX;
-        anchorScreenY = screenY;
-        double[] offset = screenToWorldOffset(anchorScreenX - width / 2.0, anchorScreenY - height / 2.0);
-        anchorWorldX = centerX + offset[0];
-        anchorWorldZ = centerZ + offset[1];
+        camera.anchor(screenX, screenY, width, height, projection());
         zoomIndex = newIndex;
-        zooming = true;
-        // Zooming takes the view over from a glide.
-        flightStart = 0;
     }
 
     @Override
@@ -3654,7 +3558,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (button == 0) {
             dragging = true;
             // Grabbing the map stops a glide where it is, and following the player until centered on them again.
-            flightStart = 0;
+            camera.flightStart = 0;
             followPaused = Config.mapFollowPlayer;
             lastRawMouseX = Mouse.getX();
             lastRawMouseY = Mouse.getY();
@@ -4153,8 +4057,8 @@ public class GuiWorldMap extends ScaledScreen {
             return false;
         }
         pickButton = button;
-        pickStartX = MathHelper.floor_double(centerX + (mouseX - width / 2.0) / scale) >> 4;
-        pickStartZ = MathHelper.floor_double(centerZ + (mouseY - height / 2.0) / scale) >> 4;
+        pickStartX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
+        pickStartZ = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
         pickEndX = Integer.MIN_VALUE;
         updatePickRectangle(pickStartX, pickStartZ);
         return true;
@@ -4170,8 +4074,8 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         updatePickRectangle(
-            MathHelper.floor_double(centerX + (mouseX - width / 2.0) / scale) >> 4,
-            MathHelper.floor_double(centerZ + (mouseY - height / 2.0) / scale) >> 4);
+            MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4,
+            MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4);
     }
 
     private void updatePickRectangle(int endX, int endZ) {
@@ -4264,8 +4168,8 @@ public class GuiWorldMap extends ScaledScreen {
                 : ctrl ? ClaimsLayer.UNCLAIM : ClaimsLayer.UNLOAD;
         }
         claimButton = button;
-        claimStartX = MathHelper.floor_double(centerX + (mouseX - width / 2.0) / scale) >> 4;
-        claimStartZ = MathHelper.floor_double(centerZ + (mouseY - height / 2.0) / scale) >> 4;
+        claimStartX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
+        claimStartZ = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
         claimEndX = Integer.MIN_VALUE;
         updateClaimRectangle(claimStartX, claimStartZ);
         return true;
@@ -4281,8 +4185,8 @@ public class GuiWorldMap extends ScaledScreen {
             finishClaimPaint();
             return;
         }
-        int chunkX = MathHelper.floor_double(centerX + (mouseX - width / 2.0) / scale) >> 4;
-        int chunkZ = MathHelper.floor_double(centerZ + (mouseY - height / 2.0) / scale) >> 4;
+        int chunkX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
+        int chunkZ = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
         updateClaimRectangle(chunkX, chunkZ);
     }
 
@@ -4437,7 +4341,7 @@ public class GuiWorldMap extends ScaledScreen {
             int mouseY = height - Mouse.getY() * height / mc.displayHeight - 1;
             Object vein = MapLayers.query(
                 Mods.Addon.VISUAL_PROSPECTING,
-                () -> ProspectingLayer.getVeinAt(viewDimension(), centerX, centerZ, scale, width, height, mouseX, mouseY),
+                () -> ProspectingLayer.getVeinAt(viewDimension(), camera.centerX, camera.centerZ, camera.scale, width, height, mouseX, mouseY),
                 null);
             if (vein != null) {
                 menu = null;
@@ -4557,9 +4461,9 @@ public class GuiWorldMap extends ScaledScreen {
         if (keyCode == Keyboard.KEY_SPACE && mc.thePlayer != null) {
             MapManager.INSTANCE.stopViewing();
             applySearch();
-            // At the zoom it settles on, so the glide is measured at the scale it ends at.
-            zooming = false;
-            scale = Config.MAP_ZOOMS[zoomIndex];
+            // At the zoom it settles on, so the glide is measured at the camera.scale it ends at.
+            camera.zooming = false;
+            camera.scale = Config.MAP_ZOOMS[zoomIndex];
             flyTo(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);
             followPaused = false;
             return;
@@ -4635,11 +4539,11 @@ public class GuiWorldMap extends ScaledScreen {
                 }
                 MapManager.INSTANCE.viewDimension(dimension);
             }
-            centerX = x;
-            centerZ = z;
+            camera.centerX = x;
+            camera.centerZ = z;
             zoomIndex = Math.max(0, Math.min(Config.MAP_ZOOMS.length - 1, zoom));
-            scale = Config.MAP_ZOOMS[zoomIndex];
-            zooming = false;
+            camera.scale = Config.MAP_ZOOMS[zoomIndex];
+            camera.zooming = false;
             return true;
         } catch (RuntimeException e) {
             return false;
@@ -4657,7 +4561,7 @@ public class GuiWorldMap extends ScaledScreen {
         Properties views = result.value == null ? new Properties() : result.value;
         views.setProperty(
             "dim" + mc.theWorld.provider.dimensionId,
-            viewDimension() + ";" + centerX + ";" + centerZ + ";" + zoomIndex);
+            viewDimension() + ";" + camera.centerX + ";" + camera.centerZ + ";" + zoomIndex);
         try {
             SafeFile.replace(file, out -> views.store(out, "WayFarMap: last map position per dimension"));
         } catch (IOException e) {
@@ -4689,17 +4593,17 @@ public class GuiWorldMap extends ScaledScreen {
     /** World box {minX, minZ, maxX, maxZ} on the screen; in 3D all the ground that can show up, at any height. */
     private double[] visibleWorldBox() {
         if (!isoShown()) {
-            double halfWidth = width / 2.0 / scale, halfHeight = height / 2.0 / scale;
-            return new double[] { centerX - halfWidth, centerZ - halfHeight, centerX + halfWidth,
-                centerZ + halfHeight };
+            double halfWidth = width / 2.0 / camera.scale, halfHeight = height / 2.0 / camera.scale;
+            return new double[] { camera.centerX - halfWidth, camera.centerZ - halfHeight, camera.centerX + halfWidth,
+                camera.centerZ + halfHeight };
         }
         IsoProjection p = isoProjection();
-        double u0 = p.u(centerX, centerZ), v0 = p.v(centerX, IsoProjection.REFERENCE_Y, centerZ);
+        double u0 = p.u(camera.centerX, camera.centerZ), v0 = p.v(camera.centerX, IsoProjection.REFERENCE_Y, camera.centerZ);
         double[] box = { Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE };
         for (double sx : new double[] { -width / 2.0, width / 2.0 }) {
             for (double sy : new double[] { -height / 2.0, height / 2.0 }) {
                 for (double y : new double[] { 0, IsoProjection.TOP }) {
-                    double[] point = p.unproject(u0 + sx / scale, v0 + sy / scale, y);
+                    double[] point = p.unproject(u0 + sx / camera.scale, v0 + sy / camera.scale, y);
                     box[0] = Math.min(box[0], point[0]);
                     box[1] = Math.min(box[1], point[1]);
                     box[2] = Math.max(box[2], point[0]);

@@ -591,7 +591,7 @@ public final class FreeView {
             }
             sortFarFirst(f, p);
             textured(shaders, true);
-            resortsLeft = RESORTS_PER_FRAME;
+            resortsLeft = offscreen ? Integer.MAX_VALUE : RESORTS_PER_FRAME;
             for (Near near : f.near) {
                 if (near.translucent >= 0) {
                     sortTranslucent(near, p);

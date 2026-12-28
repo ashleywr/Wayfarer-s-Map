@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.World;
 
 import WayFarMap.Config;
+import WayFarMap.client.gui.GuiWorldMap;
 import WayFarMap.client.integration.ClaimsLayer;
 import WayFarMap.client.integration.Mods;
 import WayFarMap.client.integration.OpisLayer;
@@ -64,6 +65,7 @@ public final class WorldCleanup {
             ChunkLoadView.forgetRegionStates();
             if (world == null) {
                 Config.flush();
+                GuiWorldMap.leaveWorld();
                 // The server is left: what was found on it, and the waypoints file it has (written to otherwise
                 // by what still came in from it).
                 ProspectingLayer.reset();

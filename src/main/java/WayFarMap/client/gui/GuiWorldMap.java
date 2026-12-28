@@ -167,6 +167,14 @@ public class GuiWorldMap extends ScaledScreen {
     private int menuWidth = MENU_WIDTH;
     /** Waypoint copied with the menu or Ctrl+C, pasted with the map's menu or Ctrl+V; null when nothing is copied. */
     private static Waypoint copiedWaypoint;
+
+    public static void leaveWorld() {
+        copiedWaypoint = null;
+        waypointsHidden = false;
+        searchText = "";
+        chunkloadView = false;
+        isoCut = FreeView.NO_CUT;
+    }
     private boolean draggingCaveSlider;
 
     /** One line of the right click menu. */

@@ -319,6 +319,28 @@ final class FreePipeline {
             }
         }
 
+        void resize(long limit) {
+            lock();
+            try {
+                columnsBudget = limit;
+                trimColumns();
+            } finally {
+                lock.unlock();
+            }
+            changed = true;
+            wake();
+        }
+
+        private void trimColumns() {
+                while (bytes > columnsBudget && !map.isEmpty()) {
+                    // In an unusually dense tile even the active batch can exceed its estimate.
+                    // Keep the hard cap. The next loader pass uses the measured column size.
+                    Long victim = evictable.isEmpty() ? map.keySet().iterator().next() : evictable.iterator().next();
+                    evictable.remove(victim);
+                    bytes -= map.remove(victim).bytes();
+                }
+        }
+
         void put(long key, FreeColumns c) {
             if (closed || !FreeBlocks.colorsReady()) return;
             lock();
@@ -335,19 +357,14 @@ final class FreePipeline {
                     evictable.remove(key);
                     evictable.add(key);
                 }
-                while (bytes > columnsBudget && !map.isEmpty()) {
-                    // In an unusually dense tile even the active batch can exceed its estimate.
-                    // Keep the hard cap. The next loader pass uses the measured column size.
-                    Long victim = evictable.isEmpty() ? map.keySet().iterator().next() : evictable.iterator().next();
-                    evictable.remove(victim);
-                    bytes -= map.remove(victim).bytes();
-                }
+                trimColumns();
             } finally {
                 lock.unlock();
             }
             version.incrementAndGet();
             changed = true;
-            cache.remember((int) (key >> 32), (int) key, c);
+            // A second view of this dimension may be reading the same rebuildable files.
+            if (!transientView) cache.remember((int) (key >> 32), (int) key, c);
         }
 
         long bytes() {
@@ -366,7 +383,8 @@ final class FreePipeline {
     final Columns columns = new Columns();
     /** The chunks' columns on disk, for the view from afar after a restart. */
     final FreeColumnsCache cache;
-    private final long columnsBudget;
+    private volatile long columnsBudget;
+    private final boolean transientView;
     private final Runner runner;
     private volatile boolean closed;
 
@@ -421,6 +439,11 @@ final class FreePipeline {
     private final Map<Long, TileWait> tileWaits = new HashMap<>();
 
     FreePipeline(BlockStore store, Runner runner, long columnsBudget) {
+        this(store, runner, columnsBudget, false);
+    }
+
+    FreePipeline(BlockStore store, Runner runner, long columnsBudget, boolean transientView) {
+        this.transientView = transientView;
         this.store = store;
         this.runner = runner;
         this.columnsBudget = columnsBudget;
@@ -436,7 +459,7 @@ final class FreePipeline {
     }
 
     static long regionBudget() {
-        return MemoryBudget.regionBudget();
+        return MemoryBudget.share(MemoryBudget.regionBudget());
     }
 
     /** Regions unpacked at once at most: the setting, or as many as the budget holds of typical ones. */

@@ -7,6 +7,16 @@ final class MemoryBudget {
 
     private MemoryBudget() {}
 
+    private static volatile boolean exporting;
+
+    static void export(boolean active) {
+        exporting = active;
+    }
+
+    static long share(long limit) {
+        return exporting ? limit / 2 : limit;
+    }
+
     /** Memory of the graphics card for the drawings, in bytes: block by block, and from afar. */
     static final long NEAR_BYTES = 448L << 20, TILE_BYTES = 320L << 20;
     /** Memory for the chunks' columns. */

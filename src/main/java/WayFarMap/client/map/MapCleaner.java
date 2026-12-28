@@ -10,7 +10,7 @@ import java.io.File;
 public final class MapCleaner {
 
     /** Parts of a dimension's folder that are the 3D map: its blocks and its drawn tiles. */
-    private static final String[] ISO_PARTS = { "blocks", "iso" };
+    private static final String[] ISO_PARTS = { "blocks", "iso", "columns" };
     /** Pictures of blocks for the 3D map, shared by the dimensions of a world. */
     private static final String SPRITES = "iso-sprites.dat";
     /** Kept in a dimension's folder whatever is deleted: its name and sky. */

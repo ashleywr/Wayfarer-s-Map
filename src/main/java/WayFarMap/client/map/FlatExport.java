@@ -62,7 +62,7 @@ public final class FlatExport implements TilePyramid.Source {
         this.fallbackDirectory = map.getFallbackDirectory();
         this.scale = Math.max(1, Math.min(16, Integer.highestOneBit(Math.max(1, scale))));
         this.topography = topography;
-        this.nether = map.dimensionId == -1;
+        this.nether = map.isDark();
     }
 
     /**

@@ -26,6 +26,7 @@ public class MapDimension {
     public final int dimensionId;
     /** A cave layer (dimN/caves/L), not the surface or the biome map. */
     public final boolean cave;
+    private boolean dark;
     private final File directory;
     /**
      * Folder read instead where this map has no file of a region yet (the surface, for the map without plants), or
@@ -65,6 +66,7 @@ public class MapDimension {
     /** @param fallbackDirectory read where this map has no file of a region yet (see {@link #fallbackDirectory}) */
     public MapDimension(int dimensionId, File directory, ExecutorService loadExecutor, File fallbackDirectory) {
         this.dimensionId = dimensionId;
+        this.dark = dimensionId == -1;
         this.directory = directory;
         this.fallbackDirectory = fallbackDirectory;
         this.loadExecutor = loadExecutor;
@@ -183,7 +185,17 @@ public class MapDimension {
 
     /** Surface map: makes its map without grass and flowers, kept along with it (scans write both). */
     public MapDimension withPlantless() {
+        return withPlantless(dark);
+    }
+
+    boolean isDark() {
+        return dark;
+    }
+
+    MapDimension withPlantless(boolean dark) {
+        this.dark = dark;
         plantless = new MapDimension(dimensionId, new File(directory, PLANTLESS_FOLDER), loadExecutor, directory);
+        plantless.dark = dark;
         return this;
     }
 

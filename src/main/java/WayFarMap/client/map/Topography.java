@@ -148,7 +148,7 @@ public final class Topography {
     /** Draws the textures at the given opacity; returns how many regions in view wait for theirs. */
     private static int drawTextures(MapDimension surface, double centerX, double centerZ, double scale, int x, int y,
         int width, int height, float alpha) {
-        boolean nether = surface.dimensionId == -1;
+        boolean nether = surface.isDark();
         double left = centerX - width / 2.0 / scale;
         double top = centerZ - height / 2.0 / scale;
         double right = left + width / scale;

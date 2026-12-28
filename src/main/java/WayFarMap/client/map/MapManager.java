@@ -242,7 +242,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             DimensionInfo info = readInfo(directory, id);
             this.name = info.name;
             this.noSky = info.noSky;
-            surface = new MapDimension(id, directory, loadExecutor).withPlantless();
+            surface = new MapDimension(id, directory, loadExecutor).withPlantless(noSky && id != 1);
             biomes = new MapDimension(id, new File(directory, "biomes"), loadExecutor);
         }
 
@@ -1321,7 +1321,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     }
 
     private void openMaps(Minecraft mc, int dimensionId) {
-        surface = new MapDimension(dimensionId, dimensionDirectory, loadExecutor).withPlantless();
+        surface = new MapDimension(dimensionId, dimensionDirectory, loadExecutor).withPlantless(isDark(currentWorld.provider));
         biomes = new MapDimension(dimensionId, new File(dimensionDirectory, "biomes"), loadExecutor);
         lastAutosave = System.currentTimeMillis();
         IsoMap.INSTANCE.open(worldDirectory);

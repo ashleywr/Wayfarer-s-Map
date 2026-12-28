@@ -85,8 +85,7 @@ public class GuiMapPictures extends ScaledScreen {
     /** The filters of the pictures: all of them, the 2D ones, the 3D ones, the pages for a browser. */
     private static final String[] FILTERS = { "all", "flat", "iso", "web" };
     /** A picture's name: what it shows, pixels per block, at night, the date (see {@link #make}). */
-    private static final Pattern NAME = Pattern.compile(
-        "_(2d|bare|topo|biomes|caves_\\d+-\\d+|3d)_(\\d+)px(_night)?_\\d{4}-\\d\\d-\\d\\d_\\d\\d\\.\\d\\d\\.\\d\\d(?:-[0-9]+)?$");
+    private static final Pattern NAME = MapPictures.NAME;
 
     /** The choices, kept while the game runs: detail (index in the list) of each mode, at night, as a page. */
     private static int flatQuality = 1, isoQuality = 2;
@@ -914,8 +913,8 @@ public class GuiMapPictures extends ScaledScreen {
                 break;
             case ID_DELETE_ALL:
                 if (confirmed(ID_DELETE_ALL)) {
-                    int deleted = MapPictures.deleteAll();
-                    say(Lang.format("wayfarmap.pictures.deleted_all", deleted), Theme.SUCCESS);
+                    int[] counts = MapPictures.deleteAll();
+                    say(Lang.format("wayfarmap.pictures.deleted_all", counts[0], counts[1]), Theme.SUCCESS);
                     refresh();
                 }
                 break;

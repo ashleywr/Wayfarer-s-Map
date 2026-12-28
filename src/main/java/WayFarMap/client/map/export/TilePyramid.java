@@ -225,6 +225,10 @@ public final class TilePyramid {
 
     /** Deletes a file or a folder with everything in it. */
     static void deleteTree(File file) {
+        if (Files.isSymbolicLink(file.toPath())) {
+            file.delete();
+            return;
+        }
         File[] children = file.listFiles();
         if (children != null) {
             for (File child : children) {

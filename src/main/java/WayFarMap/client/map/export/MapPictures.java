@@ -353,21 +353,27 @@ public final class MapPictures {
         return !picture.root.exists();
     }
 
-    /** Deletes every picture the mod made, and what unfinished ones left. */
-    public static int deleteAll() {
-        File[] files = MapExport.folder()
-            .listFiles();
-        if (files == null) {
-            return 0;
-        }
+    public static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile(
+        "_(2d|bare|topo|biomes|caves_\\d+-\\d+|3d)_(\\d+)px(_night)?_\\d{4}-\\d\\d-\\d\\d_\\d\\d\\.\\d\\d\\.\\d\\d(?:-[0-9]+)?$");
+
+    /** Counts of removed exports and other entries left alone. */
+    public static int[] deleteAll() {
+        File[] files = MapExport.folder().listFiles();
+        if (files == null) return new int[2];
         int deleted = 0;
         for (File file : files) {
-            if (inside(file)) {
+            String name = file.getName();
+            if (file.isFile() && name.endsWith(".png")) {
+                name = name.substring(0, name.length() - 4);
+            } else if (!file.isDirectory() || !new File(file, "index.html").isFile()) {
+                continue;
+            }
+            if (NAME.matcher(name).find() && inside(file) && !java.nio.file.Files.isSymbolicLink(file.toPath())) {
                 TilePyramid.deleteTree(file);
-                deleted += file.exists() ? 0 : 1;
+                if (!file.exists()) deleted++;
             }
         }
-        return deleted;
+        return new int[] { deleted, files.length - deleted };
     }
 
     /** Whether the file is in the mod's pictures folder, so deleting it can't reach anything else. */

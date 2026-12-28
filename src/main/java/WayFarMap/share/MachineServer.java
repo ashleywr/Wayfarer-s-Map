@@ -60,6 +60,7 @@ public final class MachineServer {
     private final Set<UUID> due = new HashSet<>();
     private boolean broken;
     private int tick;
+    private long nextRefresh;
 
     private MachineServer() {}
 
@@ -127,6 +128,11 @@ public final class MachineServer {
         boolean round = ++tick >= INTERVAL_TICKS;
         if (round) {
             tick = 0;
+            // Keep authoritative values alive even if the machines have not changed.
+            if (System.currentTimeMillis() >= nextRefresh) {
+                sent.clear();
+                nextRefresh = System.currentTimeMillis() + 30000;
+            }
         } else if (due.isEmpty()) {
             return;
         }

@@ -59,7 +59,7 @@ public final class FlightLayer implements MachineScanner.Layer {
     private static final int UNKNOWN_COLOR = 0xB0BEC5;
     private static final long SAVE_DELAY_MS = 5000;
     /** How long the server's word about a machine stands over what the client sees. */
-    private static final long SERVER_FRESH_MS = 5000;
+    private static final long SERVER_FRESH_MS = 60000;
     private static final long TICK_MS = 50;
     private static final String FILE_NAME = "flight.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
@@ -285,6 +285,10 @@ public final class FlightLayer implements MachineScanner.Layer {
     private void apply(ShareNetwork.MachineList message) {
         boolean first = !serverAnswers;
         serverAnswers = true;
+        // A message replaces the previous snapshot of the requested machines.
+        for (Map<Long, Seen> dimension : seen.values()) {
+            for (Seen point : dimension.values()) point.serverAt = 0;
+        }
         long now = System.currentTimeMillis();
         for (MachinePoint p : message.points) {
             Seen point = seenAt(p.dimension, p.kind, p.x, p.y, p.z);
@@ -298,7 +302,7 @@ public final class FlightLayer implements MachineScanner.Layer {
                 }
             } else {
                 // Answers come every couple of seconds while it lasts.
-                point.boostUntil = p.mode == 1 ? Math.max(point.boostUntil, now + SERVER_FRESH_MS) : 0;
+                point.boostUntil = p.mode == 1 ? Math.max(point.boostUntil, now + 5000) : 0;
                 if (point.tier != p.tier || point.working != p.active) {
                     point.tier = p.tier;
                     point.working = p.active;

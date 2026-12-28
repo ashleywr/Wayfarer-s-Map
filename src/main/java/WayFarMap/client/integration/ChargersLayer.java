@@ -78,7 +78,7 @@ public final class ChargersLayer implements MachineScanner.Layer {
     /** How long after a right click the charger's chat answer is waited for. */
     private static final long ANSWER_MS = 2000;
     /** How long the server's word about a charger stands over what the client sees. */
-    private static final long SERVER_FRESH_MS = 5000;
+    private static final long SERVER_FRESH_MS = 60000;
     private static final String FILE_NAME = "chargers.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
         .create();
@@ -289,6 +289,10 @@ public final class ChargersLayer implements MachineScanner.Layer {
     private void apply(ShareNetwork.MachineList message) {
         boolean first = !serverAnswers;
         serverAnswers = true;
+        // A message replaces the previous snapshot of the requested machines.
+        for (Map<Long, Seen> dimension : seen.values()) {
+            for (Seen point : dimension.values()) point.serverAt = 0;
+        }
         long now = System.currentTimeMillis();
         for (MachinePoint p : message.points) {
             Seen point = seenAt(p.dimension, p.kind, p.x, p.y, p.z);

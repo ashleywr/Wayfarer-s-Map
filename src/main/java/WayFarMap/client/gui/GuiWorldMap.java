@@ -2079,6 +2079,7 @@ public class GuiWorldMap extends ScaledScreen {
                 parts.add(new FooterPart(Icons.SMALL_QUEUE, text, Theme.ACCENT));
             }
         }
+        int clearing = MapManager.INSTANCE.flatDeletionProgress();
         String exportStatus = MapExport.statusText();
         exportButton.active = exportStatus != null;
         // An area being loaded with /wf chunkload: how far it got, and the time left.
@@ -2089,7 +2090,10 @@ public class GuiWorldMap extends ScaledScreen {
         // On the right, by the help button: what is going on, or a note on the view.
         String right = null;
         int rightColor = Theme.TEXT_MUTED;
-        if (exportStatus != null) {
+        if (clearing >= 0) {
+            right = Lang.format("wayfarmap.chunkload.clearing", clearing);
+            rightColor = Theme.ACCENT;
+        } else if (exportStatus != null) {
             right = exportStatus;
             rightColor = Theme.ACCENT;
         } else if (loadStatus != null && !chunkloadShown()) {
@@ -2114,7 +2118,7 @@ public class GuiWorldMap extends ScaledScreen {
             right = Lang.format("wayfarmap.claims.other_dimension");
             rightColor = Theme.DANGER;
         }
-        if (opisShown() && !iso && !chunkloadShown() && exportStatus == null && loadStatus == null) {
+        if (opisShown() && !iso && !chunkloadShown() && clearing < 0 && exportStatus == null && loadStatus == null) {
             OpisLayer.Status opis = MapLayers.query(
                 Mods.Addon.OPIS,
                 () -> OpisLayer.status(dimensionId, Config.showOpisTimes.get(), Config.showOpisLoaded.get()),

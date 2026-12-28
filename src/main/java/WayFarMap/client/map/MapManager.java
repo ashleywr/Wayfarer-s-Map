@@ -41,6 +41,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import WayFarMap.Config;
 import WayFarMap.Log;
 import WayFarMap.Perf;
+import WayFarMap.client.Lang;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.iso.FreeView;
@@ -116,7 +117,9 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     private OtherDimension viewed;
 
     private final ScanTracker surfaceTracker = new ScanTracker(true);
-    private final Set<MapDimension> clearingCaves = new HashSet<>();
+    private final Set<MapDimension> clearingMaps = new HashSet<>();
+    private int clearTotal;
+    private int skippedClears;
     private final Set<Long> caveChanged = new HashSet<>();
     private final ScanTracker caveTracker = new ScanTracker(false);
     private int tick;
@@ -850,15 +853,22 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         }
         long isoNanos = System.nanoTime() - isoStart;
         Perf.add(Perf.Part.CAPTURE_3D, isoNanos);
-        if (!clearingCaves.isEmpty()) {
+        if (!clearingMaps.isEmpty()) {
             long until = System.nanoTime() + 2_000_000L;
-            Iterator<MapDimension> clearing = clearingCaves.iterator();
+            Iterator<MapDimension> clearing = clearingMaps.iterator();
             while (clearing.hasNext() && System.nanoTime() < until) {
                 MapDimension map = clearing.next();
                 if (!map.clearNext(false)) {
                     map.save(saveExecutor);
+                    skippedClears += map.takeSkippedClears();
                     clearing.remove();
                 }
+            }
+            if (clearingMaps.isEmpty()) {
+                if (skippedClears > 0)
+                    mc.thePlayer.addChatMessage(Lang.chat("wayfarmap.chunkload.clear_skipped", skippedClears));
+                clearTotal = skippedClears = 0;
+                ChunkLoadView.refresh();
             }
         }
         MapExport.tick();
@@ -1138,13 +1148,24 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         }
     }
 
+    private int remainingClears() {
+        int remaining = 0;
+        for (MapDimension map : clearingMaps) remaining += map.pendingClears();
+        return remaining;
+    }
+
+    /** Percentage of selected layer regions processed, or -1 when no deletion is running. */
+    public int flatDeletionProgress() {
+        if (clearTotal == 0) return -1;
+        return (int) (100L * (clearTotal - remainingClears()) / clearTotal);
+    }
+
     /**
-     * Deletes chunks from the flat map of the player's dimension: surface, the map without plants, biomes and every
-     * cave layer (those not in memory are read for it), in memory; the regions are saved as usual. Chunks still loaded
-     * around the player are mapped again right away, from what the game has now. Render thread.
+     * Removes selected chunks from resident layers immediately. For other regions the loader reads each file
+     * once, and the game thread applies its deletion mask before any scanner can write to it.
      *
      * @param chunks packed as {@code x << 32 | z & 0xFFFFFFFF}
-     * @return how many of them were on the map
+     * @return how many chunks were requested for deletion
      */
     public int deleteFlatChunks(int dimensionId, Collection<Long> chunks) {
         if (worldDirectory == null || surface == null || dimensionId != surface.dimensionId || chunks.isEmpty()) {
@@ -1181,7 +1202,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             byRegion.computeIfAbsent(region, k -> new ArrayList<>())
                 .add(chunk);
         }
-        Set<Long> found = new HashSet<>();
+        int before = remainingClears();
         long start = System.nanoTime();
         for (Map.Entry<Long, List<Long>> entry : byRegion.entrySet()) {
             int rx = (int) (entry.getKey() >> 32), rz = (int) (long) entry.getKey();
@@ -1189,22 +1210,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 if (map == null) {
                     continue;
                 }
-                if (map.cave) {
-                    map.clearWhenLoaded(rx, rz, entry.getValue());
-                    clearingCaves.add(map);
-                    continue;
-                }
-                MapRegion region = map.getRegion(rx, rz, false);
-                if (region == null) {
-                    continue;
-                }
-                for (long chunk : entry.getValue()) {
-                    if (region.clearChunk((int) (chunk >> 32) & 31, (int) chunk & 31) && map == surface) {
-                        found.add(chunk);
-                    }
-                }
+                map.clearWhenLoaded(rx, rz, entry.getValue());
+                clearingMaps.add(map);
             }
         }
+        clearTotal += remainingClears() - before;
         // Those still loaded around the player are mapped again at once, as new chunks, nearest first: otherwise only
         // the scanner's slow check now and then brought them back, a few every few seconds, in a patchwork.
         for (long chunk : chunks) {
@@ -1217,13 +1227,13 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             "DELETE_CHUNKS dim=" + dimensionId
                 + " asked="
                 + chunks.size()
-                + " onMap="
-                + found.size()
+                + " pendingRegions="
+                + remainingClears()
                 + " maps="
                 + maps.size()
                 + " ms="
                 + FlatLog.ms(System.nanoTime() - start));
-        return found.size();
+        return chunks.size();
     }
 
     /**
@@ -1351,7 +1361,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         Topography.clear();
         viewed = null;
         others.clear();
-        clearingCaves.clear();
+        clearingMaps.clear();
+        clearTotal = skippedClears = 0;
         surface = null;
         biomes = null;
         caveLayers.clear();

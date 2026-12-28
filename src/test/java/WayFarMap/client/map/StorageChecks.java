@@ -406,11 +406,17 @@ public final class StorageChecks {
         map = new MapDimension(0, directory, worker);
         map.clearWhenLoaded(-1, 0, java.util.Collections.singletonList(-1L << 32));
         check(map.requestLod(-1, 0) == null);
+        check(map.pendingClears() == 1 && map.chunkTimeInMemory(-1, 0) == 0 && map.chunkTimeInMemory(-2, 0) < 0);
+        check(
+            !map.mappedChunks(-1, 0, () -> {})
+                .get()
+                .get(31));
         check(map.clearNext(false));
         map.retain((x, z) -> false);
         worker.submit(() -> {})
             .get();
         check(!map.clearNext(false));
+        check(map.pendingClears() == 0 && map.takeSkippedClears() == 0);
         for (Future<?> job : map.save(worker, true)) job.get();
         MapRegion saved = MapRegion.read(MapRegion.getFile(directory, -1, 0), -1, 0);
         check(saved.getPixel(511, 2) == 0 && saved.getPixel(477, 2) == 0xffdeadbe);

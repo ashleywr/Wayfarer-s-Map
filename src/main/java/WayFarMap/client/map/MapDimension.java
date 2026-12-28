@@ -38,7 +38,8 @@ public class MapDimension {
     private final ExecutorService loadExecutor;
     private final Map<Long, MapRegion> regions = new HashMap<>();
     /** Chunks to clear when an on-disk region arrives. */
-    private final Map<Long, java.util.BitSet> clearing = new java.util.LinkedHashMap<>();
+    private final Map<Long, BitSet> clearing = new java.util.LinkedHashMap<>();
+    private int skippedClears;
     private final Map<Long, Future<Loaded<MapRegion>>> loading = new HashMap<>();
     /** Time of the next read attempt for temporarily unavailable regions. */
     private final Map<Long, Long> failed = new HashMap<>();
@@ -114,9 +115,13 @@ public class MapDimension {
     }
 
     java.util.concurrent.Future<BitSet> mappedChunks(int rx, int rz, Runnable readHeader) {
+        BitSet pending = clearing.get(key(rx, rz));
+        BitSet hidden = pending == null ? null : (BitSet) pending.clone();
         return loadExecutor.submit(() -> {
             readHeader.run();
-            return MapRegion.mappedChunks(MapRegion.getFile(directory, rx, rz), rx, rz);
+            BitSet seen = MapRegion.mappedChunks(MapRegion.getFile(directory, rx, rz), rx, rz);
+            if (seen != null && hidden != null) seen.andNot(hidden);
+            return seen;
         });
     }
 
@@ -150,6 +155,8 @@ public class MapDimension {
     public long chunkTimeInMemory(int chunkX, int chunkZ) {
         long key = key(chunkX >> 5, chunkZ >> 5);
         int lx = chunkX & 31, lz = chunkZ & 31;
+        BitSet pending = clearing.get(key);
+        if (pending != null && pending.get(lz * MapRegion.CHUNKS + lx)) return 0;
         MapRegion region = regions.get(key);
         if (region != null) {
             return region.getChunkTime(lx, lz);
@@ -345,7 +352,11 @@ public class MapDimension {
     /** Hide the reduced tile and clear the selected chunks before a full read reaches the scanner. */
     void clearWhenLoaded(int rx, int rz, List<Long> chunks) {
         long key = key(rx, rz);
-        if (missing.contains(key) || blocked(key)) return;
+        if (missing.contains(key)) return;
+        if (blocked(key) && !regions.containsKey(key)) {
+            skippedClears++;
+            return;
+        }
         LodTile old = lods.remove(key);
         if (old != null) old.deleteTexture();
         Future<Loaded<LodTile>> reduced = lodLoading.remove(key);
@@ -353,18 +364,32 @@ public class MapDimension {
             reduced.cancel(false);
             FlatLog.picked(label, rx, rz, false, "cleared");
         }
-        java.util.BitSet bits = clearing.computeIfAbsent(key, k -> new java.util.BitSet(1024));
+        BitSet bits = clearing.computeIfAbsent(key, k -> new BitSet(1024));
         for (long chunk : chunks) bits.set((int) (chunk >> 32) & 31 | ((int) chunk & 31) << 5);
         MapRegion region = regions.get(key);
         if (region != null) clearPending(key, region);
     }
 
     private void clearPending(long key, MapRegion region) {
-        java.util.BitSet bits = clearing.remove(key);
-        if (bits == null || region == null) return;
+        BitSet bits = clearing.remove(key);
+        if (bits == null) return;
+        if (region == null || region.noSave()) {
+            if (blocked(key) || region != null) skippedClears++;
+            return;
+        }
         for (int i = bits.nextSetBit(0); i >= 0; i = bits.nextSetBit(i + 1)) {
             region.clearChunk(i & 31, i >> 5);
         }
+    }
+
+    int pendingClears() {
+        return clearing.size();
+    }
+
+    int takeSkippedClears() {
+        int count = skippedClears;
+        skippedClears = 0;
+        return count;
     }
 
     boolean clearNext(boolean flush) {

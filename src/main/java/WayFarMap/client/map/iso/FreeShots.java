@@ -65,6 +65,7 @@ public final class FreeShots {
         int[][] tiles;
         String failed;
         long started;
+        int backlog = Integer.MAX_VALUE;
         int settledFrames, frames;
 
         Block(Look look, int bu, int bv) {
@@ -210,7 +211,7 @@ public final class FreeShots {
             read = BufferUtils.createByteBuffer(side * side * 4);
         }
         if (block.started == 0) {
-            block.started = System.currentTimeMillis();
+            block.started = System.nanoTime();
         }
         // The middle of the block on the projection plane, and the ground point there.
         double tileBlocks = look.tileSize / look.pixelsPerBlock;
@@ -246,19 +247,19 @@ public final class FreeShots {
                 look.night);
             block.frames++;
             block.settledFrames = view.settled() ? block.settledFrames + 1 : 0;
-            boolean late = System.currentTimeMillis() - block.started > MAX_WAIT_MS;
-            if (block.settledFrames >= SETTLED_FRAMES || late) {
-                if (late) {
-                    Log.LOGGER.warn(
-                        "3D map pictures: block {},{} not all built after {} s, drawn as it is",
-                        block.bu,
-                        block.bv,
-                        MAX_WAIT_MS / 1000);
-                }
+            int backlog = view.backlog();
+            if (backlog < block.backlog || block.frames == 2) {
+                block.backlog = backlog;
+                block.started = System.nanoTime();
+            }
+            if (block.settledFrames >= SETTLED_FRAMES) {
                 read.clear();
                 GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
                 GL11.glReadPixels(0, 0, side, side, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, read);
                 finish(block, split(read, look.tileSize), null);
+            } else if (System.nanoTime() - block.started > MAX_WAIT_MS * 1_000_000L) {
+                finish(block, null, "Incomplete 3D picture at block " + block.bu + "," + block.bv
+                    + " (no progress for " + MAX_WAIT_MS / 1000 + " s)");
             }
         } finally {
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, alignment);

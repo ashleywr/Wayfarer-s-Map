@@ -1306,3 +1306,4 @@ wayfarmap.layer.claim_failed=Не удалось изменить приваты
 wayfarmap.export.skipped=Пропущено нечитаемых регионов (%s).
 wayfarmap.pictures.counting=Подсчёт…
 wayfarmap.gui.offline_waypoint=Локальная копия от %s
+wayfarmap.clean.incomplete=Не удалось удалить файлов или папок — %s. Подробности в журнале.

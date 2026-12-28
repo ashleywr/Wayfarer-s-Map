@@ -1306,3 +1306,4 @@ wayfarmap.layer.claim_failed=无法更新领地。
 wayfarmap.export.skipped=跳过了 %s 个无法读取的区域。
 wayfarmap.pictures.counting=正在统计…
 wayfarmap.gui.offline_waypoint=%s 的离线副本
+wayfarmap.clean.incomplete=无法删除 %s 个文件或文件夹。请查看日志。

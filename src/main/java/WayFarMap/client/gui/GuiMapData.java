@@ -614,6 +614,7 @@ public class GuiMapData extends ScaledScreen {
         }
         // Clearing everything: every dimension of this world, whichever is picked.
         File dimension = picked == null || id == ID_WIPE ? null : new File(worldDirectory, "dim" + picked);
+        MapCleaner cleaner = new MapCleaner();
         long[] freed = new long[1];
         String what = id == ID_LOGS ? "logs folder"
             : id == ID_CACHE ? "3D picture cache folder"
@@ -622,25 +623,26 @@ public class GuiMapData extends ScaledScreen {
                     + " (Map data screen)";
         MapManager.INSTANCE.resetMaps(what, () -> {
             if (id == ID_LOGS) {
-                freed[0] = MapCleaner.clearLogs(logsDirectory);
+                freed[0] = cleaner.clearLogs(logsDirectory);
                 return;
             }
             if (id == ID_CACHE) {
                 // The maps are closed (their cache saved): deleted after, and learned again from nothing.
-                freed[0] = MapCleaner.clearLogs(cacheDirectory);
+                freed[0] = cleaner.clearLogs(cacheDirectory);
                 return;
             }
             boolean flat = id == ID_DEL_2D || id == ID_DEL_ALL || id == ID_WIPE,
                 iso = id == ID_DEL_3D || id == ID_DEL_ALL || id == ID_WIPE;
             if (dimension == null) {
-                freed[0] = (flat ? MapCleaner.deleteAll(worldDirectory, false) : 0)
-                    + (iso ? MapCleaner.deleteAll(worldDirectory, true) : 0);
+                freed[0] = (flat ? cleaner.deleteAll(worldDirectory, false) : 0)
+                    + (iso ? cleaner.deleteAll(worldDirectory, true) : 0);
             } else {
-                freed[0] = (flat ? MapCleaner.delete2d(dimension) : 0) + (iso ? MapCleaner.delete3d(dimension) : 0);
+                freed[0] = (flat ? cleaner.delete2d(dimension) : 0) + (iso ? cleaner.delete3d(dimension) : 0);
             }
         });
         FlatLog.note("CLEANED " + what + " freedKB=" + (freed[0] >> 10));
-        toast = Lang.format("wayfarmap.clean.done", bytes(freed[0]));
+        toast = cleaner.failures() == 0 ? Lang.format("wayfarmap.clean.done", bytes(freed[0]))
+            : Lang.format("wayfarmap.clean.incomplete", cleaner.failures());
         toastAt = System.currentTimeMillis();
         startCount();
     }

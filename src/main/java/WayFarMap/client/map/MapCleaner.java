@@ -3,6 +3,8 @@ package WayFarMap.client.map;
 import java.io.File;
 import java.nio.file.Files;
 
+import WayFarMap.Log;
+
 /**
  * Deletes saved map data: the logs, the flat (2D) or 3D map of all dimensions of a world or of one, or a dimension's
  * whole map. Waypoints, the dimension's name and where the map was left are kept. Run while the maps are closed
@@ -17,12 +19,23 @@ public final class MapCleaner {
     /** Kept in a dimension's folder whatever is deleted: its name and sky. */
     private static final String INFO = "dimension.txt";
 
-    private MapCleaner() {}
+    private int failures;
+
+    public int failures() {
+        return failures;
+    }
+
+    private long failed(File file) {
+        if (failures++ == 0) Log.LOGGER.warn("Could not clean {}", file);
+        return 0;
+    }
 
     /** Everything in the logs folder; returns the bytes deleted. */
-    public static long clearLogs(File logs) {
+    public long clearLogs(File logs) {
         long freed = 0;
+        if (Files.isSymbolicLink(logs.toPath())) return failed(logs);
         File[] files = logs.listFiles();
+        if (files == null && !Files.notExists(logs.toPath())) return failed(logs);
         if (files != null) {
             for (File file : files) {
                 freed += delete(file);
@@ -32,9 +45,11 @@ public final class MapCleaner {
     }
 
     /** The flat map of a dimension (surface, biomes, cave layers); returns the bytes deleted. */
-    public static long delete2d(File dimensionDirectory) {
+    public long delete2d(File dimensionDirectory) {
         long freed = 0;
+        if (Files.isSymbolicLink(dimensionDirectory.toPath())) return failed(dimensionDirectory);
         File[] files = dimensionDirectory.listFiles();
+        if (files == null && !Files.notExists(dimensionDirectory.toPath())) return failed(dimensionDirectory);
         if (files != null) {
             for (File file : files) {
                 if (!isIso(file) && !file.getName()
@@ -47,8 +62,9 @@ public final class MapCleaner {
     }
 
     /** The 3D map of a dimension (its blocks and tiles); returns the bytes deleted. */
-    public static long delete3d(File dimensionDirectory) {
+    public long delete3d(File dimensionDirectory) {
         long freed = 0;
+        if (Files.isSymbolicLink(dimensionDirectory.toPath())) return failed(dimensionDirectory);
         for (String part : ISO_PARTS) {
             freed += delete(new File(dimensionDirectory, part));
         }
@@ -56,8 +72,9 @@ public final class MapCleaner {
     }
 
     /** The flat or 3D map of every dimension of a world (3D: with the pictures of blocks too). */
-    public static long deleteAll(File worldDirectory, boolean iso) {
+    public long deleteAll(File worldDirectory, boolean iso) {
         long freed = 0;
+        if (Files.isSymbolicLink(worldDirectory.toPath()) || worldDirectory.list() == null) return failed(worldDirectory);
         for (File dimension : dimensions(worldDirectory)) {
             freed += iso ? delete3d(dimension) : delete2d(dimension);
         }
@@ -116,10 +133,9 @@ public final class MapCleaner {
     }
 
     /** Deletes a file or a folder with everything in it; returns the bytes deleted. */
-    private static long delete(File file) {
-        if (!file.exists()) {
-            return 0;
-        }
+    private long delete(File file) {
+        if (Files.isSymbolicLink(file.toPath())) return failed(file);
+        if (Files.notExists(file.toPath())) return 0;
         long freed = 0;
         if (file.isDirectory()) {
             File[] children = file.listFiles();
@@ -128,10 +144,10 @@ public final class MapCleaner {
                     freed += delete(child);
                 }
             }
-            file.delete();
+            if (!file.delete()) failed(file);
             return freed;
         }
         long length = file.length();
-        return file.delete() ? length : 0;
+        return file.delete() ? length : failed(file);
     }
 }

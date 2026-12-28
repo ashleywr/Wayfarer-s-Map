@@ -7,6 +7,7 @@ import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 
 import WayFarMap.CommonProxy;
+import WayFarMap.Config;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.integration.ChargersLayer;
 import WayFarMap.client.integration.ClaimsLayer;
@@ -36,6 +37,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init(FMLInitializationEvent event) {
         super.init(event);
+        Runtime.getRuntime().addShutdownHook(new Thread(Config::flush, "WayFarMap settings"));
 
         KeyHandler keyHandler = new KeyHandler();
         keyHandler.register();

@@ -5,6 +5,7 @@ import java.lang.ref.WeakReference;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.World;
 
+import WayFarMap.Config;
 import WayFarMap.client.integration.ClaimsLayer;
 import WayFarMap.client.integration.Mods;
 import WayFarMap.client.integration.OpisLayer;
@@ -37,6 +38,7 @@ public final class WorldCleanup {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
+        Config.tickSave();
         Minecraft mc = Minecraft.getMinecraft();
         World world = mc.theWorld;
         if (world != null && mc.thePlayer != null) {
@@ -60,6 +62,7 @@ public final class WorldCleanup {
             MobPreview.release();
             ChunkLoadView.forgetRegionStates();
             if (world == null) {
+                Config.flush();
                 // The server is left: what was found on it, and the waypoints file it has (written to otherwise
                 // by what still came in from it).
                 ProspectingLayer.reset();

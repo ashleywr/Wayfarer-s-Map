@@ -2160,8 +2160,21 @@ public class Config {
      */
     public static java.util.function.Consumer<Runnable> savingAs;
 
-    /** Writes all current values to the settings files. */
+    private static volatile long saveAt;
+
+    /** Coalesce zoom, key and slider changes. Calls from the settings UI are on the client thread. */
     public static void save() {
+        saveAt = System.currentTimeMillis() + 1000;
+    }
+
+    public static void tickSave() {
+        long due = saveAt;
+        if (due != 0 && System.currentTimeMillis() >= due) flush();
+    }
+
+    public static synchronized void flush() {
+        if (saveAt == 0) return;
+        saveAt = 0;
         if (clientConfiguration == null && serverConfiguration == null) {
             return;
         }
@@ -2173,6 +2186,11 @@ public class Config {
         write();
     }
 
+    private static void setIfChanged(net.minecraftforge.common.config.Property property, Object value) {
+        String text = String.valueOf(value);
+        if (!text.equals(property.getString())) property.set(text);
+    }
+
     private static void write() {
         for (Option option : OPTIONS) {
             Configuration target = configurationOf(option);
@@ -2181,7 +2199,7 @@ public class Config {
             }
         }
         for (Configuration configuration : new Configuration[] { clientConfiguration, serverConfiguration }) {
-            if (configuration != null) {
+            if (configuration != null && configuration.hasChanged()) {
                 configuration.save();
             }
         }
@@ -2670,8 +2688,7 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            configuration.get(category, key, defaultValue, comment)
-                .set(get());
+            setIfChanged(configuration.get(category, key, defaultValue, comment), get());
         }
 
         @Override
@@ -2719,8 +2736,7 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            configuration.get(category, key, defaultValue, comment, min, max)
-                .set(get());
+            setIfChanged(configuration.get(category, key, defaultValue, comment, min, max), get());
         }
 
         @Override
@@ -2782,8 +2798,7 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            configuration.get(category, key, defaultValue, comment, min, max)
-                .set(get());
+            setIfChanged(configuration.get(category, key, defaultValue, comment, min, max), get());
         }
 
         @Override
@@ -2839,8 +2854,7 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            configuration.get(category, key, hex(defaultValue), comment)
-                .set(hex(get()));
+            setIfChanged(configuration.get(category, key, hex(defaultValue), comment), hex(get()));
         }
 
         @Override
@@ -2878,8 +2892,7 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            configuration.get(category, key, defaultValue, comment)
-                .set(getter.get());
+            setIfChanged(configuration.get(category, key, defaultValue, comment), getter.get());
         }
 
         @Override
@@ -2923,10 +2936,8 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            configuration.get(category, key + "X", defaultX, comment, 0, 1)
-                .set(minimapX);
-            configuration.get(category, key + "Y", defaultY, comment, 0, 1)
-                .set(minimapY);
+            setIfChanged(configuration.get(category, key + "X", defaultX, comment, 0, 1), minimapX);
+            setIfChanged(configuration.get(category, key + "Y", defaultY, comment, 0, 1), minimapY);
         }
 
         @Override

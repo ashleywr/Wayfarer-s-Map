@@ -681,6 +681,7 @@ public class GuiSettings extends ScaledScreen {
         MobPreview.release();
         Keyboard.enableRepeatEvents(false);
         Config.save();
+        Config.flush();
         if (Config.useTextureColors != textureColorsBefore) {
             textureColorsBefore = Config.useTextureColors;
             // Chunks are rescanned over time and pick up the new colors.

@@ -255,7 +255,7 @@ public final class JourneyMapImport {
                 if (!element.isJsonObject()) throw new IOException("Expected a waypoint object");
                 JsonObject json = element.getAsJsonObject();
             String name = string(json, "name", "");
-            int x = number(json, "x"), y = number(json, "y"), z = number(json, "z");
+            int x = json.get("x").getAsInt(), y = json.get("y").getAsInt(), z = json.get("z").getAsInt();
             int color = (number(json, "r") & 0xFF) << 16 | (number(json, "g") & 0xFF) << 8 | number(json, "b") & 0xFF;
             boolean enabled = !json.has("enable") || json.get("enable")
                 .getAsBoolean();

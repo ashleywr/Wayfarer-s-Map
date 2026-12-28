@@ -247,7 +247,6 @@ public final class Mods {
         }
     }
 
-    /** Ends a batch the failed layer had started, if any. */
     // ---------------------------------------------------------------- API checks
 
     private static boolean supported(String mod, String minVersion, boolean apiPresent) {

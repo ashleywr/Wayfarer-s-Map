@@ -28,7 +28,7 @@ import io.netty.buffer.ByteBufOutputStream;
  */
 public final class ShareNetwork {
 
-    /** 3: team waypoints ({@link Waypoints}), sent only when both sides say at least that. */
+    /** Persistent world IDs, durable map receipts and multipart waypoint lists. */
     public static final int MAP_SYNC_PROTOCOL = 6;
     public static final int PROTOCOL = MAP_SYNC_PROTOCOL;
     public static final int WAYPOINTS_PROTOCOL = 3;

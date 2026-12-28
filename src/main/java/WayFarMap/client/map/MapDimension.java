@@ -33,11 +33,12 @@ public class MapDimension {
     private MapDimension plantless;
     private final ExecutorService loadExecutor;
     private final Map<Long, MapRegion> regions = new HashMap<>();
-    /** Regions being read from disk in the background. */
+    /** Chunks to clear when an on-disk region arrives. */
     private final Map<Long, java.util.BitSet> clearing = new java.util.LinkedHashMap<>();
     private final Map<Long, Future<Loaded<MapRegion>>> loading = new HashMap<>();
-    /** Regions known to have no file on disk, so we don't probe the file system every frame. */
+    /** Time of the next read attempt for temporarily unavailable regions. */
     private final Map<Long, Long> failed = new HashMap<>();
+    /** Regions known to have no file on disk. */
     private final Set<Long> missing = new HashSet<>();
     /** Reduced copies for drawing zoomed out, and those being built from files in the background. */
     private final Map<Long, LodTile> lods = new HashMap<>();

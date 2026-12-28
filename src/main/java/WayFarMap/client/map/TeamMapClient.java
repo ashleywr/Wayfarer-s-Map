@@ -1,11 +1,7 @@
 package WayFarMap.client.map;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,6 +21,7 @@ import WayFarMap.Config;
 import WayFarMap.Log;
 import WayFarMap.client.TeamMates;
 import WayFarMap.client.waypoint.TeamWaypoints;
+import WayFarMap.io.SafeFile;
 import WayFarMap.share.ChunkRecord;
 import WayFarMap.share.ShareNetwork;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -328,14 +325,17 @@ public final class TeamMapClient {
                 }
             }
             Log.LOGGER.info("Team map: uploading the existing map from {}", worldDirectory);
-            Properties progress = new Properties();
-            if (progressFile.isFile()) {
-                try (InputStream in = new FileInputStream(progressFile)) {
-                    progress.load(in);
-                } catch (IOException e) {
-                    Log.LOGGER.warn("Team map: could not read " + progressFile, e);
+            SafeFile.Loaded<Properties> loaded = SafeFile.load(progressFile, in -> {
+                Properties value = new Properties();
+                try {
+                    value.load(in);
+                } catch (IllegalArgumentException invalid) {
+                    throw new SafeFile.Damaged(invalid);
                 }
-            }
+                return value;
+            });
+            if (!loaded.writable()) return;
+            Properties progress = loaded.value == null ? new Properties() : loaded.value;
             File[] dimensions = worldDirectory.listFiles(
                 file -> file.isDirectory() && file.getName()
                     .matches("dim-?\\d+"));
@@ -344,9 +344,12 @@ public final class TeamMapClient {
             }
             int total = 0;
             for (File dimensionDir : dimensions) {
-                int dimensionId = Integer.parseInt(
-                    dimensionDir.getName()
-                        .substring(3));
+                int dimensionId;
+                try {
+                    dimensionId = Integer.parseInt(dimensionDir.getName().substring(3));
+                } catch (NumberFormatException malformed) {
+                    continue;
+                }
                 // The surface (with its biomes), then every cave layer.
                 total += upload(progress, dimensionId, -1, dimensionDir, new File(dimensionDir, "biomes"));
                 for (int layer = 0; layer < 16; layer++) {
@@ -375,6 +378,7 @@ public final class TeamMapClient {
             if (files == null) {
                 return 0;
             }
+            boolean complete = true;
             int count = 0;
             for (File file : files) {
                 if (cancelled) {
@@ -401,6 +405,8 @@ public final class TeamMapClient {
                         biomeRegion = MapRegion.read(biomeFile, rx, rz);
                     }
                 } catch (IOException e) {
+                    complete = false;
+                    Log.LOGGER.warn("Team map: retrying layer next session after read failure in " + file, e);
                     continue;
                 }
                 for (int cz = 0; cz < MapRegion.CHUNKS; cz++) {
@@ -446,9 +452,11 @@ public final class TeamMapClient {
                 }
             }
             synchronized (this) {
+                if (!complete || cancelled) return count;
                 progress.setProperty(key, String.valueOf(started));
-                try (OutputStream out = new FileOutputStream(progressFile)) {
-                    progress.store(out, "WayFarMap: map already uploaded to this team, per dimension and layer");
+                try {
+                    SafeFile.replace(progressFile, out ->
+                        progress.store(out, "WayFarMap: map already uploaded to this team, per dimension and layer"));
                 } catch (IOException e) {
                     Log.LOGGER.warn("Team map: could not save " + progressFile, e);
                 }

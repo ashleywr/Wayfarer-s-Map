@@ -1,7 +1,5 @@
 package WayFarMap.client.integration;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,8 +11,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.tileentity.TileEntity;
@@ -22,16 +18,9 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.EmptyChunk;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-
 import WayFarMap.Config;
-import WayFarMap.Log;
-import WayFarMap.io.JsonFile;
-import WayFarMap.io.SafeFile;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
-import WayFarMap.client.map.MapManager;
 import WayFarMap.share.Chargers;
 import WayFarMap.share.FlightZones;
 import WayFarMap.share.GtMeta;
@@ -50,28 +39,21 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * ({@code share.MachineServer}), its square is the range it has without power, grayed. A spire is known to the
  * client but for its Aer boost, which the client counts down itself from what was last sent.
  */
-public final class FlightLayer implements MachineScanner.Layer {
+public final class FlightLayer extends MachineLayer<FlightLayer.Saved> {
 
     public static final FlightLayer INSTANCE = new FlightLayer();
 
     private static final int MAGLEV_COLOR = 0xE040FB, SPIRE_COLOR = 0x00E5FF;
     private static final int INACTIVE_COLOR = 0xFF3030;
     private static final int UNKNOWN_COLOR = 0xB0BEC5;
-    private static final long SAVE_DELAY_MS = 5000;
     /** How long the server's word about a machine stands over what the client sees. */
     private static final long SERVER_FRESH_MS = 60000;
     private static final long TICK_MS = 50;
     private static final String FILE_NAME = "flight.json";
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
-        .create();
 
-    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "WayFarMap flight saver");
-        thread.setDaemon(true);
-        return thread;
-    });
-
-    private FlightLayer() {}
+    private FlightLayer() {
+        super(FILE_NAME, Saved.class);
+    }
 
     /**
      * A machine the client saw. A pylon: its tier, switched on ({@code active}) and powered (-1 not known, 0 or 1,
@@ -102,10 +84,6 @@ public final class FlightLayer implements MachineScanner.Layer {
     private boolean serverAnswers;
     private String asked;
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
-    private File worldDirectory;
-    private boolean readOnly;
-    private boolean inWorld, dirty;
-    private long dirtySince;
 
     /** From the network thread. */
     public void receive(ShareNetwork.MachineList message) {
@@ -116,29 +94,9 @@ public final class FlightLayer implements MachineScanner.Layer {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !Mods.isFlightAvailable()) {
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            if (inWorld) {
-                inWorld = false;
-                saveNow();
-                seen.clear();
-                serverAnswers = false;
-                asked = null;
-                worldDirectory = null;
-                inbox.clear();
-            }
-            return;
-        }
-        inWorld = true;
-        File directory = MapManager.INSTANCE.getWorldDirectory();
-        if (directory != null && !directory.equals(worldDirectory)) {
-            saveNow();
-            worldDirectory = directory;
-            load();
-        }
+        if (!enter(mc) || !Mods.isFlightAvailable()) return;
         try {
             ShareNetwork.MachineList message;
             while ((message = inbox.poll()) != null) {
@@ -147,9 +105,7 @@ public final class FlightLayer implements MachineScanner.Layer {
         } catch (Throwable t) {
             Mods.fail(Mods.Addon.FLIGHT, t);
         }
-        if (dirty && System.currentTimeMillis() - dirtySince > SAVE_DELAY_MS) {
-            saveNow();
-        }
+        saveIfDue();
     }
 
     // ---------------------------------------------------------------- MachineScanner
@@ -354,18 +310,19 @@ public final class FlightLayer implements MachineScanner.Layer {
 
     // ---------------------------------------------------------------- storage
 
-    private void markDirty() {
-        if (!dirty) {
-            dirty = true;
-            dirtySince = System.currentTimeMillis();
-        }
+    @Override
+    void clearSession() {
+        seen.clear();
+        serverAnswers = false;
+        asked = null;
+        inbox.clear();
     }
 
     /**
      * The file: {@code {"machines": [{kind, dimension, x, y, z, tier, powered, active, working}, ...]}}, kind "maglev"
      * or "spire", tier a spire's pylons, powered -1 not known. The Aer boost isn't kept: it runs out meanwhile.
      */
-    private static final class Saved {
+    static final class Saved {
 
         List<Entry> machines = new ArrayList<>();
 
@@ -378,12 +335,9 @@ public final class FlightLayer implements MachineScanner.Layer {
         }
     }
 
-    private void load() {
+    @Override
+    void restore(Saved saved) {
         seen.clear();
-        File file = new File(worldDirectory, FILE_NAME);
-        SafeFile.Loaded<Saved> loaded = JsonFile.load(file, GSON, Saved.class);
-        readOnly = !loaded.writable();
-        Saved saved = loaded.value;
         if (saved != null && saved.machines != null) {
             for (Saved.Entry e : saved.machines) {
                 if (e == null) {
@@ -397,14 +351,10 @@ public final class FlightLayer implements MachineScanner.Layer {
                 point.working = e.working;
             }
         }
-        dirty = false;
     }
 
-    private void saveNow() {
-        if (!dirty || readOnly || worldDirectory == null) {
-            return;
-        }
-        dirty = false;
+    @Override
+    Saved snapshot() {
         Saved saved = new Saved();
         for (Map.Entry<Integer, Map<Long, Seen>> dimension : seen.entrySet()) {
             for (Seen p : dimension.getValue()
@@ -422,15 +372,7 @@ public final class FlightLayer implements MachineScanner.Layer {
                 saved.machines.add(e);
             }
         }
-        File file = new File(worldDirectory, FILE_NAME);
-        String content = GSON.toJson(saved);
-        WRITER.execute(() -> {
-            try {
-                JsonFile.write(file, content);
-            } catch (IOException e) {
-                Log.LOGGER.warn("Could not write " + file, e);
-            }
-        });
+        return saved;
     }
 
     // ---------------------------------------------------------------- what is shown

@@ -3,7 +3,9 @@ package WayFarMap.client;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -20,16 +22,10 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-/**
- * The 3D map test's settings: which blocks it tests, chosen in three lists, mods, the blocks of the mod picked and the
- * kinds (metadata) of the block picked, each ticked as a whole or in part (none ticked: every block of every mod); a
- * search over all three; the rest (the natural patch, the multiblocks, the camera bench, auto start, the time of day)
- * on
- * {@link GuiTestOptions}. Saved into {@link TestSettings}' file.
- */
+/** Select mods, individual blocks or their variants for the block grid. Other tests have a separate options screen. */
 final class GuiTestSettings extends GuiScreen {
 
-    private static final int SAVE = 0, CANCEL = 1, CLEAR = 2, OPTIONS = 3;
+    private static final int SAVE = 0, CANCEL = 1, CLEAR = 2;
     private static final int ROW = 18, BOX = 9;
 
     private final GuiScreen parent;
@@ -37,11 +33,7 @@ final class GuiTestSettings extends GuiScreen {
     /** What is ticked here, saved only with Save. */
     private final Set<String> mods = new TreeSet<>(TestSettings.mods), blocks = new TreeSet<>(TestSettings.blocks),
         kinds = new TreeSet<>(TestSettings.kinds);
-    boolean bench = TestSettings.bench, auto = TestSettings.auto, nature = TestSettings.nature,
-        game = TestSettings.game;
-    TestSettings.Multi multiblocks = TestSettings.multiblocks;
-    final Set<String> multiMods = new TreeSet<>(TestSettings.multiMods);
-    TestSettings.Time time = TestSettings.time;
+    private boolean saveFailed;
 
     /** Every kind, by group (mod, or the fluids) and block, in the order of the lists. */
     private static Map<String, Map<String, List<AllBlocksTest.Entry>>> catalog;
@@ -201,45 +193,48 @@ final class GuiTestSettings extends GuiScreen {
 
     /** What the settings as saved will test, in a few words, for the test's screen. */
     static String summary() {
-        String what;
+        List<String> what = new ArrayList<>();
         String time = I18n.format(
             "wayfarmap.test.time." + TestSettings.time.name()
-                .toLowerCase());
+                .toLowerCase(Locale.ROOT));
         if (TestSettings.nothing()) {
             return I18n.format("wayfarmap.test.will.none");
         }
-        if (!TestSettings.partial()) {
-            what = I18n.format("wayfarmap.test.will.noblocks");
-        } else {
-            what = choice(
-                TestSettings.mods.size(),
-                TestSettings.blocks.size(),
-                TestSettings.kinds.size(),
-                TestSettings.regex);
+        if (TestSettings.mapsOn()) {
+            what.add(GuiTestOptions.mapSummary());
+        }
+        if (TestSettings.partial()) {
+            what.add(
+                choice(
+                    TestSettings.mods.size(),
+                    TestSettings.blocks.size(),
+                    TestSettings.kinds.size(),
+                    TestSettings.regex));
         }
         if (TestSettings.natureOn()) {
-            what += ", " + I18n.format("wayfarmap.test.will.nature");
+            what.add(I18n.format("wayfarmap.test.will.nature"));
         }
         if (TestSettings.multiOn()) {
             switch (TestSettings.multiblocks) {
                 case MODS:
-                    what += ", " + I18n.format("wayfarmap.test.will.multi.mods", TestSettings.multiMods.size());
+                    what.add(I18n.format("wayfarmap.test.will.multi.mods", TestSettings.multiMods.size()));
                     break;
                 case CHOSEN:
                     if (TestSettings.partial()) {
-                        what += ", " + I18n.format("wayfarmap.test.will.multi.chosen");
+                        what.add(I18n.format("wayfarmap.test.will.multi.chosen"));
                         break;
                     }
                     // fall through: none chosen is every multiblock
                 default:
-                    what += ", " + I18n.format("wayfarmap.test.will.multi.all");
+                    what.add(I18n.format("wayfarmap.test.will.multi.all"));
                     break;
             }
         }
-        if (!TestSettings.game) {
-            what += ", " + I18n.format("wayfarmap.test.will.nogame");
+        if (!TestSettings.game && (TestSettings.partial() || TestSettings.natureOn() || TestSettings.multiOn())) {
+            what.add(I18n.format("wayfarmap.test.will.nogame"));
         }
-        return what + ", " + time;
+        what.add(time);
+        return String.join(", ", what);
     }
 
     /** What is ticked, its parts that aren't none: "2 mods, 5 kinds, ^gregtech:". */
@@ -278,11 +273,11 @@ final class GuiTestSettings extends GuiScreen {
         blockList.place(10 + cw * 3 + 4, lists, cw * 4, listsEnd - lists);
         kindList.place(10 + cw * 7 + 8, lists, width - 10 - (10 + cw * 7 + 8), listsEnd - lists);
         buttonList.clear();
-        buttonList.add(new GuiButton(OPTIONS, 10, bottom, 100, 20, I18n.format("wayfarmap.test.options")));
-        int bx = width - 10 - 3 * 64 - 8;
-        buttonList.add(new GuiButton(CLEAR, bx, bottom, 64, 20, I18n.format("wayfarmap.test.clear")));
-        buttonList.add(new GuiButton(CANCEL, bx + 68, bottom, 64, 20, I18n.format("gui.cancel")));
-        buttonList.add(new GuiButton(SAVE, bx + 136, bottom, 64, 20, I18n.format("wayfarmap.test.save")));
+        int bw = Math.min(100, (width - 28) / 3);
+        int bx = (width - bw) / 2;
+        buttonList.add(new GuiButton(CLEAR, bx - bw - 4, bottom, bw, 20, I18n.format("wayfarmap.test.clear")));
+        buttonList.add(new GuiButton(CANCEL, bx, bottom, bw, 20, I18n.format("gui.cancel")));
+        buttonList.add(new GuiButton(SAVE, bx + bw + 4, bottom, bw, 20, I18n.format("wayfarmap.test.save")));
     }
 
     @Override
@@ -294,35 +289,21 @@ final class GuiTestSettings extends GuiScreen {
     protected void actionPerformed(GuiButton b) {
         switch (b.id) {
             case SAVE:
-                TestSettings.setRegex(""); // the lists say it all: an old expression would filter unseen
-                TestSettings.mods.clear();
-                TestSettings.mods.addAll(mods);
-                TestSettings.blocks.clear();
-                TestSettings.blocks.addAll(blocks);
-                TestSettings.kinds.clear();
-                TestSettings.kinds.addAll(kinds);
-                TestSettings.bench = bench;
-                TestSettings.auto = auto;
-                TestSettings.nature = nature;
-                TestSettings.game = game;
-                TestSettings.multiblocks = multiblocks;
-                TestSettings.multiMods.clear();
-                TestSettings.multiMods.addAll(multiMods);
-                TestSettings.time = time;
-                TestSettings.save(AllBlocksTest.out());
-                mc.displayGuiScreen(parent);
+                Properties draft = TestSettings.snapshot();
+                draft.setProperty("regex", ""); // The lists replace any old expression.
+                draft.setProperty("mods", String.join(",", mods));
+                draft.setProperty("blocks", String.join(",", blocks));
+                draft.setProperty("kinds", String.join(",", kinds));
+                saveFailed = !TestSettings.save(AllBlocksTest.out(), draft);
+                if (!saveFailed) mc.displayGuiScreen(parent);
                 break;
             case CANCEL:
-                TestSettings.load(AllBlocksTest.out());
                 mc.displayGuiScreen(parent);
                 break;
             case CLEAR:
                 mods.clear();
                 blocks.clear();
                 kinds.clear();
-                break;
-            case OPTIONS:
-                mc.displayGuiScreen(new GuiTestOptions(this));
                 break;
             default:
                 break;
@@ -570,7 +551,12 @@ final class GuiTestSettings extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partial) {
         drawDefaultBackground();
         fill();
-        drawCenteredString(fontRendererObj, I18n.format("wayfarmap.test.setup.title"), width / 2, 5, 0xFFFFFF);
+        drawCenteredString(
+            fontRendererObj,
+            I18n.format(saveFailed ? "wayfarmap.test.save.failed" : "wayfarmap.test.setup.title"),
+            width / 2,
+            5,
+            saveFailed ? 0xFF6060 : 0xFFFFFF);
         if (search.getText()
             .isEmpty() && !search.isFocused()) {
             fontRendererObj
@@ -590,7 +576,11 @@ final class GuiTestSettings extends GuiScreen {
             mouseX,
             mouseY);
         String line = choice(mods.size(), blocks.size(), kinds.size(), "");
-        fontRendererObj.drawString(line, width / 2 + 106, 20, 0xAAAAAA);
+        fontRendererObj.drawString(
+            fontRendererObj.trimStringToWidth(line, Math.max(0, width / 2 - 110)),
+            width / 2 + 106,
+            20,
+            0xAAAAAA);
         super.drawScreen(mouseX, mouseY, partial);
     }
 

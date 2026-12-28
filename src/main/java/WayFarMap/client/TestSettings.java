@@ -9,6 +9,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
@@ -17,13 +18,8 @@ import java.util.regex.Pattern;
 import WayFarMap.io.SafeFile;
 
 /**
- * What the 3D map test is to do, as its settings screen ({@link GuiTestSettings}) sets it, kept in
- * {@value #FILE} in the test's folder: the blocks to test (whole mods, whole blocks with all their kinds, single
- * kinds; none for no grid of blocks), whether to build the natural patch, which multiblocks to build (of the blocks
- * chosen, of every mod, of some mods), whether to run
- * the camera bench, whether to
- * start by itself and close the game
- * at the end, and the time of day of the shots.
+ * The block picker and test options share {@value #FILE}. Each screen edits a private copy and applies its changes
+ * only after the file has been saved.
  */
 final class TestSettings {
 
@@ -39,6 +35,8 @@ final class TestSettings {
     static final Set<String> kinds = new TreeSet<>();
     /** A regular expression over the block's id with its kind or its shown name, for what the lists can't say. */
     static String regex = "";
+    /** Each map suite can request the shared test region even when the block grid is empty. */
+    static boolean miniSquare, miniRound, mini3d, world2d, world3d;
     /** Whether the natural patch is built and photographed; off as it starts. */
     static boolean nature;
 
@@ -101,7 +99,7 @@ final class TestSettings {
 
     private TestSettings() {}
 
-    /** Whether only some blocks are tested (else every block of every mod). */
+    /** Whether the test includes a grid of selected blocks. */
     static boolean partial() {
         return !mods.isEmpty() || !blocks.isEmpty() || !kinds.isEmpty() || regexPattern != null;
     }
@@ -135,9 +133,12 @@ final class TestSettings {
         }
     }
 
-    /** Whether a run would test nothing: no block chosen, no natural patch, no multiblocks. */
+    static boolean mapsOn() {
+        return miniSquare || miniRound || mini3d || world2d || world3d;
+    }
+
     static boolean nothing() {
-        return !partial() && !nature && !multiOn();
+        return !partial() && !nature && !multiOn() && !mapsOn();
     }
 
     /** A block's id without its kind: {@code mod:name} for {@code mod:name@meta}, a fluid's label as it is. */
@@ -168,8 +169,12 @@ final class TestSettings {
         if (multiPattern != null && multiOn()) {
             multi += " matching " + multiPattern.pattern();
         }
+        String maps = (miniSquare ? ", square minimap" : "") + (miniRound ? ", round minimap" : "")
+            + (mini3d ? ", 3D minimap" : "")
+            + (world2d ? ", 2D world map" : "")
+            + (world3d ? ", 3D world map" : "");
         if (!partial()) {
-            return "no blocks" + multi;
+            return "no blocks" + multi + maps;
         }
         return mods.size() + " mods, "
             + blocks.size()
@@ -177,7 +182,8 @@ final class TestSettings {
             + kinds.size()
             + " kinds"
             + (regexPattern != null ? ", matching " + regexPattern.pattern() : "")
-            + multi;
+            + multi
+            + maps;
     }
 
     /** Sets {@link #regex}; false (and nothing changed) if it isn't a regular expression. */
@@ -234,7 +240,7 @@ final class TestSettings {
 
     static boolean writeToggle(File dir, boolean on) {
         File file = new File(dir, TOGGLE);
-        String text = "# Set test=true to open the 3D map test menu on the next launch.\ntest=" + on + "\n";
+        String text = "# Set test=true to open the map test menu on the next launch.\ntest=" + on + "\n";
         try {
             SafeFile.replace(file, out -> out.write(text.getBytes(StandardCharsets.UTF_8)));
             return true;
@@ -272,6 +278,11 @@ final class TestSettings {
             System.out.println("[wayfarmap allblocks] not a regular expression, left out: " + re);
             setRegex("");
         }
+        miniSquare = on(p.getProperty("miniSquare"));
+        miniRound = on(p.getProperty("miniRound"));
+        mini3d = on(p.getProperty("mini3d"));
+        world2d = on(p.getProperty("world2d"));
+        world3d = on(p.getProperty("world3d"));
         bench = on(p.getProperty("bench"));
         auto = on(p.getProperty("auto", p.getProperty("quit"))); // "quit" was its half for the end
         nature = on(p.getProperty("nature"));
@@ -294,18 +305,23 @@ final class TestSettings {
             time = Time.valueOf(
                 p.getProperty("time", "BOTH")
                     .trim()
-                    .toUpperCase());
+                    .toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             time = Time.BOTH;
         }
     }
 
-    static boolean save(File dir) {
+    static Properties snapshot() {
         Properties p = new Properties();
         p.setProperty("mods", String.join(",", mods));
         p.setProperty("blocks", String.join(",", blocks));
         p.setProperty("kinds", String.join(",", kinds));
         p.setProperty("regex", regex);
+        p.setProperty("miniSquare", String.valueOf(miniSquare));
+        p.setProperty("miniRound", String.valueOf(miniRound));
+        p.setProperty("mini3d", String.valueOf(mini3d));
+        p.setProperty("world2d", String.valueOf(world2d));
+        p.setProperty("world3d", String.valueOf(world3d));
         p.setProperty("bench", String.valueOf(bench));
         p.setProperty("auto", String.valueOf(auto));
         p.setProperty("nature", String.valueOf(nature));
@@ -314,6 +330,14 @@ final class TestSettings {
         p.setProperty("multiMods", String.join(",", multiMods));
         p.setProperty("multiRegex", multiRegex);
         p.setProperty("time", time.name());
+        return p;
+    }
+
+    static boolean save(File dir) {
+        return save(dir, snapshot());
+    }
+
+    static boolean save(File dir, Properties p) {
         File f = new File(dir, FILE);
         try {
             SafeFile.replace(f, out -> {
@@ -321,6 +345,7 @@ final class TestSettings {
                     p.store(w, "Wayfarer's Map test settings");
                 }
             });
+            from(p);
             return true;
         } catch (IOException e) {
             System.out.println("[wayfarmap allblocks] could not write " + f + ": " + e);
@@ -347,7 +372,7 @@ final class TestSettings {
             return v == null ? Multi.OFF
                 : Multi.valueOf(
                     v.trim()
-                        .toUpperCase());
+                        .toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             return Multi.OFF;
         }

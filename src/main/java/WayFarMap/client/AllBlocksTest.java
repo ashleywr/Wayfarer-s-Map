@@ -2,9 +2,12 @@ package WayFarMap.client;
 
 import java.io.File;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +39,7 @@ import WayFarMap.Config;
 import WayFarMap.Log;
 import WayFarMap.client.gui.GuiWorldMap;
 import WayFarMap.client.gui.ui.ScaledScreen;
+import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.iso.FreeView;
 import WayFarMap.client.map.iso.IsoProjection;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -46,23 +50,14 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 
 /**
- * 3D map test for a full modpack. Set {@code test=true} in {@value #TOGGLE} or use {@code -Dwayfarmap.3dMapTest=true}
- * to open the test menu ({@link Screen}) on startup. Pick the blocks in {@link GuiTestSettings} and start a run.
- * The test creates a void creative world with grass only under what it builds. It tries each placement a player
- * can make, using a row for each orientation or a 3 x 3 patch if the block's appearance depends on its
- * neighbours (pipes, fences, panes, connected textures: corners, T joins, a crossing), else a pair; a block of every
- * fluid (shut in by barriers, so gases don't spread nor liquids flow), every one in the same grid, a block of air
- * between any two; a natural patch of terrain ({@link #buildNature}); multiblocks built whole, each on its own, in a
- * field north of the grid ({@link #tryMultis}). It photographs the same regions in game
- * and on the 3D map, checks each map picture against the blocks recorded (holes, in {@code checks.tsv},
- * the worst in its log), and quits. Everything it makes goes into one folder, {@code wayfarmap/Test} in the game
- * directory (pictures in {@code screenshots}, {@code allblocks-layout.tsv} for what stands where, its log, the camera
- * bench, the 3D map's logs), which is also packed into {@code wayfarmap-test.zip} there, with the settings
- * ({@link TestSettings}). The patch is built only if the settings turn it on, the grid only if they choose
- * blocks. What mods' generation put there is cleared. Nothing
- * grows: random block
- * ticks are off and trees may not grow, so saplings stay saplings. The in-game camera looks along the map's own view
- * (heading, tilt, the same middle and about the same width of world), narrow, so both pictures line up.
+ * Integrated client and server map tests. Set {@code test=true} in {@value #TOGGLE} or use
+ * {@code -Dwayfarmap.3dMapTest=true} to open {@link Screen} on startup. The independent map suites share
+ * one {@link TestRegion} and use {@link MapTestRun} for the camera, timing and screenshots.
+ *
+ * The original 3D checks place selected blocks in every distinct orientation or in patches to exercise
+ * connected textures. Fluids have barriers. The natural patch and assembled multiblocks have separate sites.
+ * In-game views use the same heading and tilt as the 3D map for visual comparison. Depth checks look for
+ * missing surfaces. All suites write to {@code wayfarmap/Test}, including the final {@value #ZIP} archive.
  */
 public final class AllBlocksTest {
 
@@ -214,12 +209,51 @@ public final class AllBlocksTest {
         SHOTS,
         BENCH,
         MOTION,
+        MAPS,
         DONE,
+        PACKING,
         /** Back in the main menu, which shows the result; nothing more until the game starts again. */
         FINISHED
     }
 
     private State state = State.MENU;
+    private TestRegionBuilder region;
+    private volatile boolean regionBuilt;
+    private volatile String buildError, failure;
+    private volatile TestMetrics metrics;
+    private MapTestRun maps;
+    private TestMapOptions original;
+    private Runnable restoreCamera;
+    private boolean prepared;
+    private volatile boolean packed;
+    private static final long TEST_SEED = 1234L;
+    private int wasLayer, wasPerspective;
+    private boolean wasHidden, wasDebug;
+
+    private static boolean legacy() {
+        return !NO_GRID || NATURE_ON || MULTI_ON;
+    }
+
+    private void afterLegacy() {
+        TilesEverywhere.off();
+        state = maps == null ? State.DONE : State.MAPS;
+        ticks = 0;
+    }
+
+    private void abort(Throwable error) {
+        error.printStackTrace();
+        failure = error.toString();
+        log("error " + failure);
+        if (metrics != null) {
+            metrics.end("ERROR");
+            metrics.issue(state.name(), failure);
+        }
+        snapPending = false;
+        startRequested = false;
+        state = State.DONE;
+        ticks = 0;
+    }
+
     private int ticks;
     /** Set by the screen's Start button. */
     private volatile boolean startRequested;
@@ -292,13 +326,10 @@ public final class AllBlocksTest {
     private int checkedShots, holesAll;
     /** The window's title before the run, given back after it. */
     private String title;
-    /** The settings the run changes, given back after it. */
-    /** The map's copying time a tick during a run (ms), and the player's own as it was before. */
+    /** Extra copying time per tick in the original block test. */
     static final int TEST_CAPTURE_MS = 40;
-    private int wasCaptureMs = Config.isoCaptureMs.get();
-    private boolean wasRecord3d, wasPlayerModel, wasWholeChunks, wasLogView3d, wasIsometric, wasPause, wasClouds,
-        wasBobbing;
-    private int wasDisplayMode, wasRenderDistance;
+    private boolean wasPause, wasClouds, wasBobbing;
+    private int wasRenderDistance;
     private float wasFov;
     private net.minecraft.world.EnumDifficulty wasDifficulty;
 
@@ -307,6 +338,9 @@ public final class AllBlocksTest {
 
     /** What the run is doing now, with how far into it, e.g. "placing blocks 1200/10600". */
     private String stage() {
+        if (state == State.MAPS) return maps.progress();
+        if (state == State.WAIT_BUILT && region != null && !regionBuilt)
+            return I18n.format("wayfarmap.test.stage.region", region.completed(), 1024);
         int n = shots.size();
         switch (state) {
             case MENU:
@@ -353,6 +387,16 @@ public final class AllBlocksTest {
 
     /** How much of the run is done, 0 to 1: each part weighed by about how long it takes. */
     private double done() {
+        if (maps == null || state == State.DONE || state == State.PACKING || state == State.FINISHED)
+            return legacyProgress();
+        double share = legacy() ? .5 : .10;
+        if (state == State.MAPS) return share + (1 - share) * maps.fraction();
+        if (state == State.MENU || state == State.WAIT_WORLD) return 0;
+        double builtPart = .10 * Math.min(1, region.completed() / 1024.0);
+        return builtPart + (regionBuilt ? (share - .10) * legacyProgress() : 0);
+    }
+
+    private double legacyProgress() {
         double n = Math.max(1, shots.size());
         int i = Math.max(0, shotIndex);
         switch (state) {
@@ -409,7 +453,7 @@ public final class AllBlocksTest {
 
     /** The window's title follows the run: it is in no picture the test takes. */
     private void showInTitle() {
-        if (ticks % 20 != 0 || state == State.MENU || state == State.FINISHED) {
+        if (ticks % 20 != 0 || state == State.MENU || state == State.PACKING || state == State.FINISHED) {
             return;
         }
         try {
@@ -437,7 +481,7 @@ public final class AllBlocksTest {
         if (!inWorld(mc)) {
             return;
         }
-        mc.gameSettings.hideGUI = true;
+        mc.gameSettings.hideGUI = state != State.MAPS || !maps.showHud();
         mc.gameSettings.thirdPersonView = 0;
         if (wasMouse == null) {
             wasMouse = mc.mouseHelper;
@@ -453,7 +497,8 @@ public final class AllBlocksTest {
                 }
             };
         }
-        if (mc.thePlayer != null && mc.thePlayer.movementInput.getClass() != net.minecraft.util.MovementInput.class) {
+        if (mc.thePlayer != null && mc.thePlayer.movementInput != null
+            && mc.thePlayer.movementInput.getClass() != net.minecraft.util.MovementInput.class) {
             mc.thePlayer.movementInput = new net.minecraft.util.MovementInput();
         }
         keepAlive(mc);
@@ -487,7 +532,7 @@ public final class AllBlocksTest {
             mc.displayGuiScreen(null);
             return;
         }
-        if (mc.thePlayer.posY < G - 4) {
+        if (mc.thePlayer.posY < Math.min(toY - 5, G - 4)) {
             lastRescue = ticks;
             log(
                 String.format(
@@ -504,7 +549,9 @@ public final class AllBlocksTest {
             mc.mouseHelper = wasMouse;
             wasMouse = null;
         }
-        mc.gameSettings.hideGUI = false;
+        mc.gameSettings.hideGUI = wasHidden;
+        mc.gameSettings.showDebugInfo = wasDebug;
+        mc.gameSettings.thirdPersonView = wasPerspective;
     }
 
     /** Clicks in the test world do nothing (no block broken or placed, nothing used). */
@@ -554,7 +601,7 @@ public final class AllBlocksTest {
             return;
         }
         if (isMainMenu(event.gui)) {
-            event.gui = new Screen();
+            event.gui = state == State.PACKING ? new PackingScreen() : new Screen();
         } else if (state != State.MENU && state != State.FINISHED
             && (event.gui instanceof net.minecraft.client.gui.GuiIngameMenu
                 || event.gui instanceof net.minecraft.client.gui.GuiChat
@@ -585,41 +632,73 @@ public final class AllBlocksTest {
      */
     static final class Screen extends net.minecraft.client.gui.GuiScreen {
 
-        private static final int START = 0, SETUP = 1, FOLDER = 2, OFF = 3, QUIT_GAME = 4, VISIT = 5;
-        private String notice, error;
+        private static final int START = 0, SETUP = 1, FOLDER = 2, OFF = 3, QUIT_GAME = 4, VISIT = 5, OPTIONS = 6;
+        private String notice, error, summary;
+        private int buttonTop;
 
         @Override
         public void initGui() {
             buttonList.clear();
             error = null; // back from the settings, or the run's state changed
-            // Rows 22 apart from just above the middle: six buttons fit a 240 high screen (1280x720 at scale 3).
-            int x = width / 2 - 100, y = height / 2 - 10, row = 22;
+            summary = I18n.format("wayfarmap.test.will", GuiTestSettings.summary());
+            buttonTop = height / 2 - 10;
+            int x = width / 2 - 122, y = buttonTop, row = 22;
             boolean stopped = new File(out(), "allblocks.log").isFile() && !new File(out(), "DONE").isFile();
             boolean finished = current != null && current.state == State.FINISHED;
             String start = I18n.format(
                 finished ? "wayfarmap.test.start.again"
                     : stopped ? "wayfarmap.test.start.go_on" : "wayfarmap.test.start");
-            buttonList.add(new net.minecraft.client.gui.GuiButton(START, x, y, start));
+            buttonList.add(new net.minecraft.client.gui.GuiButton(START, x, y, 244, 20, start));
+            buttonList.add(
+                new net.minecraft.client.gui.GuiButton(
+                    OPTIONS,
+                    x,
+                    y + row,
+                    120,
+                    20,
+                    I18n.format("wayfarmap.test.options")));
+            buttonList.add(
+                new net.minecraft.client.gui.GuiButton(
+                    SETUP,
+                    x + 124,
+                    y + row,
+                    120,
+                    20,
+                    I18n.format("wayfarmap.test.setup")));
             net.minecraft.client.gui.GuiButton visit = new net.minecraft.client.gui.GuiButton(
                 VISIT,
                 x,
-                y + row,
+                y + 2 * row,
+                244,
+                20,
                 I18n.format("wayfarmap.test.visit"));
             visit.enabled = canVisit();
             buttonList.add(visit);
-            buttonList.add(
-                new net.minecraft.client.gui.GuiButton(SETUP, x, y + 2 * row, I18n.format("wayfarmap.test.setup")));
             net.minecraft.client.gui.GuiButton folder = new net.minecraft.client.gui.GuiButton(
                 FOLDER,
                 x,
                 y + 3 * row,
+                244,
+                20,
                 I18n.format("wayfarmap.test.folder"));
             folder.enabled = new File(out(), "allblocks.log").isFile();
             buttonList.add(folder);
             buttonList.add(
-                new net.minecraft.client.gui.GuiButton(OFF, x, y + 4 * row, I18n.format("wayfarmap.test.off.button")));
+                new net.minecraft.client.gui.GuiButton(
+                    OFF,
+                    x,
+                    y + 4 * row,
+                    244,
+                    20,
+                    I18n.format("wayfarmap.test.off.button")));
             buttonList.add(
-                new net.minecraft.client.gui.GuiButton(QUIT_GAME, x, y + 5 * row, I18n.format("wayfarmap.test.quit")));
+                new net.minecraft.client.gui.GuiButton(
+                    QUIT_GAME,
+                    x,
+                    y + 5 * row,
+                    244,
+                    20,
+                    I18n.format("wayfarmap.test.quit")));
         }
 
         @Override
@@ -680,6 +759,9 @@ public final class AllBlocksTest {
                 case SETUP:
                     mc.displayGuiScreen(new GuiTestSettings(this));
                     break;
+                case OPTIONS:
+                    mc.displayGuiScreen(new GuiTestOptions(this));
+                    break;
                 case VISIT:
                     b.enabled = false;
                     visitClicked = true;
@@ -719,53 +801,81 @@ public final class AllBlocksTest {
             drawDefaultBackground();
             AllBlocksTest run = current;
             boolean finished = run != null && run.state == State.FINISHED;
-            int cx = width / 2, y = height / 2 - 90;
+            int cx = width / 2, y = buttonTop - 102;
             drawCenteredString(fontRendererObj, I18n.format("wayfarmap.test.title"), cx, y, 0xFFFFFF);
             List<String> lines = new ArrayList<>();
             int color;
-            if (finished) {
-                color = 0x80FF80;
+            if (run != null && run.failure != null) {
+                color = 0xFF6060;
+                lines.add(I18n.format("wayfarmap.test.failed", run.failure));
+                lines.add(I18n.format("wayfarmap.test.results", "wayfarmap/Test"));
+            } else if (finished) {
+                color = run.maps != null && run.maps.incomplete() ? 0xFFFFAA : 0x80FF80;
                 lines.add(
                     I18n.format(
                         "wayfarmap.test.finished",
                         new java.text.SimpleDateFormat("HH:mm").format(new java.util.Date(run.finishedAt)),
                         duration(run.finishedAt - run.startedAt)));
+                if (run.maps != null) {
+                    lines.add(
+                        I18n.format(
+                            "wayfarmap.test.mapcounts",
+                            run.maps.passed(),
+                            run.maps.total(),
+                            run.maps.skipped()));
+                }
                 if (run.checkedShots > 0) {
                     lines.add(I18n.format("wayfarmap.test.checked", run.checkedShots, run.holesAll));
                 }
                 lines.add(I18n.format("wayfarmap.test.results", "wayfarmap/Test"));
                 int bw = 240, bx = cx - bw / 2, by = y + 14;
                 drawRect(bx - 1, by - 1, bx + bw + 1, by + 7, 0xFF000000);
-                drawRect(bx, by, bx + bw, by + 6, 0xFF40C040);
+                drawRect(bx, by, bx + bw, by + 6, 0xFF000000 | color);
             } else {
                 color = 0xFFFFAA;
                 if (new File(out(), "allblocks.log").isFile() && !new File(out(), "DONE").isFile()) {
                     lines.add(I18n.format("wayfarmap.test.resume"));
                 }
             }
-            lines.add("");
-            lines.add(I18n.format("wayfarmap.test.will", GuiTestSettings.summary()));
+            int errorIndex = error == null ? -1 : lines.size();
+            lines.add(error == null ? summary : error);
+            if (notice != null) lines.add(notice);
+            int lineY = y + 26;
             for (int i = 0; i < lines.size(); i++) {
-                drawCenteredString(fontRendererObj, lines.get(i), cx, y + 26 + i * 11, i == 0 ? color : 0xCCCCCC);
-            }
-            if (error != null) {
-                drawCenteredString(fontRendererObj, error, cx, y + 26 + lines.size() * 11 + 4, 0xFF6060);
-            }
-            if (notice != null) {
-                drawCenteredString(fontRendererObj, notice, cx, height - 14, 0xFFFFFF);
+                String line = lines.get(i);
+                int textColor = i == errorIndex ? 0xFF6060 : i == 0 ? color : 0xCCCCCC;
+                List<?> wrapped = fontRendererObj.listFormattedStringToWidth(line, Math.max(50, width - 18));
+                for (Object part : wrapped) {
+                    if (lineY + 10 > buttonTop) break;
+                    drawCenteredString(fontRendererObj, part.toString(), cx, lineY, textColor);
+                    lineY += 11;
+                }
             }
             super.drawScreen(mouseX, mouseY, partial);
         }
     }
 
+    /** The test owns a fixed save name. Do not overwrite an unrelated save sharing that name. */
+    private static void checkTestWorld(Minecraft mc) throws IOException {
+        File save = new File(mc.mcDataDir, "saves/wfall");
+        if (!save.exists()) return;
+        net.minecraft.world.storage.WorldInfo info = mc.getSaveLoader()
+            .getWorldInfo("wfall");
+        if (Files.isSymbolicLink(save.toPath()) || info == null
+            || info.getTerrainType() != WorldType.FLAT
+            || info.getSeed() != TEST_SEED
+            || !"wfall".equals(info.getWorldName())) {
+            throw new IOException("Cannot confirm that saves/wfall is the test world");
+        }
+    }
+
     private void keepSettings(Minecraft mc) {
-        wasRecord3d = Config.record3d.get();
-        wasCaptureMs = Config.isoCaptureMs.get();
-        wasWholeChunks = Config.isoWholeChunks.get();
-        wasLogView3d = Config.logView3d.get();
-        wasPlayerModel = Config.isoPlayerModel.get();
-        wasIsometric = Config.isometric.get();
-        wasDisplayMode = Config.mapDisplayMode.get();
+        original = new TestMapOptions();
+        restoreCamera = GuiWorldMap.preserveTestCamera();
+        wasLayer = MapManager.INSTANCE.getCaveLayerOverride();
+        wasPerspective = mc.gameSettings.thirdPersonView;
+        wasHidden = mc.gameSettings.hideGUI;
+        wasDebug = mc.gameSettings.showDebugInfo;
         wasPause = mc.gameSettings.pauseOnLostFocus;
         wasRenderDistance = mc.gameSettings.renderDistanceChunks;
         wasClouds = mc.gameSettings.clouds;
@@ -773,29 +883,7 @@ public final class AllBlocksTest {
         wasFov = mc.gameSettings.fovSetting;
         wasDifficulty = mc.gameSettings.difficulty;
         // Saved as the player has them, not as the run sets them.
-        Config.savingAs = write -> {
-            boolean record3d = Config.record3d.get(), whole = Config.isoWholeChunks.get(),
-                model = Config.isoPlayerModel.get(), log = Config.logView3d.get(), iso = Config.isometric.get();
-            int captureMs = Config.isoCaptureMs.get(), mode = Config.mapDisplayMode.get();
-            Config.record3d.set(wasRecord3d);
-            Config.isoWholeChunks.set(wasWholeChunks);
-            Config.isoPlayerModel.set(wasPlayerModel);
-            Config.logView3d.set(wasLogView3d);
-            Config.isometric.set(wasIsometric);
-            Config.isoCaptureMs.set(wasCaptureMs);
-            Config.mapDisplayMode.set(wasDisplayMode);
-            try {
-                write.run();
-            } finally {
-                Config.record3d.set(record3d);
-                Config.isoWholeChunks.set(whole);
-                Config.isoPlayerModel.set(model);
-                Config.logView3d.set(log);
-                Config.isometric.set(iso);
-                Config.isoCaptureMs.set(captureMs);
-                Config.mapDisplayMode.set(mode);
-            }
-        };
+        Config.savingAs = original::saveAsPlayer;
     }
 
     /** Random ticks as they were before the run. */
@@ -809,19 +897,15 @@ public final class AllBlocksTest {
         STOPPED.clear();
     }
 
-    /** Back to the test's screen, the settings the run changed as they were, the window's title too. */
-    private void finish(Minecraft mc) {
-        finishedAt = System.currentTimeMillis();
+    /** Return the player's settings even on failure or auto-exit. */
+    private void restoreSettings(Minecraft mc) {
+        if (original == null) return;
         restoreRandomTicks();
-        Config.record3d.set(wasRecord3d);
-        Config.isoWholeChunks.set(wasWholeChunks);
-        Config.isoPlayerModel.set(wasPlayerModel);
-        Config.isoCaptureMs.set(wasCaptureMs);
         TilesEverywhere.off();
-        Config.logView3d.set(wasLogView3d);
-        Config.setMapMode(wasIsometric, wasDisplayMode);
+        original.restore();
+        if (restoreCamera != null) restoreCamera.run();
+        MapManager.INSTANCE.setCaveLayerOverride(wasLayer);
         Config.savingAs = null;
-        Config.save();
         mc.gameSettings.pauseOnLostFocus = wasPause;
         mc.gameSettings.renderDistanceChunks = wasRenderDistance;
         mc.gameSettings.clouds = wasClouds;
@@ -836,12 +920,6 @@ public final class AllBlocksTest {
                 org.lwjgl.opengl.Display.setTitle(title);
             }
         } catch (Throwable ignored) {}
-        if (mc.theWorld != null) {
-            mc.theWorld.sendQuittingDisconnectingPacket();
-            mc.loadWorld((net.minecraft.client.multiplayer.WorldClient) null);
-        }
-        state = State.FINISHED;
-        mc.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());
     }
 
     /** Where each mod's blocks start in the grid, in placing order (filled by the server). */
@@ -999,7 +1077,7 @@ public final class AllBlocksTest {
     }
 
     /** Day or night for a shot, set on the server; the client hears of it within a second. */
-    private void setNight(boolean night) {
+    void setNight(boolean night) {
         if (night == nightNow) {
             return;
         }
@@ -1269,6 +1347,13 @@ public final class AllBlocksTest {
             }
             return;
         }
+        if (mc.theWorld == null && state != State.MENU
+            && state != State.WAIT_WORLD
+            && state != State.DONE
+            && state != State.PACKING
+            && state != State.FINISHED) {
+            abort(new IllegalStateException("Test world disconnected"));
+        }
         showInTitle();
         lockPlayer(mc);
         if (inWorld(mc) && mc.gameSettings.renderDistanceChunks != 16) {
@@ -1281,45 +1366,52 @@ public final class AllBlocksTest {
             switch (state) {
                 case MENU:
                     if (startRequested && mc.theWorld == null) {
-                        // A finished run's results make way for a new run; a stopped one's stay, to go on from.
-                        File outDir = out();
-                        if (new File(outDir, "DONE").isFile()) {
-                            // All but the settings.
-                            File[] old = outDir.listFiles();
-                            for (File f : old == null ? new File[0] : old) {
-                                if (!f.getName()
-                                    .equals(TOGGLE)
-                                    && !f.getName()
-                                        .equals(TestSettings.FILE)) {
-                                    org.apache.commons.io.FileUtils.deleteQuietly(f);
-                                }
-                            }
-                        }
-                        startedAt = System.currentTimeMillis();
-                        log = new PrintWriter(new FileWriter(new File(out(), "allblocks.log"), true));
                         keepSettings(mc);
-                        Config.record3d.set(true);
-                        Config.isoWholeChunks.set(true);
-                        // The player stands where the last shot in game was taken from: in the map's shots, over
-                        // the blocks.
+                        checkTestWorld(mc);
+                        File folder = out();
+                        boolean resumed = TestArchive.prepare(folder, TestSettings.snapshot());
+                        prepared = true;
+                        startedAt = System.currentTimeMillis();
+                        log = new PrintWriter(new FileWriter(new File(folder, "allblocks.log"), true));
+                        metrics = new TestMetrics(folder);
+                        ShotSaver.begin();
+                        if (TestSettings.mapsOn()) {
+                            region = new TestRegionBuilder();
+                            maps = new MapTestRun(this, metrics, folder);
+                        }
+                        log((resumed ? "resuming " : "starting ") + TestSettings.describe());
+                        environment(mc, folder);
+                        nightNow = baseNight();
+                        boolean record = legacy() || TestSettings.world3d;
+                        Config.record3d.set(record);
+                        Config.isoWholeChunks.set(record);
                         Config.isoPlayerModel.set(false);
-                        TilesEverywhere.on();
-                        // The map's copying of chunks gets more of each tick: nothing else to keep smooth meanwhile.
-                        Config.isoCaptureMs.set(Math.max(wasCaptureMs, TEST_CAPTURE_MS));
-                        Config.logView3d.set(true);
-                        Config.setMapMode(true, Config.DISPLAY_BLOCKS);
+                        Config.logView3d.set(record);
+                        Config.log3d.set(record);
+                        Config.log2d.set(TestSettings.mapsOn());
+                        Config.mapLightMode.set(Config.LIGHT_AUTO);
+                        if (legacy()) {
+                            TilesEverywhere.on();
+                            Config.isoCaptureMs.set(Math.max(Config.isoCaptureMs.get(), TEST_CAPTURE_MS));
+                        }
+                        Config.setMapMode(legacy(), Config.DISPLAY_BLOCKS);
                         mc.gameSettings.pauseOnLostFocus = false;
                         mc.gameSettings.renderDistanceChunks = 16;
                         mc.gameSettings.clouds = false;
-                        mc.getSaveLoader()
-                            .deleteWorldDirectory("wfall");
-                        // The map's pictures of an earlier run's world, else they show where this one has nothing.
-                        File[] saved = new File(mc.mcDataDir, "wayfarmap/singleplayer").listFiles();
-                        for (File f : saved == null ? new File[0] : saved) {
-                            if (f.getName()
-                                .startsWith("wfall")) {
-                                org.apache.commons.io.FileUtils.deleteQuietly(f);
-                            }
+                        mc.gameSettings.fovSetting = 70;
+                        mc.gameSettings.viewBobbing = false;
+                        if (new File(mc.mcDataDir, "saves/wfall").exists() && !mc.getSaveLoader()
+                            .deleteWorldDirectory("wfall")) {
+                            throw new IOException("Cannot replace the previous wfall test world");
+                        }
+                        // Only the test world's own maps. Other worlds might have names starting with "wfall".
+                        File saved = new File(mc.mcDataDir, "wayfarmap/singleplayer/wfall");
+                        File[] accounts = saved.listFiles();
+                        if (accounts != null) {
+                            for (File account : accounts) WayFarMap.io.WorldWrites.await(account);
+                        }
+                        if (saved.exists() && !org.apache.commons.io.FileUtils.deleteQuietly(saved)) {
+                            throw new IOException("Cannot clear old test map " + saved);
                         }
                         // JourneyMap's map of an earlier run's world: else it is copied into this one (its pictures,
                         // and the notice of it over every picture of the map).
@@ -1327,7 +1419,7 @@ public final class AllBlocksTest {
                             .deleteQuietly(new File(mc.mcDataDir, "journeymap/data/sp/wfall"));
                         // Creative, no structures (villages, dungeons, strongholds), not hardcore.
                         WorldSettings ws = new WorldSettings(
-                            1234L,
+                            TEST_SEED,
                             WorldSettings.GameType.CREATIVE,
                             false,
                             false,
@@ -1347,6 +1439,7 @@ public final class AllBlocksTest {
                     }
                     break;
                 case WAIT_WORLD:
+                    if (ticks > 2400) throw new IllegalStateException("World did not load");
                     if (mc.thePlayer != null && !sentUp) {
                         // At once, flying: the spawn may be over the void, and the world takes seconds to build.
                         sentUp = true;
@@ -1362,13 +1455,20 @@ public final class AllBlocksTest {
                         if (mc.currentScreen != null) {
                             mc.displayGuiScreen(null);
                         }
+                        metrics.begin("build-world");
                         buildRequested = true;
                         state = State.WAIT_BUILT;
                         ticks = 0;
                     }
                     break;
                 case WAIT_BUILT:
+                    if (buildError != null) throw new IllegalStateException(buildError);
                     if (built) {
+                        metrics.end("BUILT");
+                        if (!legacy()) {
+                            afterLegacy();
+                            break;
+                        }
                         log("built; area " + OX + ".." + maxX + " x " + OZ + ".." + maxZ);
                         builtAt = System.currentTimeMillis();
                         if (NO_GRID && !multis.isEmpty()) {
@@ -1453,10 +1553,11 @@ public final class AllBlocksTest {
                     }
                     break;
                 case OPEN_MAP:
+                    if (ticks > 1200) throw new IllegalStateException("World map did not open");
                     if (ticks > 80 && mc.currentScreen instanceof GuiWorldMap) {
                         shotIndex = -1;
-                        nextMapShot((GuiWorldMap) mc.currentScreen);
                         state = State.SHOTS;
+                        nextMapShot((GuiWorldMap) mc.currentScreen);
                     }
                     break;
                 case SHOTS:
@@ -1465,38 +1566,54 @@ public final class AllBlocksTest {
                         mc.displayGuiScreen(new GuiWorldMap());
                     }
                     break;
+                case MOTION:
                 case BENCH:
-                    if (!(mc.currentScreen instanceof GuiWorldMap)) {
-                        break;
-                    }
+                    if (!(mc.currentScreen instanceof GuiWorldMap))
+                        throw new IllegalStateException("3D map closed during benchmark");
+                    if (state == State.MOTION) break;
                     if (!((GuiWorldMap) mc.currentScreen).benchmarkRunning()) {
+                        metrics.end("OK");
+                        metrics.begin("3d-motion");
                         log("bench finished");
                         motionFrame = 0;
                         state = State.MOTION;
                     }
                     break;
+                case MAPS:
+                    if (maps.tick(mc)) {
+                        state = State.DONE;
+                        ticks = 0;
+                    }
+                    break;
                 case DONE:
                     if (ticks > 20) {
-                        log("DONE");
-                        log.close();
-                        collect(mc);
-                        if (QUIT) {
-                            mc.shutdown();
-                        } else {
-                            finish(mc);
-                        }
+                        complete(mc);
+                    }
+                    break;
+                case PACKING:
+                    if (packed) {
+                        state = State.FINISHED;
+                        finishedAt = System.currentTimeMillis();
+                        metrics = null;
+                        if (QUIT) mc.shutdown();
+                        else mc.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());
                     }
                     break;
                 default:
                     break;
             }
         } catch (Throwable t) {
-            t.printStackTrace();
-            log("error: " + t);
+            if (state == State.FINISHED || state == State.PACKING) {
+                if (state == State.PACKING) {
+                    reportFailure(t.toString());
+                    packed = true;
+                }
+                t.printStackTrace();
+                return;
+            }
+            abort(t);
         }
     }
-
-    private int ingameNeed = 20, ingameStuck, ingameReady, ingameFrames, settleReady;
 
     /**
      * Whether the map has recorded every chunk of what was built: the grid, the patch.
@@ -1693,7 +1810,7 @@ public final class AllBlocksTest {
         return b.toString();
     }
 
-    private void teleport(double x, double y, double z, float yaw, float pitch) {
+    void teleport(double x, double y, double z, float yaw, float pitch) {
         toX = x;
         toY = y;
         toZ = z;
@@ -1758,6 +1875,11 @@ public final class AllBlocksTest {
 
     private void frameEnd(Minecraft mc) {
         try {
+            if (metrics != null) metrics.frame();
+            if (state == State.MAPS) {
+                maps.frame(mc);
+                return;
+            }
             if (state == State.INGAME && snapPending && mc.currentScreen == null) {
                 Shot s = shots.get(shotIndex);
                 log(
@@ -1823,6 +1945,8 @@ public final class AllBlocksTest {
             GuiWorldMap map = (GuiWorldMap) mc.currentScreen;
             if (snapPending) {
                 Shot s = shots.get(shotIndex);
+                if (!mapSettled()) metrics.issue(mapId(s), "3D camera did not settle before capture");
+                metrics.end(mapSettled() ? "OK" : "UNSETTLED");
                 ShotSaver.save(
                     out(),
                     String.format("ab-%03d-map-%s.png", shotIndex + 1, s.name),
@@ -1862,9 +1986,7 @@ public final class AllBlocksTest {
                 snapPending = true;
             }
         } catch (Throwable t) {
-            t.printStackTrace();
-            log("error: " + t);
-            snapPending = false;
+            abort(t);
         }
     }
 
@@ -1890,9 +2012,11 @@ public final class AllBlocksTest {
     /** Writes a shot's check to {@code checks.tsv} and the log. */
     private void recordCheck(Shot s, int[] c) {
         if (c == null) {
+            metrics.issue(mapId(s), "3D depth check not received");
             log("check " + s.name + ": none (the 3D view did not draw it)");
             return;
         }
+        if (c[0] == 0 || c[1] != 0) metrics.issue(mapId(s), "points=" + c[0] + " holes=" + c[1]);
         checks.add(new Object[] { s.name, c[0], c[1] });
         log(String.format("check %s: %d points, %d holes", s.name, c[0], c[1]));
         File f = new File(out(), "checks.tsv");
@@ -1934,6 +2058,10 @@ public final class AllBlocksTest {
         }
     }
 
+    private String mapId(Shot s) {
+        return String.format(java.util.Locale.ROOT, "ab-%03d-map-%s", shotIndex + 1, s.name);
+    }
+
     private void nextMapShot(GuiWorldMap map) {
         shotIndex++;
         shotFrames = 0;
@@ -1943,8 +2071,7 @@ public final class AllBlocksTest {
             logWorstChecks();
             setNight(baseNight());
             if (NO_GRID || !TestSettings.bench) {
-                state = State.DONE;
-                ticks = 0;
+                afterLegacy();
                 return;
             }
             startBench(map);
@@ -1962,12 +2089,9 @@ public final class AllBlocksTest {
         mapLastArea = next.area();
         mapLastX = next.x;
         mapLastZ = next.z;
-        setNight(shots.get(shotIndex).night);
-        try {
-            apply(map, shots.get(shotIndex));
-        } catch (Throwable t) {
-            t.printStackTrace();
-        }
+        setNight(next.night);
+        apply(map, next);
+        metrics.begin(mapId(next));
     }
 
     private int motionFrame;
@@ -1977,10 +2101,13 @@ public final class AllBlocksTest {
         try {
             apply(map, new Shot("bench", (OX + maxX) / 2.0, (OZ + maxZ) / 2.0, 45, 8));
             map.startBenchmark(out());
+            metrics.begin("3d-benchmark");
             log("bench started");
             state = State.BENCH;
         } catch (Throwable t) {
             t.printStackTrace();
+            metrics.issue("3d-benchmark", t.toString());
+            metrics.begin("3d-motion");
             log("bench failed to start: " + t);
             motionFrame = 0;
             state = State.MOTION;
@@ -2027,8 +2154,8 @@ public final class AllBlocksTest {
                 name = "after-motion-settled";
             }
         } else {
-            state = State.DONE;
-            ticks = 0;
+            metrics.end("OK");
+            afterLegacy();
             return;
         }
         if (name != null) {
@@ -2036,47 +2163,134 @@ public final class AllBlocksTest {
         }
     }
 
-    /** Copies the logs written elsewhere during the run into the results folder, marks it done and zips it. */
-    private void collect(Minecraft mc) {
-        ShotSaver.flush();
-        File dir = out();
-        File logs = new File(dir, "logs");
-        try {
-            File[] view = new File(mc.mcDataDir, "wayfarmap/logs").listFiles();
-            for (File f : view == null ? new File[0] : view) {
-                if (f.isFile() && f.lastModified() >= startedAt) {
-                    org.apache.commons.io.FileUtils.copyFileToDirectory(f, logs);
-                }
-            }
-            for (String name : new String[] { "logs/fml-client-latest.log", "logs/latest.log",
-                "ForgeModLoader-client-0.log" }) {
-                File f = new File(mc.mcDataDir, name);
-                if (f.isFile()) {
-                    org.apache.commons.io.FileUtils.copyFileToDirectory(f, logs);
-                }
-            }
-            org.apache.commons.io.FileUtils.write(new File(dir, "DONE"), "finished " + new java.util.Date() + "\n");
-            zip(dir, new File(dir, ZIP));
-            System.out.println("[wayfarmap allblocks] results in " + dir);
-        } catch (Throwable t) {
-            System.out.println("[wayfarmap allblocks] collecting results failed: " + t);
+    private static final class PackingScreen extends net.minecraft.client.gui.GuiScreen {
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+            drawDefaultBackground();
+            drawCenteredString(
+                fontRendererObj,
+                I18n.format("wayfarmap.test.stage.done"),
+                width / 2,
+                height / 2,
+                0xFFFFFF);
+        }
+
+        @Override
+        protected void keyTyped(char character, int key) {}
+    }
+
+    private static void environment(Minecraft mc, File dir) throws IOException {
+        try (PrintWriter output = new PrintWriter(new File(dir, "environment.tsv"), "UTF-8")) {
+            output.println("property\tvalue");
+            output.println("java\t" + System.getProperty("java.version"));
+            output.println("os\t" + System.getProperty("os.name"));
+            output.println(
+                "processors\t" + Runtime.getRuntime()
+                    .availableProcessors());
+            output.println(
+                "heap_max_bytes\t" + Runtime.getRuntime()
+                    .maxMemory());
+            output.println("display\t" + mc.displayWidth + "x" + mc.displayHeight);
+            output.println("renderer\t" + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER));
+            output.println("opengl\t" + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VERSION));
+            output.println("framebuffer\t" + net.minecraft.client.renderer.OpenGlHelper.isFramebufferEnabled());
+            output.println("diorama_quality\t" + Config.minimapDioramaQuality.get());
+            output.println("texture_colors\t" + Config.useTextureColors.get());
+            output.println("scan_budget\t" + Config.chunksScannedPerTick.get());
+            if (output.checkError()) throw new IOException("Cannot write environment.tsv");
         }
     }
 
-    private static void zip(File dir, File to) throws java.io.IOException {
-        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(to))) {
-            for (File f : org.apache.commons.io.FileUtils.listFiles(dir, null, true)) {
-                if (f.equals(to)) {
-                    continue;
-                }
-                String name = dir.getName() + "/"
-                    + dir.toURI()
-                        .relativize(f.toURI())
-                        .getPath();
-                z.putNextEntry(new java.util.zip.ZipEntry(name));
-                org.apache.commons.io.FileUtils.copyFile(f, z);
-                z.closeEntry();
+    /** Detach the world on the client so its diagnostics are closed before copying the logs. */
+    private void complete(Minecraft mc) {
+        state = State.PACKING;
+        try {
+            mc.displayGuiScreen(new PackingScreen());
+            if (mc.theWorld != null) {
+                mc.theWorld.sendQuittingDisconnectingPacket();
+                mc.loadWorld((net.minecraft.client.multiplayer.WorldClient) null);
             }
+            MapManager.INSTANCE.leave();
+        } catch (Throwable problem) {
+            reportFailure(problem.toString());
+        } finally {
+            restoreSettings(mc);
+        }
+        if (!prepared) {
+            packed = true;
+            return;
+        }
+        File game = mc.mcDataDir;
+        File dir = out();
+        Thread collector = new Thread(() -> {
+            try {
+                collect(game, dir);
+            } catch (Throwable problem) {
+                problem.printStackTrace();
+                failure = "ZIP - " + problem;
+                log(failure);
+            } finally {
+                if (metrics != null) metrics.close();
+                if (log != null) log.close();
+                packed = true;
+            }
+        }, "Wayfarer test archive");
+        collector.start();
+    }
+
+    private void reportFailure(String message) {
+        if (failure == null) failure = message;
+        log(message);
+    }
+
+    private void collect(File game, File dir) throws IOException {
+        String counts = maps == null ? "" : maps.close();
+        if (maps != null && maps.outputError()) reportFailure("Cannot write results.tsv");
+        if (metrics != null) {
+            int bad = ShotSaver.flush(dir, metrics);
+            if (bad != 0) reportFailure("Image issues " + bad);
+            metrics.close();
+            if (metrics.failure() != null) reportFailure(metrics.failure());
+        }
+        File logs = new File(dir, "logs");
+        File[] view = new File(game, "wayfarmap/logs").listFiles();
+        if (view != null) {
+            for (File file : view) {
+                if (file.lastModified() >= startedAt) copyLog(file, logs);
+            }
+        }
+        for (String name : new String[] { "logs/fml-client-latest.log", "logs/latest.log",
+            "ForgeModLoader-client-0.log" }) {
+            copyLog(new File(game, name), logs);
+        }
+        log("finished " + counts);
+        if (log != null) log.close();
+        try (PrintWriter summary = new PrintWriter(new File(dir, "summary.txt"), "UTF-8")) {
+            summary.println(
+                failure != null ? "Check results - " + failure
+                    : maps != null && maps.incomplete() || holesAll > 0 ? "Completed with findings" : "Completed");
+            summary.println(counts);
+            summary.println("Legacy 3D checks=" + checkedShots + " holes=" + holesAll);
+            summary.println("Settings " + TestSettings.describe());
+            summary.println("Duration before ZIP " + duration(System.currentTimeMillis() - startedAt));
+            summary.println(
+                "Match scenario IDs in scenarios.tsv, results.tsv, performance.tsv, timeline.tsv, lag.tsv and issues.tsv.");
+            summary
+                .println("An OK result confirms runtime checks only. Inspect the screenshots for rendering defects.");
+            if (summary.checkError()) throw new IOException("Cannot write summary.txt");
+        }
+        TestArchive.pack(dir, new File(dir, ZIP));
+        System.out.println("[wayfarmap allblocks] results in " + dir);
+    }
+
+    private void copyLog(File source, File logs) {
+        if (!TestArchive.logName(source.getName()) || !Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS))
+            return;
+        try {
+            org.apache.commons.io.FileUtils.copyFileToDirectory(source, logs);
+        } catch (IOException e) {
+            reportFailure("Log unavailable " + source.getName() + " " + e);
         }
     }
 
@@ -2142,12 +2356,15 @@ public final class AllBlocksTest {
 
     @SubscribeEvent
     public void serverTick(TickEvent.ServerTickEvent event) {
+        TestMetrics sampler = metrics;
         if (event.phase == TickEvent.Phase.START) {
+            if (sampler != null) sampler.tickStart();
             if (buildRequested) {
                 freezeGrid();
             }
             return;
         }
+        if (sampler != null) sampler.tickEnd();
         Runnable r;
         while ((r = serverTasks.poll()) != null) {
             try {
@@ -2190,6 +2407,11 @@ public final class AllBlocksTest {
                 layout = new PrintWriter(new FileWriter(new File(out(), "allblocks-layout.tsv")));
                 layout.println("x\tz\tmod\tname\tnote");
                 System.out.println("[wayfarmap allblocks] entries: " + entries.size());
+            }
+            if (region != null && !regionBuilt) {
+                if (!region.step(w)) return;
+                regionBuilt = true;
+                log("control region built, " + region.completed() + " chunks");
             }
             FakePlayer fake = FakePlayerFactory.getMinecraft(w);
             // Each block tried first, apart, to know how it stands in the grid; then the grid laid out, the ground
@@ -2265,6 +2487,8 @@ public final class AllBlocksTest {
             }
         } catch (Throwable t) {
             t.printStackTrace();
+            if (layout != null) layout.close();
+            buildError = "build failed " + t;
             System.out.println("[wayfarmap allblocks] build failed: " + t);
             built = true;
         }

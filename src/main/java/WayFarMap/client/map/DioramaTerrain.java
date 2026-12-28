@@ -95,6 +95,15 @@ public final class DioramaTerrain {
     private Layer[] columns = new Layer[0], scratch = new Layer[0];
     private long[] next = new long[0], scratchNext = new long[0];
 
+    /** True once the incremental scanner has visited each column in the current footprint. */
+    public boolean initialScanComplete() {
+        if (side == 0) return false;
+        for (int i = 0; i < side * side; i++) {
+            if (next[i] == 0) return false;
+        }
+        return true;
+    }
+
     public boolean cave() {
         return layer >= 0;
     }

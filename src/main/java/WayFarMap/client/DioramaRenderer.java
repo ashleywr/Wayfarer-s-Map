@@ -63,6 +63,11 @@ final class DioramaRenderer {
     private final float[] tint;
     private final float night;
 
+    static boolean initialScanComplete() {
+        return MESH.terrain()
+            .initialScanComplete();
+    }
+
     static void invalidateTextures() {
         MESH.invalidate();
     }

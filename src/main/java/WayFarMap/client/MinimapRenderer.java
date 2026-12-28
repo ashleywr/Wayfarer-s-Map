@@ -56,6 +56,26 @@ public class MinimapRenderer {
     /** The minimap was already drawn this frame, under the player list. */
     private boolean drawnUnderPlayerList;
 
+    /** Completed HUD draws only. Settings previews cannot satisfy a test waiting for the real HUD. */
+    private static long hudFrames;
+    private static int hudLeft, hudTop, hudFactor;
+
+    static int[] hudBounds(int width, int height) {
+        int pad = 8 * hudFactor;
+        return new int[] { Math.max(0, hudLeft - pad), Math.max(0, hudTop - pad),
+            Math.min(width, hudLeft + Config.minimapSize.get() * hudFactor + pad),
+            Math.min(height, hudTop + boxHeight() * hudFactor + pad) };
+    }
+
+    static long hudFrames() {
+        return hudFrames;
+    }
+
+    static boolean zoomSettled() {
+        return Config.minimapShape.get() == Config.SHAPE_DIORAMA
+            || shownScale == Config.MINIMAP_ZOOMS[Config.minimapZoom.get()];
+    }
+
     public static void onResourcesReloaded() {
         DioramaRenderer.invalidateTextures();
     }
@@ -149,6 +169,10 @@ public class MinimapRenderer {
         int y = top(resolution.getScaledHeight());
         int factor = resolution.getScaleFactor();
         draw(mc, dimension, lines, x, y, partialTicks, factor, x * factor, y * factor, false);
+        hudLeft = x * factor;
+        hudTop = y * factor;
+        hudFactor = factor;
+        hudFrames++;
     }
 
     /**

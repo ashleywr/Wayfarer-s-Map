@@ -1000,8 +1000,51 @@ public class GuiWorldMap extends ScaledScreen {
     /** The scripted run over the 3D map, when the developer benchmark is running. */
     private Development.Benchmark bench;
 
+    private boolean testView;
+    private long testFrames;
+
+    /** Keep the player's last view across the multiple world map screens in one run. */
+    public static Runnable preserveTestCamera() {
+        int zoom = zoomIndex, cut = isoCut, rotation = isoSyncedRotation;
+        double yaw = isoYaw, pitch = isoPitch;
+        boolean chunks = chunkloadView;
+        chunkloadView = false;
+        return () -> {
+            zoomIndex = zoom;
+            isoCut = cut;
+            isoSyncedRotation = rotation;
+            isoYaw = yaw;
+            isoPitch = pitch;
+            chunkloadView = chunks;
+        };
+    }
+
+    /** Use the real map, including the correct header zoom, in the requested mode. */
+    public void setScenarioView(int zoom, boolean chunks, double x, double y, double z, double yaw, double pitch,
+        int cut) {
+        chunkloadView = chunks && ChunkLoadView.isAllowed();
+        updateSurfaceView();
+        zoomIndex = zoom;
+        setTestView(x, y, z, yaw, pitch, Config.MAP_ZOOMS[zoom], cut);
+        updateLightButtons();
+    }
+
+    public long testFrames() {
+        return testFrames;
+    }
+
+    public String testMode() {
+        return MODE_KEYS[currentMode()];
+    }
+
+    public boolean testCameraMatches(int zoom, double yaw, double pitch, int cut) {
+        if (zoomIndex != zoom || camera.scale != Config.MAP_ZOOMS[zoom] || camera.zooming) return false;
+        return !Config.isometric.get() || isoShown() && isoCut == cut && isoYaw == yaw && isoPitch == pitch;
+    }
+
     /** Reproduce a test shot centered on the selected block without showing the welcome window. */
     public void setTestView(double x, double y, double z, double yaw, double pitch, double scale, int cut) {
+        testView = true;
         welcome = false;
         welcomeWindowClosed = true;
         benchCamera().set(yaw, pitch, scale, x, z, cut);
@@ -1797,6 +1840,10 @@ public class GuiWorldMap extends ScaledScreen {
             }
             return;
         }
+        if (testView) {
+            drawMap(NO_MOUSE, NO_MOUSE, partialTicks);
+            return;
+        }
         checkImportNotice();
         // Under the welcome window likewise: map tooltips are drawn high and would show through it.
         boolean covered = welcome || importNotice != null;
@@ -1895,6 +1942,7 @@ public class GuiWorldMap extends ScaledScreen {
         } else {
             drawFlatLayers(dimension, dimensionId, otherDimension, mouseX, mouseY, partialTicks);
         }
+        if (testView) testFrames++;
         // Teammates always, also in another dimension being looked at.
         if (!chunkloadShown()) {
             // In 3D the teammates the client has nearby are drawn as their model with the mobs, not as a head.
@@ -4551,7 +4599,7 @@ public class GuiWorldMap extends ScaledScreen {
         Keyboard.enableRepeatEvents(false);
         // The map's search stays on: the minimap highlights the same biomes, veins, fluids, power failures and nodes.
         // With the search empty, veins follow NEI's search, as VisualProspecting's own map does.
-        saveView();
+        if (!testView) saveView();
         if (!ScaledScreen.isBeingCovered(this)) {
             // Only when really closed: under a screen opened over it, it is still shown.
             MapManager.INSTANCE.trimAroundPlayer(mc.thePlayer);

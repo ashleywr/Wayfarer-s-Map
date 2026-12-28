@@ -1,14 +1,11 @@
 package WayFarMap.client;
 
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.io.File;
 import java.nio.IntBuffer;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-
-import javax.imageio.ImageIO;
 
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
@@ -27,9 +24,22 @@ final class ShotSaver {
 
     private static IntBuffer buffer;
     private static ExecutorService pool;
+    private static TestImages images;
+
+    static void begin() {
+        images = new TestImages();
+    }
+
+    static void saveHud(File dir, String name, int width, int height, Framebuffer fb) {
+        save(dir, name, width, height, fb, true);
+    }
 
     /** Takes what the framebuffer holds now and writes it to {@code dir/screenshots/name} later. */
     static void save(File dir, String name, int width, int height, Framebuffer fb) {
+        save(dir, name, width, height, fb, false);
+    }
+
+    private static void save(File dir, String name, int width, int height, Framebuffer fb, boolean hud) {
         boolean fbo = OpenGlHelper.isFramebufferEnabled();
         int tw = fbo ? fb.framebufferTextureWidth : width, th = fbo ? fb.framebufferTextureHeight : height;
         int w = fbo ? fb.framebufferWidth : width, h = fbo ? fb.framebufferHeight : height;
@@ -37,36 +47,33 @@ final class ShotSaver {
         if (buffer == null || buffer.capacity() < n) {
             buffer = BufferUtils.createIntBuffer(n);
         }
-        GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
         buffer.clear();
-        if (fbo) {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, fb.framebufferTexture);
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
-        } else {
-            GL11.glReadPixels(0, 0, tw, th, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
-        }
-        int[] px = new int[n];
-        buffer.get(px);
-        File folder = new File(dir, "screenshots");
-        folder.mkdirs();
-        File to = new File(folder, name);
-        pool().execute(() -> write(px, tw, th, w, h, to));
-    }
-
-    /** GL rows go bottom up: the picture is the top {@code h} rows of the texture, turned over. */
-    private static void write(int[] px, int tw, int th, int w, int h, File to) {
+        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int pack = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
         try {
-            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-            int[] out = ((DataBufferInt) img.getRaster()
-                .getDataBuffer()).getData();
-            for (int y = 0; y < h; y++) {
-                System.arraycopy(px, (h - 1 - y) * tw, out, y * w, w);
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            if (fbo) {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, fb.framebufferTexture);
+                GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
+            } else {
+                GL11.glReadPixels(0, 0, tw, th, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, buffer);
             }
-            ImageIO.write(img, "png", to);
-        } catch (Throwable t) {
-            System.out.println("[wayfarmap allblocks] screenshot " + to.getName() + " failed: " + t);
+        } finally {
+            if (fbo) GL11.glBindTexture(GL11.GL_TEXTURE_2D, binding);
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, pack);
         }
+        // Capture the composited HUD, including the actual mask and border. GL rows go bottom up.
+        int[] box = hud ? MinimapRenderer.hudBounds(w, h) : new int[] { 0, 0, w, h };
+        int left = box[0], bottom = h - box[3], wide = box[2] - left, tall = box[3] - box[1];
+        if (wide <= 0 || tall <= 0) throw new IllegalStateException("Empty screenshot " + name);
+        int[] px = new int[wide * tall];
+        for (int row = 0; row < tall; row++) {
+            buffer.position((bottom + row) * tw + left);
+            buffer.get(px, row * wide, wide);
+        }
+        File to = new File(new File(dir, "screenshots"), name);
+        TestImages batch = images;
+        pool().execute(() -> batch.write(px, wide, tall, to));
     }
 
     private static synchronized ExecutorService pool() {
@@ -74,31 +81,43 @@ final class ShotSaver {
             int threads = Math.max(
                 1,
                 Math.min(
-                    4,
+                    2,
                     Runtime.getRuntime()
                         .availableProcessors() / 2));
-            pool = Executors.newFixedThreadPool(threads, r -> {
-                Thread t = new Thread(r, "wayfarmap-shots");
-                t.setDaemon(true);
-                t.setPriority(Thread.MIN_PRIORITY);
-                return t;
-            });
+            // Bound queued raw frames on slow disks and high-resolution displays.
+            pool = new ThreadPoolExecutor(
+                threads,
+                threads,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(2),
+                r -> {
+                    Thread t = new Thread(r, "wayfarmap-shots");
+                    t.setDaemon(true);
+                    t.setPriority(Thread.MIN_PRIORITY);
+                    return t;
+                },
+                new ThreadPoolExecutor.CallerRunsPolicy());
         }
         return pool;
     }
 
     /** Waits for every shot taken so far to be in its file. */
-    static synchronized void flush() {
-        if (pool == null) {
-            return;
-        }
-        pool.shutdown();
-        try {
-            pool.awaitTermination(5, TimeUnit.MINUTES);
-        } catch (InterruptedException e) {
-            Thread.currentThread()
+    static synchronized int flush(File dir, TestMetrics metrics) throws java.io.IOException {
+        if (pool != null) {
+            pool.shutdown();
+            boolean interrupted = false;
+            while (!pool.isTerminated()) {
+                try {
+                    pool.awaitTermination(1, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+            pool = null;
+            if (interrupted) Thread.currentThread()
                 .interrupt();
         }
-        pool = null;
+        return images == null ? 0 : images.report(dir, metrics);
     }
 }

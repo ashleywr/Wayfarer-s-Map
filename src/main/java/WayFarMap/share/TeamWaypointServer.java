@@ -3,7 +3,6 @@ package WayFarMap.share;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +37,7 @@ final class TeamWaypointServer {
 
         final File file;
         final Map<UUID, SharedWaypoint> waypoints = new LinkedHashMap<>();
-        boolean dirty;
+        boolean dirty, readOnly;
 
         Store(File file) {
             this.file = file;
@@ -58,7 +57,9 @@ final class TeamWaypointServer {
         ShareNetwork.Waypoints first = new ShareNetwork.Waypoints();
         first.full = true;
         List<SharedWaypoint> theirs = new ArrayList<>();
-        for (SharedWaypoint waypoint : store(teamId).waypoints.values()) {
+        Store store = store(teamId);
+        if (store.readOnly) return;
+        for (SharedWaypoint waypoint : store.waypoints.values()) {
             if (!id.equals(waypoint.owner)) {
                 first.ids.add(waypoint.id);
                 theirs.add(waypoint);
@@ -74,6 +75,7 @@ final class TeamWaypointServer {
     void receive(EntityPlayerMP player, String teamId, ShareNetwork.Waypoints message) {
         UUID owner = player.getUniqueID();
         Store store = store(teamId);
+        if (store.readOnly) return;
         List<UUID> removed = new ArrayList<>();
         List<SharedWaypoint> changed = new ArrayList<>();
         // A joining client may have no local file. Only explicit deletions are authoritative.
@@ -120,6 +122,7 @@ final class TeamWaypointServer {
     /** The player is no longer in the team: what they shared with it is gone for the others. */
     void removeOwner(String teamId, UUID owner) {
         Store store = store(teamId);
+        if (store.readOnly) return;
         List<UUID> removed = new ArrayList<>();
         Iterator<SharedWaypoint> it = store.waypoints.values()
             .iterator();
@@ -156,7 +159,7 @@ final class TeamWaypointServer {
 
     void save() {
         for (Store store : stores.values()) {
-            if (store.dirty) {
+            if (store.dirty && !store.readOnly) {
                 store.dirty = false;
                 write(store);
             }
@@ -179,23 +182,23 @@ final class TeamWaypointServer {
     }
 
     private static void read(Store store) {
-        if (!store.file.isFile()) {
-            return;
-        }
-        try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(store.file)))) {
-            if (in.readInt() != FILE_MAGIC || in.readInt() != 1) {
-                return;
-            }
-            int count = in.readInt();
-            for (int i = 0; i < count; i++) {
-                SharedWaypoint waypoint = SharedWaypoint.read(in);
-                if (waypoint.owner != null) {
-                    store.waypoints.put(waypoint.id, waypoint);
+        SafeFile.Loaded<Boolean> result = SafeFile.load(store.file, stream -> {
+            try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
+                if (in.readInt() != FILE_MAGIC) throw new SafeFile.Damaged("Bad waypoint header");
+                int version = in.readInt();
+                if (version != 1) throw new SafeFile.Newer(version);
+                int count = in.readInt();
+                if (count < 0) throw new SafeFile.Damaged("Invalid waypoint count");
+                for (int i = 0; i < count; i++) {
+                    SharedWaypoint waypoint = SharedWaypoint.read(in);
+                    if (waypoint.owner != null) store.waypoints.put(waypoint.id, waypoint);
                 }
+                if (in.read() != -1) throw new SafeFile.Damaged("Trailing waypoint data");
+                return true;
             }
-        } catch (IOException e) {
-            WayFarMap.LOG.warn("Team waypoints: could not read " + store.file, e);
-        }
+        });
+        store.readOnly = !result.writable();
+        if (store.readOnly) store.waypoints.clear();
     }
 
     private static void write(Store store) {

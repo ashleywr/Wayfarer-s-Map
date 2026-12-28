@@ -14,6 +14,22 @@ public final class WaypointChecks {
         Path primary = directory.resolve("waypoints.json");
         WaypointManager manager = WaypointManager.INSTANCE;
         try {
+            Path legacy = Files.createDirectory(root.resolve("legacy-waypoints"));
+            Path mixed = legacy.resolve("waypoints.json");
+            String old = "{\"waypoints\":[{\"name\":\"Home\"},{\"name\":\"Remote\",\"owner\":\"Mate\",\"shareId\":\"123\"}]}";
+            Files.write(mixed, old.getBytes(StandardCharsets.UTF_8));
+            manager.load(legacy.toFile());
+            check(manager.getWaypoints().size() == 2 && manager.getMapWaypoints(0).size() == 1);
+            check(Files.isRegularFile(legacy.resolve("team-waypoints.json")));
+            check(!new String(Files.readAllBytes(mixed), StandardCharsets.UTF_8).contains("Remote"));
+            manager.unload();
+            manager.load(legacy.toFile());
+            check(manager.getWaypoints().size() == 2);
+            manager.removeWaypoint(manager.getWaypoints().get(1));
+            manager.unload();
+            manager.load(legacy.toFile());
+            check(manager.getWaypoints().size() == 1 && "Home".equals(manager.getWaypoints().get(0).name));
+            manager.unload();
             manager.load(directory.toFile());
             manager.addWaypoint(new Waypoint("Портал", 10, 64, 15, -1));
             manager.unload();

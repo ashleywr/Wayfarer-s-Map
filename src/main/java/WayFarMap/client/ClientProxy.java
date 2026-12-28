@@ -142,9 +142,11 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(Lang.ChatTranslator.INSTANCE);
         ClientCommandHandler.instance.registerCommand(new WaypointShare.AddCommand());
         // Material to make the map's mob icons from: every mob drawn by the game, its skin and model.
-        ClientCommandHandler.instance.registerCommand(new MobIconDump());
-        ClientCommandHandler.instance.registerCommand(new MobTextureDump());
-        ClientCommandHandler.instance.registerCommand(new MobTextureDump(true));
+        if (Boolean.getBoolean("wayfarmap.devStress")) {
+            ClientCommandHandler.instance.registerCommand(new MobIconDump());
+            ClientCommandHandler.instance.registerCommand(new MobTextureDump());
+            ClientCommandHandler.instance.registerCommand(new MobTextureDump(true));
+        }
 
         MinecraftForge.EVENT_BUS.register(new MapModelRenderer.NameTags());
         MinecraftForge.EVENT_BUS.register(new MinimapRenderer());

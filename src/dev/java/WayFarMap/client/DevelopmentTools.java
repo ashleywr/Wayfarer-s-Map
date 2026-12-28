@@ -1,7 +1,5 @@
 package WayFarMap.client;
 
-import java.io.File;
-
 import net.minecraftforge.client.ClientCommandHandler;
 
 import WayFarMap.Development;
@@ -14,7 +12,6 @@ public final class DevelopmentTools implements Development {
 
     @Override
     public void client() {
-        AllBlocksTest.register();
         if (DevStress.ENABLED) {
             ClientCommandHandler.instance.registerCommand(new MobIconDump());
             ClientCommandHandler.instance.registerCommand(new MobTextureDump());
@@ -50,10 +47,5 @@ public final class DevelopmentTools implements Development {
     @Override
     public boolean benchmarking() {
         return IsoBench.ENABLED;
-    }
-
-    @Override
-    public Benchmark benchmark(Camera camera, File directory) {
-        return new IsoBench(camera, directory);
     }
 }

@@ -206,6 +206,12 @@ The **Stats** and **Bin** buttons on the world map show disk usage and clean up 
 
 </details>
 
+## 3D map test menu
+
+The regular mod JAR includes the test menu. On first launch, the client creates `wayfarmap/Test/ToggleTest.properties` in the game directory with `test=false`. Set it to `test=true` and restart Minecraft to open the test menu at startup. Choose **Turn test mode off** to return to the main menu, or set `test=false` before the next launch.
+
+The menu lets you choose blocks, configure the camera benchmark and start a run. Results and the `wayfarmap-test.zip` archive go to `wayfarmap/Test/`. If you enabled automatic runs, set `auto=false` in `wayfarmap/Test/TestSettings.properties` to wait at the test menu again.
+
 ## 🛠️ Building from source
 
 Requires **JDK 25** (see `.java-version`).
@@ -218,7 +224,9 @@ cd Wayfarer-s-Map
 
 The jar is written to `build/libs/`. Run `./gradlew spotlessApply` before committing to format the code.
 
-Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups and packet formats without starting Minecraft. The normal `check` task includes these checks. The developer tools live in `src/dev` and are excluded from the release JAR. Use `./gradlew devClasses` to compile them, or `./gradlew -PwayfarerDev=true -Dwayfarmap.devStress=true runClient` to run with the stress and dump commands. The 3D benchmark uses `-Dwayfarmap.bench3d=true` and F9.
+Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups, packet formats and the test menu switch without starting Minecraft. The normal `check` task includes these checks.
+
+Stress and dump commands live in `src/dev` and are excluded from the release JAR. Use `./gradlew devClasses` to compile them, or `./gradlew -PwayfarerDev=true -Dwayfarmap.devStress=true runClient` to run with these commands. For direct access to the benchmark with F9 on the 3D map, run `./gradlew -PwayfarerDev=true -Dwayfarmap.bench3d=true runClient`.
 
 To gather textures for more map icons in a development run, use `/wfmobtexturesmissing [mod/name filter]` in game. It saves a ZIP in `wayfarmap/dumps/` for mobs without a ready-made icon. Use `/wfmobtextures` for the full texture dump.
 

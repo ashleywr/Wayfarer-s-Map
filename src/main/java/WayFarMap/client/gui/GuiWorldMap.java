@@ -1000,6 +1000,22 @@ public class GuiWorldMap extends ScaledScreen {
     /** The scripted run over the 3D map, when the developer benchmark is running. */
     private Development.Benchmark bench;
 
+    /** Reproduce a test shot centered on the selected block without showing the welcome window. */
+    public void setTestView(double x, double y, double z, double yaw, double pitch, double scale, int cut) {
+        welcome = false;
+        welcomeWindowClosed = true;
+        benchCamera().set(yaw, pitch, scale, x, z, cut);
+        centerOn(x, y, z);
+    }
+
+    public void startBenchmark(File directory) {
+        bench = new IsoBench(benchCamera(), directory);
+    }
+
+    public boolean benchmarkRunning() {
+        return bench != null;
+    }
+
     private Development.Camera benchCamera() {
         syncIsoAngles();
         followPaused = true;
@@ -4435,7 +4451,11 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         if (Development.TOOLS.benchmarking() && isoShown() && keyCode == Keyboard.KEY_F9) {
-            bench = bench == null ? Development.TOOLS.benchmark(benchCamera(), mc.mcDataDir) : null;
+            if (benchmarkRunning()) {
+                bench = null;
+            } else {
+                startBenchmark(mc.mcDataDir);
+            }
             return;
         }
         if (isoShown() && keyCode == Keyboard.KEY_N) {

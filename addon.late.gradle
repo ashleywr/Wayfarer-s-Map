@@ -219,7 +219,7 @@ tasks.register('storageChecks') {
     dependsOn tasks.named('test')
 }
 
-// Keep test commands and scripted renderer runs out of the shipped mod.
+// Stress and dump commands are available only in development runs.
 sourceSets {
     dev {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath

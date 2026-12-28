@@ -46,12 +46,10 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 
 /**
- * Dev test for a full modpack ({@code test=true} in {@value #TOGGLE}, or {@code -Dwayfarmap.3dMapTest=true}): the game
- * then opens the test's screen instead of the main menu ({@link Screen}), where it is set up ({@link GuiTestSettings})
- * and started. A run makes a
- * void creative world with a floor of
- * grass only under what it builds, places every block item of every mod, each tried first every way a player could
- * place it: a row of each way that gives a different block if it turns, a 3 x 3 patch if its look depends on its
+ * 3D map test for a full modpack. Set {@code test=true} in {@value #TOGGLE} or use {@code -Dwayfarmap.3dMapTest=true}
+ * to open the test menu ({@link Screen}) on startup. Pick the blocks in {@link GuiTestSettings} and start a run.
+ * The test creates a void creative world with grass only under what it builds. It tries each placement a player
+ * can make, using a row for each orientation or a 3 x 3 patch if the block's appearance depends on its
  * neighbours (pipes, fences, panes, connected textures: corners, T joins, a crossing), else a pair; a block of every
  * fluid (shut in by barriers, so gases don't spread nor liquids flow), every one in the same grid, a block of air
  * between any two; a natural patch of terrain ({@link #buildNature}); multiblocks built whole, each on its own, in a
@@ -69,15 +67,11 @@ import cpw.mods.fml.relauncher.ReflectionHelper;
 public final class AllBlocksTest {
 
     /** The file in the test's folder that turns test mode on: {@code test=true}; made with {@code test=false}. */
-    static final String TOGGLE = "ToggleTest.properties";
-    /** The settings file of earlier versions: its settings are taken over, then it goes. */
-    private static final String OLD_SETTINGS = "wayfarmap-test.properties";
+    static final String TOGGLE = TestSettings.TOGGLE;
 
     /** The one folder that holds every result of a run. */
     static File out() {
-        File dir = new File(Minecraft.getMinecraft().mcDataDir, "wayfarmap/Test");
-        dir.mkdirs();
-        return dir;
+        return TestSettings.directory(Minecraft.getMinecraft().mcDataDir);
     }
 
     /** The results packed in one file, in the results folder. */
@@ -94,8 +88,9 @@ public final class AllBlocksTest {
     static boolean QUIT;
 
     static {
-        ENABLED = Boolean.getBoolean("wayfarmap.3dMapTest") || readToggle();
-        readSettings();
+        ENABLED = Boolean.getBoolean("wayfarmap.3dMapTest")
+            || TestSettings.readToggle(Minecraft.getMinecraft().mcDataDir);
+        if (ENABLED) readSettings();
     }
 
     /** The run's settings as the settings screen saved them: as the game starts, and again for each run. */
@@ -105,66 +100,6 @@ public final class AllBlocksTest {
         NATURE_ON = TestSettings.natureOn();
         MULTI_ON = TestSettings.multiOn();
         QUIT = TestSettings.auto;
-    }
-
-    /**
-     * Whether {@value #TOGGLE} says test=true; made with test=false if it isn't there. An earlier version's settings
-     * file ({@value #OLD_SETTINGS}, in the test's folder or the game's) gives its test value to it and its other
-     * settings to the settings screen's file, and goes.
-     */
-    private static boolean readToggle() {
-        File toggle = new File(out(), TOGGLE);
-        for (File old : new File[] { new File(out(), OLD_SETTINGS),
-            new File(Minecraft.getMinecraft().mcDataDir, OLD_SETTINGS) }) {
-            if (!old.isFile()) {
-                continue;
-            }
-            java.util.Properties p = new java.util.Properties();
-            try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(old), "UTF-8")) {
-                p.load(r);
-            } catch (java.io.IOException e) {
-                System.out.println("[wayfarmap allblocks] could not read " + old + ": " + e);
-            }
-            if (!toggle.isFile()) {
-                writeToggle(
-                    Boolean.parseBoolean(
-                        p.getProperty("test", "false")
-                            .trim()));
-            }
-            if (!new File(out(), TestSettings.FILE).isFile()) {
-                TestSettings.from(p);
-                TestSettings.save(out());
-            }
-            if (!old.delete()) {
-                System.out.println("[wayfarmap allblocks] could not delete " + old);
-            }
-        }
-        if (!toggle.isFile()) {
-            writeToggle(false);
-        }
-        java.util.Properties p = new java.util.Properties();
-        try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(toggle), "UTF-8")) {
-            p.load(r);
-        } catch (java.io.IOException e) {
-            System.out.println("[wayfarmap allblocks] could not read " + toggle + ": " + e);
-        }
-        return Boolean.parseBoolean(
-            p.getProperty("test", "false")
-                .trim());
-    }
-
-    private static boolean writeToggle(boolean on) {
-        File f = new File(out(), TOGGLE);
-        try {
-            org.apache.commons.io.FileUtils.write(
-                f,
-                "# Wayfarer's Map: true opens the 3D map test's screen instead of the main menu\ntest=" + on + "\n",
-                "UTF-8");
-            return true;
-        } catch (java.io.IOException e) {
-            System.out.println("[wayfarmap allblocks] could not write " + f + ": " + e);
-            return false;
-        }
     }
 
     static final int OX = 2000, OZ = 2000, G = 63, ROW = 120;
@@ -252,10 +187,10 @@ public final class AllBlocksTest {
 
     /**
      * Test mode off: test=false written in {@value #TOGGLE}, this run's handlers gone, the usual main menu. False if
-     * it is on from the launcher ({@code -Dwayfarmap.3dMapTest=true}), which this can't change.
+     * the file could not be saved or the launcher still forces test mode.
      */
     static boolean turnOff() {
-        boolean written = writeToggle(false);
+        boolean written = TestSettings.writeToggle(out(), false);
         off = true;
         if (current != null) {
             FMLCommonHandler.instance()
@@ -266,7 +201,7 @@ public final class AllBlocksTest {
         }
         Minecraft.getMinecraft()
             .displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());
-        return written || !Boolean.getBoolean("wayfarmap.3dMapTest");
+        return !Boolean.getBoolean("wayfarmap.3dMapTest") && written;
     }
 
     private enum State {
@@ -752,7 +687,9 @@ public final class AllBlocksTest {
                     break;
                 case OFF:
                     if (!turnOff()) {
-                        Log.LOGGER.warn("Test mode is on from the launcher: remove -Dwayfarmap.3dMapTest=true there");
+                        Log.LOGGER.warn(
+                            "Could not disable test mode for the next launch. Check {} and the launcher flag -Dwayfarmap.3dMapTest",
+                            TOGGLE);
                     }
                     break;
                 case QUIT_GAME:
@@ -1532,7 +1469,7 @@ public final class AllBlocksTest {
                     if (!(mc.currentScreen instanceof GuiWorldMap)) {
                         break;
                     }
-                    if (field("bench").get(mc.currentScreen) == null) {
+                    if (!((GuiWorldMap) mc.currentScreen).benchmarkRunning()) {
                         log("bench finished");
                         motionFrame = 0;
                         state = State.MOTION;
@@ -2039,14 +1976,7 @@ public final class AllBlocksTest {
     private void startBench(GuiWorldMap map) {
         try {
             apply(map, new Shot("bench", (OX + maxX) / 2.0, (OZ + maxZ) / 2.0, 45, 8));
-            Method cam = GuiWorldMap.class.getDeclaredMethod("benchCamera");
-            cam.setAccessible(true);
-            Object camera = cam.invoke(map);
-            Class<?> benchClass = Class.forName("WayFarMap.client.gui.IsoBench");
-            Class<?> camClass = Class.forName("WayFarMap.client.gui.IsoBench$Camera");
-            java.lang.reflect.Constructor<?> c = benchClass.getDeclaredConstructor(camClass, File.class);
-            c.setAccessible(true);
-            field("bench").set(map, c.newInstance(camera, out()));
+            map.startBenchmark(out());
             log("bench started");
             state = State.BENCH;
         } catch (Throwable t) {
@@ -2081,8 +2011,7 @@ public final class AllBlocksTest {
             }
         } else if (f < 3 * seg) { // tilt 15..90 at a near zoom
             double t = (f - 2 * seg) / (double) seg;
-            apply(map, new Shot("tilt", cx, cz, 45, 16));
-            field("isoPitch").setDouble(null, 15 + 75 * t);
+            apply(map, new Shot("tilt", cx, cz, 45, 16).pitch(15 + 75 * t));
             if (f % 30 == 15) {
                 name = String.format("tilt-%02d", (int) (15 + 75 * t));
             }
@@ -2151,25 +2080,8 @@ public final class AllBlocksTest {
         }
     }
 
-    private static Field field(String name) throws Exception {
-        Field f = GuiWorldMap.class.getDeclaredField(name);
-        f.setAccessible(true);
-        return f;
-    }
-
-    private void apply(GuiWorldMap map, Shot s) throws Exception {
-        field("welcome").setBoolean(map, false);
-        field("welcomeWindowClosed").setBoolean(map, true);
-        field("isoYaw").setDouble(null, s.yaw);
-        field("isoPitch").setDouble(null, s.pitch);
-        field("isoCut").setInt(null, s.cut);
-        field("scale").setDouble(map, s.scale);
-        field("zooming").setBoolean(map, false);
-        field("followPaused").setBoolean(map, true);
-        field("glideYaw").setDouble(map, Double.NaN);
-        Method centerOn = GuiWorldMap.class.getDeclaredMethod("centerOn", double.class, double.class, double.class);
-        centerOn.setAccessible(true);
-        centerOn.invoke(map, s.x, G + 1.0, s.z);
+    private void apply(GuiWorldMap map, Shot s) {
+        map.setTestView(s.x, G + 1.0, s.z, s.yaw, s.pitch, s.scale, s.cut);
     }
 
     // ---------------------------------------------------------------- server side

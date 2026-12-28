@@ -2,16 +2,19 @@ package WayFarMap.client;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+
+import WayFarMap.io.SafeFile;
 
 /**
  * What the 3D map test is to do, as its settings screen ({@link GuiTestSettings}) sets it, kept in
@@ -25,6 +28,8 @@ import java.util.regex.Pattern;
 final class TestSettings {
 
     static final String FILE = "TestSettings.properties";
+    static final String TOGGLE = "ToggleTest.properties";
+    private static final String OLD_SETTINGS = "wayfarmap-test.properties";
 
     /** The mods ({@code minecraft}, {@link #FLUIDS} for every fluid) whose every block is tested. */
     static final Set<String> mods = new TreeSet<>();
@@ -189,17 +194,71 @@ final class TestSettings {
         return true;
     }
 
-    static void load(File dir) {
-        Properties p = new Properties();
-        File f = new File(dir, FILE);
-        if (f.isFile()) {
-            try (Reader r = new InputStreamReader(new FileInputStream(f), "UTF-8")) {
-                p.load(r);
-            } catch (IOException e) {
-                System.out.println("[wayfarmap allblocks] could not read " + f + ": " + e);
+    static File directory(File gameDir) {
+        File dir = new File(gameDir, "wayfarmap/Test");
+        dir.mkdirs();
+        return dir;
+    }
+
+    /** Starting an ordinary client creates the switch but never starts a test by default. */
+    static boolean readToggle(File gameDir) {
+        File dir = directory(gameDir);
+        File toggle = new File(dir, TOGGLE);
+        File settings = new File(dir, FILE);
+        for (File old : new File[] { new File(dir, OLD_SETTINGS), new File(gameDir, OLD_SETTINGS) }) {
+            if (!old.isFile()) continue;
+            Properties legacy = read(old);
+            if (legacy == null) continue;
+            if (Files.notExists(toggle.toPath()) && !writeToggle(dir, enabled(legacy))) continue;
+            if (Files.notExists(settings.toPath())) {
+                from(legacy);
+                if (!save(dir)) continue;
+            }
+            if (toggle.isFile() && settings.isFile() && !old.delete()) {
+                System.out.println("[wayfarmap allblocks] could not delete " + old);
             }
         }
-        from(p);
+        if (Files.notExists(toggle.toPath())) {
+            writeToggle(dir, false);
+            return false;
+        }
+        Properties properties = read(toggle);
+        return properties != null && enabled(properties);
+    }
+
+    private static boolean enabled(Properties properties) {
+        return Boolean.parseBoolean(
+            properties.getProperty("test", "false")
+                .trim());
+    }
+
+    static boolean writeToggle(File dir, boolean on) {
+        File file = new File(dir, TOGGLE);
+        String text = "# Set test=true to open the 3D map test menu on the next launch.\ntest=" + on + "\n";
+        try {
+            SafeFile.replace(file, out -> out.write(text.getBytes(StandardCharsets.UTF_8)));
+            return true;
+        } catch (IOException e) {
+            System.out.println("[wayfarmap allblocks] could not write " + file + ": " + e);
+            return false;
+        }
+    }
+
+    private static Properties read(File file) {
+        Properties p = new Properties();
+        try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+            p.load(r);
+            return p;
+        } catch (IOException | IllegalArgumentException e) {
+            System.out.println("[wayfarmap allblocks] could not read " + file + ": " + e);
+            return null;
+        }
+    }
+
+    static void load(File dir) {
+        File file = new File(dir, FILE);
+        Properties p = file.isFile() ? read(file) : null;
+        from(p == null ? new Properties() : p);
     }
 
     /** The settings from a file's lines; those not there as they start. */
@@ -241,7 +300,7 @@ final class TestSettings {
         }
     }
 
-    static void save(File dir) {
+    static boolean save(File dir) {
         Properties p = new Properties();
         p.setProperty("mods", String.join(",", mods));
         p.setProperty("blocks", String.join(",", blocks));
@@ -256,10 +315,16 @@ final class TestSettings {
         p.setProperty("multiRegex", multiRegex);
         p.setProperty("time", time.name());
         File f = new File(dir, FILE);
-        try (Writer w = new OutputStreamWriter(new FileOutputStream(f), "UTF-8")) {
-            p.store(w, "Wayfarer's Map test: set on the test's screen (Test settings), no need to edit");
+        try {
+            SafeFile.replace(f, out -> {
+                try (Writer w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
+                    p.store(w, "Wayfarer's Map test settings");
+                }
+            });
+            return true;
         } catch (IOException e) {
             System.out.println("[wayfarmap allblocks] could not write " + f + ": " + e);
+            return false;
         }
     }
 

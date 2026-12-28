@@ -1,11 +1,10 @@
 package WayFarMap;
 
-import java.io.File;
 import java.util.ServiceLoader;
 
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
-/** Optional development tools. Release builds have no provider or test commands. */
+/** Optional development commands and tracing. Release builds have no provider. */
 public interface Development {
 
     Development TOOLS = load();
@@ -33,10 +32,6 @@ public interface Development {
 
     default boolean benchmarking() {
         return false;
-    }
-
-    default Benchmark benchmark(Camera camera, File directory) {
-        return null;
     }
 
     interface Benchmark {

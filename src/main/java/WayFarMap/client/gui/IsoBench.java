@@ -24,9 +24,9 @@ import WayFarMap.client.map.iso.FreeView;
 /**
  * A scripted run over the 3D map for finding faults: turns it all the way round, tilts it, zooms through every
  * level, pans, cuts and snaps back, timing each frame and photographing the map before and after, so a run shows
- * lag (slow frames, parts standing in) and changes of look (pictures that should match but don't). Only with
- * {@code -Dwayfarmap.bench3d=true}, started with F9 on the 3D map; writes to {@code wayfarmap-bench} in the game
- * directory.
+ * lag (slow frames, parts standing in) and changes of look (pictures that should match but don't).
+ * The 3D test menu can run it after the grid checks. In a development session, use F9 with
+ * {@code -Dwayfarmap.bench3d=true} to start it directly.
  */
 public final class IsoBench implements Development.Benchmark {
 

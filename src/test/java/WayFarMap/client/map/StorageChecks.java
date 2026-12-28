@@ -13,6 +13,7 @@ import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.client.waypoint.WaypointChecks;
 import WayFarMap.io.AsyncLog;
 import WayFarMap.io.SafeFile;
+import WayFarMap.io.WorldWrites;
 import WayFarMap.share.ChunkCodecChecks;
 import WayFarMap.share.ChunkSetChecks;
 import WayFarMap.share.HeaderChecks;
@@ -29,6 +30,7 @@ public final class StorageChecks {
         try {
             replacement(root);
             diagnostics(root);
+            shutdown(root, worker);
             WaypointChecks.run(root);
             regions(root, worker);
             BlockStoreChecks.run(root);
@@ -44,6 +46,33 @@ public final class StorageChecks {
                     Files.delete(path);
                 }
             }
+        }
+    }
+
+    private static void shutdown(Path root, ExecutorService worker) throws Exception {
+        File folder = root.resolve("old").toFile();
+        ExecutorService writer = Executors.newSingleThreadExecutor();
+        ExecutorService saver = Executors.newSingleThreadExecutor();
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger step = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            writer.submit(() -> {
+                release.await();
+                step.incrementAndGet();
+                return null;
+            });
+            saver.submit(() -> step.addAndGet(2));
+            WorldWrites.finish(folder, writer, saver, () -> check(step.compareAndSet(3, 4)));
+            WorldWrites.await(root.resolve("new").toFile());
+            Future<?> reopen = worker.submit(() -> WorldWrites.await(root.resolve("old/../old").toFile()));
+            check(!reopen.isDone() && step.get() < 3);
+            release.countDown();
+            reopen.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            check(step.get() == 4);
+        } finally {
+            release.countDown();
+            writer.shutdown();
+            saver.shutdown();
         }
     }
 

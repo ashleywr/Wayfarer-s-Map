@@ -214,7 +214,7 @@ public final class IsoMap implements BlockStore.Listener {
     /** Detach the stores on the render thread. A reopen or explicit deletion waits for the final save. */
     public void close() {
         BlockNoise.clear();
-        FreeView.INSTANCE.reset();
+        FreeView.resetAll();
         if (writer != null) {
             WorldWrites.finish(worldDirectory, writer, saver, saveTask());
             writer = null;
@@ -1279,7 +1279,7 @@ public final class IsoMap implements BlockStore.Listener {
 
     /** Resource packs changed: blocks look different. */
     public void onResourcesReloaded() {
-        FreeView.INSTANCE.reset();
+        FreeView.resetAll();
     }
 
     /** Chunks waiting to be copied for the 3D map (render thread). */

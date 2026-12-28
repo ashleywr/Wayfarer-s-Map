@@ -12,6 +12,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Log;
+import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.OwnFramebuffer;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -174,6 +175,7 @@ public final class FreeShots {
             block = current;
         }
         if (block == null) {
+            if (!busy() && !MapExport.running()) FreeView.releaseExport();
             if (framebuffer != null && !busy()) {
                 // Done: the buffer's memory back.
                 framebuffer.release();
@@ -235,7 +237,7 @@ public final class FreeShots {
             GL11.glClearColor(0, 0, 0, 0);
             GL11.glClearDepth(1);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
-            FreeView view = FreeView.INSTANCE;
+            FreeView view = FreeView.forExport();
             view.drawOffscreen(
                 look.dimension,
                 look.projection,

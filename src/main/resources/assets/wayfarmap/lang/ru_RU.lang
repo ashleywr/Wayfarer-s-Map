@@ -1300,7 +1300,6 @@ wayfarmap.gui.confirm_both=Выгрузить чанки и снять прив�
 wayfarmap.chunkload.list=%s в измерении %s (%s/%s)
 wayfarmap.chunkload.conflict=Уже идёт загрузка %s в измерении %s. Сначала выполните /wf chunkload stop.
 wayfarmap.waypoint.limit=Можно поделиться не более чем %s метками.
-wayfarmap.iso.dimension_busy=Дождитесь сохранения 3D-снимка перед сменой измерения.
 wayfarmap.iso.other_view=Сначала откройте 3D-карту этого измерения.
 wayfarmap.layer.failed=Слой карты %s отключён после ошибки. Подробности в журнале.
 wayfarmap.layer.claim_failed=Не удалось изменить приваты.

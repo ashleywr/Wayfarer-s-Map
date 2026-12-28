@@ -33,7 +33,6 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
 import WayFarMap.Log;
-import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.Development;
 
@@ -53,7 +52,40 @@ import WayFarMap.Development;
  */
 public final class FreeView {
 
+    /** Each instance owns one scene, including the pipeline and all GL objects. Render thread only. */
     public static final FreeView INSTANCE = new FreeView();
+    private static FreeView exportScene;
+
+    static FreeView forExport() {
+        if (exportScene == null) {
+            exportScene = new FreeView();
+            MemoryBudget.export(true);
+            INSTANCE.resize();
+        }
+        return exportScene;
+    }
+
+    static void releaseExport() {
+        if (exportScene == null) return;
+        exportScene.reset();
+        exportScene = null;
+        MemoryBudget.export(false);
+        INSTANCE.resize();
+    }
+
+    static void resetAll() {
+        INSTANCE.reset();
+        releaseExport();
+        FreeBlocks.clear();
+        FreeBlocks.clearColors();
+        FreeColumns.Palette.clearColors();
+    }
+
+    private void resize() {
+        if (pipeline == null) return;
+        pipeline.columns.resize(MemoryBudget.share(MemoryBudget.COLUMNS_BYTES));
+        evict(true);
+    }
 
     /** No cut. */
     public static final int NO_CUT = Integer.MAX_VALUE;
@@ -239,9 +271,6 @@ public final class FreeView {
         results.clear();
         lid.clear();
         broken.clear();
-        FreeBlocks.clear();
-        FreeBlocks.clearColors();
-        FreeColumns.Palette.clearColors();
         access = null;
         store = null;
         dimension = Integer.MIN_VALUE;
@@ -316,7 +345,6 @@ public final class FreeView {
 
     /** Sets up for the dimension; false if there is nothing recorded. */
     private boolean begin(int dimensionId) {
-        if (MapExport.conflicts3d(dimensionId)) return false;
         BlockStore s = IsoMap.INSTANCE.store(dimensionId);
         if (s == null) {
             return false;
@@ -341,8 +369,9 @@ public final class FreeView {
             bench.start();
         }
         if (pipeline == null) {
-            pipeline = new FreePipeline(s, this::run, MemoryBudget.COLUMNS_BYTES);
-            pipeline.start(benchWorkers > 0 ? benchWorkers : FreePipeline.workerCount());
+            pipeline = new FreePipeline(s, this::run, MemoryBudget.share(MemoryBudget.COLUMNS_BYTES), this != INSTANCE);
+            int workers = benchWorkers > 0 ? benchWorkers : FreePipeline.workerCount();
+            pipeline.start(this == INSTANCE ? workers : Math.max(1, workers / 2));
             access = new FreeAccess(s, pipeline.inMemory, false);
         }
         FreeBlocks.prepareColors();
@@ -494,10 +523,7 @@ public final class FreeView {
                 pending = true;
             }
         }
-        if (offscreen || !FreeShots.busy()) {
-            // While pictures are made the screen shows what is built and asks for nothing: their plan stands.
-            setPlan(f.plan);
-        }
+        setPlan(f.plan);
         long planned = System.nanoTime();
 
         Minecraft mc = Minecraft.getMinecraft();
@@ -1564,7 +1590,7 @@ public final class FreeView {
         for (long[] chunk : chunks) {
             Near near = nears.get(key((int) chunk[0], (int) chunk[1]));
             long cost = near == null || !near.ready ? estimate : near.bytes;
-            long limit = fits < detailLimit ? MemoryBudget.NEAR_BYTES : MemoryBudget.NEAR_BYTES * 9 / 10;
+            long limit = fits < detailLimit ? MemoryBudget.share(MemoryBudget.NEAR_BYTES) : MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 9 / 10;
             if (fits >= MAX_NEAR || bytes + cost > limit) {
                 break;
             }
@@ -1893,7 +1919,7 @@ public final class FreeView {
 
     private void aroundNear(View view, Frame f) {
         // Only with room left on the card: else they would be made, freed for the ones in sight, made again...
-        if (nearBytes > MemoryBudget.NEAR_BYTES * 8 / 10 || nearInSight2 <= 0) {
+        if (nearBytes > MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 8 / 10 || nearInSight2 <= 0) {
             return;
         }
         // As far as the farthest chunk in sight: what turning can bring into sight.
@@ -2849,11 +2875,15 @@ public final class FreeView {
 
     /** Frees the drawings not used for longest past the budgets (never those of the last frames). */
     private void evict() {
-        if (nearBytes > MemoryBudget.NEAR_BYTES) {
+        evict(false);
+    }
+
+    private void evict(boolean resizing) {
+        if (nearBytes > MemoryBudget.share(MemoryBudget.NEAR_BYTES)) {
             List<Near> all = new ArrayList<>(nears.values());
             all.sort((a, b) -> Integer.compare(a.lastFrame, b.lastFrame));
             for (Near near : all) {
-                if (nearBytes <= MemoryBudget.NEAR_BYTES * 9 / 10 || near.lastFrame >= frame - 60) {
+                if (nearBytes <= MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 9 / 10 || !resizing && near.lastFrame >= frame - 60) {
                     break;
                 }
                 nearBytes -= near.bytes;
@@ -2861,14 +2891,14 @@ public final class FreeView {
                 nears.remove(key(near.cx, near.cz));
             }
         }
-        if (tileBytes > MemoryBudget.TILE_BYTES) {
+        if (tileBytes > MemoryBudget.share(MemoryBudget.TILE_BYTES)) {
             List<Tile> all = new ArrayList<>();
             for (int level = 1; level <= FreeLod.LEVELS; level++) {
                 all.addAll(tiles[level].values());
             }
             all.sort((a, b) -> Integer.compare(a.lastFrame, b.lastFrame));
             for (Tile tile : all) {
-                if (tileBytes <= MemoryBudget.TILE_BYTES * 9 / 10 || tile.lastFrame >= frame - 60) {
+                if (tileBytes <= MemoryBudget.share(MemoryBudget.TILE_BYTES) * 9 / 10 || !resizing && tile.lastFrame >= frame - 60) {
                     break;
                 }
                 tileBytes -= tile.bytes;

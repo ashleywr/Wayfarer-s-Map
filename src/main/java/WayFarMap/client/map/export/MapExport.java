@@ -72,7 +72,6 @@ public final class MapExport {
     private static final class Batch {
 
         final int size;
-        Integer dimension3d;
         volatile int index;
         volatile Job job;
         volatile boolean cancelled;
@@ -91,11 +90,6 @@ public final class MapExport {
     private static volatile int finished;
 
     private MapExport() {}
-
-    public static boolean conflicts3d(int dimension) {
-        Batch current = batch;
-        return current != null && !current.over && current.dimension3d != null && current.dimension3d != dimension;
-    }
 
     /** Whether an export is running. */
     public static boolean running() {
@@ -194,7 +188,6 @@ public final class MapExport {
         String date = new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date());
         Batch current = new Batch(requests.size());
         TilePyramid.Source source = requests.get(0).source;
-        if (source instanceof IsoExport) current.dimension3d = ((IsoExport) source).dimensionId();
         batch = current;
         List<Future<?>> saving = MapManager.INSTANCE.saveAll();
         List<Request> copy = new ArrayList<>(requests);

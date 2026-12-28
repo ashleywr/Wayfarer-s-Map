@@ -30,15 +30,7 @@ abstract class MachineLayer<T> implements MachineScanner.Layer {
 
     /** Wait for the account folder before accepting observations. A portal keeps the same session. */
     final boolean enter(Minecraft mc) {
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            if (inWorld) {
-                saveNow();
-                inWorld = false;
-                file = null;
-                clearSession();
-            }
-            return false;
-        }
+        if (mc.theWorld == null || mc.thePlayer == null) return false;
         File directory = MapManager.INSTANCE.getWorldDirectory();
         if (directory == null) return false;
         if (file == null || !directory.equals(file.getParentFile())) {
@@ -52,6 +44,16 @@ abstract class MachineLayer<T> implements MachineScanner.Layer {
             inWorld = true;
         }
         return true;
+    }
+
+    public final void leave() {
+        try {
+            saveNow();
+        } finally {
+            inWorld = dirty = readOnly = false;
+            file = null;
+            clearSession();
+        }
     }
 
     final void markDirty() {

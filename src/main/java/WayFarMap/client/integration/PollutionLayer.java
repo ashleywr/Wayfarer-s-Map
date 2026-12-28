@@ -45,7 +45,6 @@ public final class PollutionLayer {
     private final Queue<Object> inbox = new ConcurrentLinkedQueue<>();
     /** The server answers about pollution (it said so). */
     private boolean serverAnswers;
-    private boolean inWorld;
     private long lastAsk;
     /** Per dimension, per chunk ({@link #key}): {pollution, when told (seconds of the clock)}. */
     private final Map<Integer, Map<Long, int[]>> chunks = new HashMap<>();
@@ -68,23 +67,27 @@ public final class PollutionLayer {
         return ChunkKey.of(chunkX, chunkZ);
     }
 
+    public void leave() {
+        serverAnswers = false;
+        lastAsk = 0;
+        chunks.clear();
+        version++;
+        inbox.clear();
+        smoothDimension = Integer.MIN_VALUE;
+        smoothVersion = -1;
+        smoothBox = searchedBox = null;
+        smoothBuffer = null;
+        if (smoothTexture != -1) GlTextures.delete(smoothTexture);
+        smoothTexture = -1;
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            if (inWorld) {
-                inWorld = false;
-                serverAnswers = false;
-                chunks.clear();
-                version++;
-                inbox.clear();
-            }
-            return;
-        }
-        inWorld = true;
+        if (mc.theWorld == null || mc.thePlayer == null) return;
         Object message;
         while ((message = inbox.poll()) != null) {
             if (message instanceof ShareNetwork.MachineList) {

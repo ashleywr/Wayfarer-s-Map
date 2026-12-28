@@ -93,11 +93,13 @@ public class ClientProxy extends CommonProxy {
             FMLCommonHandler.instance()
                 .bus()
                 .register(WirelessLayer.INSTANCE);
+            WorldSession.INSTANCE.onLeave(WirelessLayer.INSTANCE::leave);
         }
         if (Mods.isChargersAvailable()) {
             FMLCommonHandler.instance()
                 .bus()
                 .register(ChargersLayer.INSTANCE);
+            WorldSession.INSTANCE.onLeave(ChargersLayer.INSTANCE::leave);
             // Right clicks and the chat: a GregTech charger's answer tells its mode.
             MinecraftForge.EVENT_BUS.register(ChargersLayer.INSTANCE);
         }
@@ -105,11 +107,13 @@ public class ClientProxy extends CommonProxy {
             FMLCommonHandler.instance()
                 .bus()
                 .register(DronesLayer.INSTANCE);
+            WorldSession.INSTANCE.onLeave(DronesLayer.INSTANCE::leave);
         }
         if (Mods.isGuardsAvailable()) {
             FMLCommonHandler.instance()
                 .bus()
                 .register(GuardsLayer.INSTANCE);
+            WorldSession.INSTANCE.onLeave(GuardsLayer.INSTANCE::leave);
         }
         if (Mods.isOpisAvailable()) {
             OpisLayer.register();
@@ -118,11 +122,13 @@ public class ClientProxy extends CommonProxy {
             FMLCommonHandler.instance()
                 .bus()
                 .register(PollutionLayer.INSTANCE);
+            WorldSession.INSTANCE.onLeave(PollutionLayer.INSTANCE::leave);
         }
         if (Mods.isFlightAvailable()) {
             FMLCommonHandler.instance()
                 .bus()
                 .register(FlightLayer.INSTANCE);
+            WorldSession.INSTANCE.onLeave(FlightLayer.INSTANCE::leave);
         }
         MachineScanner.register();
 

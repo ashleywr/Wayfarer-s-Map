@@ -642,9 +642,10 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             FlatLog.shared(record.chunkX, record.chunkZ, "ours newer");
             return true;
         }
-        region.setChunkTime(localX, localZ, record.time, true);
+        String group = TeamMapClient.INSTANCE.mapGroup();
+        region.received(localX, localZ, record.time, group);
         if (plantlessRegion != null) {
-            plantlessRegion.setChunkTime(localX, localZ, record.time, true);
+            plantlessRegion.received(localX, localZ, record.time, group);
         }
         MapRegion biomeRegion = biomeMap != null ? biomeMap.getRegion(rx, rz, true) : null;
         int baseX = (record.chunkX * 16) & (MapRegion.SIZE - 1);
@@ -1988,9 +1989,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                     && scanned.getChunkTime(cx & (MapRegion.CHUNKS - 1), cz & (MapRegion.CHUNKS - 1)) != 0;
                 if (scanned != null && same) {
                     int localX = cx & (MapRegion.CHUNKS - 1), localZ = cz & (MapRegion.CHUNKS - 1);
-                    if (scanned.isFromTeammate(localX, localZ)) {
-                        scanned.setChunkTime(localX, localZ, scanned.getChunkTime(localX, localZ));
-                    }
+                    scanned.observedUnchanged(
+                        localX,
+                        localZ,
+                        TeamMapClient.INSTANCE.mapGroup(),
+                        System.currentTimeMillis());
                 } else if (scanned != null) {
                     scanned.setChunkTime(
                         cx & (MapRegion.CHUNKS - 1),

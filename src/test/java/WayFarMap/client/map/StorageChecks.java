@@ -418,6 +418,31 @@ public final class StorageChecks {
     }
 
     @Test
+    void originsFollowEachChunkAcrossTeams() throws Exception {
+        File directory = Files.createDirectory(root.resolve("groups"))
+            .toFile();
+        File png = MapRegion.getFile(directory, 0, 0);
+        MapDimension map = new MapDimension(0, directory, worker);
+        MapRegion region = map.getRegion(0, 0, true);
+        region.setPixel(0, 0, 0xff224466);
+        region.received(0, 0, 120, "group A");
+        region.received(31, 31, 240, "команда");
+        region.setChunkTime(10, 10, 300, true);
+        for (Future<?> job : map.save(worker, true)) job.get();
+        MapRegion saved = MapRegion.read(png, 0, 0);
+        check(saved.isFromTeammate(0, 0) && saved.isFromTeammate(31, 31));
+        saved.observedUnchanged(0, 0, "команда", 400);
+        saved.observedUnchanged(31, 31, "команда", 400);
+        check(!saved.isFromTeammate(0, 0) && !saved.isFromTeammate(31, 31));
+        check(saved.getChunkTime(0, 0) == 400 && saved.getChunkTime(31, 31) == 240);
+        check(saved.isFromTeammate(10, 10));
+        saved.observedUnchanged(0, 0, "group A", 500);
+        check(
+            saved.getChunkTime(0, 0) == 400 && MapRegion.mappedChunks(png, 0, 0)
+                .cardinality() == 3);
+    }
+
+    @Test
     void regions() throws Exception {
         File directory = root.resolve("flat")
             .toFile();

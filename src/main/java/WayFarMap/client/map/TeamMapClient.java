@@ -107,6 +107,10 @@ public final class TeamMapClient {
 
     private TeamMapClient() {}
 
+    String mapGroup() {
+        return team;
+    }
+
     /** True while connected to a server that shares team maps, in a team, with sharing on. */
     public boolean isActive() {
         return serverShares && !team.isEmpty() && Config.shareMapWithTeam.get();

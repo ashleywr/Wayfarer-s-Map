@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.IntBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.zip.GZIPInputStream;
@@ -64,6 +65,10 @@ public class MapRegion implements PixelSource {
      * team has it already). Cleared when we map the chunk ourselves.
      */
     private final long[] fromTeam = new long[CHUNKS * CHUNKS / 64];
+    /** Absent in older saves. An unknown source still counts as a teammate until locally observed. */
+    private String[] origins;
+    private static final int TIME_TAIL_LIMIT = 72 * 1024;
+    private static final int GROUP_BYTES = 64;
 
     /**
      * Block light (torches, lamps, lava) just above the surface of each pixel, 0-15 in the low bits; null while there
@@ -162,6 +167,7 @@ public class MapRegion implements PixelSource {
             for (int i = 0; i < chunkTimes.length; i++) {
                 if (!scannedTimes.get(i)) {
                     chunkTimes[i] = disk.chunkTimes[i];
+                    setOrigin(i, disk.origin(i));
                     long bit = 1L << (i & 63);
                     fromTeam[i >> 6] = (fromTeam[i >> 6] & ~bit) | (disk.fromTeam[i >> 6] & bit);
                 }
@@ -617,11 +623,39 @@ public class MapRegion implements PixelSource {
 
     /** Sets when the chunk was mapped, and whether this version of it came from a teammate. */
     public void setChunkTime(int localChunkX, int localChunkZ, long time, boolean teammate) {
+        setChunkTime(localChunkX, localChunkZ, time, teammate, null);
+    }
+
+    private String origin(int index) {
+        return origins == null ? null : origins[index];
+    }
+
+    private void setOrigin(int index, String origin) {
+        if (origins == null && origin != null) origins = new String[chunkTimes.length];
+        if (origins != null) origins[index] = origin;
+    }
+
+    void received(int x, int z, long time, String group) {
+        boolean valid = group != null && !group.isEmpty()
+            && group.getBytes(StandardCharsets.UTF_8).length <= GROUP_BYTES;
+        setChunkTime(x, z, time, true, valid ? group : null);
+    }
+
+    /** The first local observation for a different group must be newer than its backfill cutoff. */
+    void observedUnchanged(int x, int z, String group, long now) {
+        if (!isFromTeammate(x, z)) return;
+        String old = origin(z * CHUNKS + x);
+        boolean changedTeam = old != null && !old.equals(group);
+        setChunkTime(x, z, changedTeam ? now : getChunkTime(x, z));
+    }
+
+    private void setChunkTime(int localChunkX, int localChunkZ, long time, boolean teammate, String group) {
         int index = localChunkZ * CHUNKS + localChunkX;
         long bit = 1L << (index & 63);
         if (scannedTimes != null) scannedTimes.set(index);
         boolean wasTeammate = (fromTeam[index >> 6] & bit) != 0;
-        if (chunkTimes[index] != time || wasTeammate != teammate) {
+        if (chunkTimes[index] != time || wasTeammate != teammate || !java.util.Objects.equals(group, origin(index))) {
+            setOrigin(index, group);
             chunkTimes[index] = time;
             if (teammate) {
                 fromTeam[index >> 6] |= bit;
@@ -711,6 +745,7 @@ public class MapRegion implements PixelSource {
             extra != null ? extra.clone() : null,
             chunkTimes.clone(),
             fromTeam.clone(),
+            origins == null ? null : origins.clone(),
             light != null ? light.clone() : null);
         pendingSaves++;
         return copy;
@@ -723,14 +758,17 @@ public class MapRegion implements PixelSource {
         final byte[] extra;
         final long[] chunkTimes;
         final long[] fromTeam;
+        final String[] origins;
         final byte[] light;
 
-        Snapshot(long revision, int[] pixels, byte[] extra, long[] chunkTimes, long[] fromTeam, byte[] light) {
+        Snapshot(long revision, int[] pixels, byte[] extra, long[] chunkTimes, long[] fromTeam, String[] origins,
+            byte[] light) {
             this.revision = revision;
             this.pixels = pixels;
             this.extra = extra;
             this.chunkTimes = chunkTimes;
             this.fromTeam = fromTeam;
+            this.origins = origins;
             this.light = light;
         }
     }
@@ -924,11 +962,59 @@ public class MapRegion implements PixelSource {
                 for (long bits : snapshot.fromTeam) {
                     out.writeLong(bits);
                 }
+                writeOrigins(out, snapshot.origins);
             }
         });
         long written = timesFile.length();
         trace.part("time", System.nanoTime() - start, written, null);
         writeImage(file, snapshot.pixels, trace);
+    }
+
+    /** Old readers stop after the original bitset. Only chunks with known sources need entries. */
+    private static void writeOrigins(DataOutputStream out, String[] origins) throws IOException {
+        if (origins == null) return;
+        int count = 0;
+        for (String group : origins) if (group != null) count++;
+        if (count == 0) return;
+        out.writeBytes("WFT");
+        out.writeByte(1);
+        out.writeShort(count);
+        for (int i = 0; i < origins.length; i++) {
+            if (origins[i] == null) continue;
+            byte[] group = origins[i].getBytes(StandardCharsets.UTF_8);
+            if (group.length > GROUP_BYTES) throw new IOException("Invalid group name");
+            out.writeShort(i);
+            out.writeByte(group.length);
+            out.write(group);
+        }
+    }
+
+    private void readOrigins(DataInputStream in) throws IOException {
+        if (in.read() == 'W' && in.read() == 'F' && in.read() == 'T') {
+            int version = in.readUnsignedByte();
+            if (version != 1) throw new SafeFile.Newer(version);
+            int count = in.readUnsignedShort();
+            if (count > chunkTimes.length) throw new SafeFile.Damaged("Too many team origins");
+            for (int i = 0; i < count; i++) {
+                int index = in.readUnsignedShort();
+                int size = in.readUnsignedByte();
+                if (index >= chunkTimes.length || origin(index) != null
+                    || size == 0
+                    || size > GROUP_BYTES
+                    || !isFromTeammate(index % CHUNKS, index / CHUNKS))
+                    throw new SafeFile.Damaged("Invalid team origin");
+                byte[] bytes = new byte[size];
+                in.readFully(bytes);
+                String group = new String(bytes, StandardCharsets.UTF_8);
+                if (!Arrays.equals(bytes, group.getBytes(StandardCharsets.UTF_8)))
+                    throw new SafeFile.Damaged("Invalid team name");
+                setOrigin(index, group);
+            }
+        }
+        // Older releases appended some additional flags. Verify the gzip trailer, too.
+        for (int n = 0; in.read() != -1; n++) {
+            if (n >= TIME_TAIL_LIMIT) throw new SafeFile.Damaged("Oversized time file");
+        }
     }
 
     private static void writeGzip(File target, byte[] data, String name, IoTrace trace) throws IOException {
@@ -1002,7 +1088,7 @@ public class MapRegion implements PixelSource {
             try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
                 for (int i = 0; i < CHUNKS * CHUNKS; i++) if (in.readLong() > 0) seen.set(i);
                 for (int n = 0; in.read() != -1; n++) {
-                    if (n >= 65536) throw new SafeFile.Damaged("Oversized time file");
+                    if (n >= TIME_TAIL_LIMIT) throw new SafeFile.Damaged("Oversized time file");
                 }
             }
             return seen;
@@ -1090,10 +1176,7 @@ public class MapRegion implements PixelSource {
                     for (int i = 1; i < region.fromTeam.length; i++) {
                         region.fromTeam[i] = in.readLong();
                     }
-                    // Older releases appended some additional flags. Verify the gzip trailer, too.
-                    for (int n = 0; in.read() != -1; n++) {
-                        if (n >= 65536) throw new SafeFile.Damaged("Oversized time file");
-                    }
+                    region.readOrigins(in);
                 }
                 return true;
             }
@@ -1102,6 +1185,7 @@ public class MapRegion implements PixelSource {
         trace.part("time", System.nanoTime() - timesStart, timesFile.length(), times.state.name());
         if (times.state != SafeFile.State.OK) {
             Arrays.fill(region.chunkTimes, 0);
+            region.origins = null;
             // A reduced read may already have quarantined the time file before this full read.
             File[] damaged = timesFile.getAbsoluteFile()
                 .getParentFile()

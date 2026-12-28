@@ -214,10 +214,6 @@ public final class IsoLog {
                 + Config.chunksScannedPerTick
                 + " autosaveSec="
                 + Config.autosaveIntervalSeconds
-                + " isoQuality="
-                + Config.isoQuality
-                + " isoSmooth="
-                + Config.isoSmooth
                 + " java="
                 + System.getProperty("java.version"));
         line(
@@ -259,7 +255,7 @@ public final class IsoLog {
         line(
             "LEGEND the whole way of a chunk: the game loads it (not a line of its own: SEEN sinceLoadMs) -> SEEN "
                 + "... -> STORE -> MARKED (tiles told) -> TILE_QUEUED -> TILE_DONE (trace[ms rays usPerRay] = ray "
-                + "tracing alone, 4 rays a pixel zoomed far out with isoSmooth; checkMs = finding whether its file is "
+                + "tracing alone; checkMs = finding whether its file is "
                 + "out of date) -> TILE_SHOWN (on the graphics card: changeMs = from the chunk change stored to on "
                 + "screen, newMs = a tile with nothing yet from first wanted to on screen, uploadWaitMs = finished, "
                 + "waiting for its turn to be uploaded, uploadMs = putting it on the card). DONE load->seen and "
@@ -1780,11 +1776,7 @@ public final class IsoLog {
                 "the 3D view takes " + f1(isoDraw)
                     + "ms a frame (uploads "
                     + f1(upload)
-                    + "ms): lower isoQuality (now "
-                    + Config.isoQuality
-                    + ") or turn isoSmooth off (now "
-                    + Config.isoSmooth
-                    + ")");
+                    + "ms)");
         }
         if (minimap > 2) {
             advice.add("the minimap takes " + f1(minimap) + "ms a frame: a smaller minimap or zoom, fewer mob icons");
@@ -1811,7 +1803,7 @@ public final class IsoLog {
                 "the 3D renderers use " + Math.round(renderers / 1e9 / seconds * 100)
                     + "% CPU of "
                     + cores
-                    + " cores: they may slow the game; lower isoQuality or isoSmooth off");
+                    + " cores: they may slow the game");
         }
         if (wait != null) {
             // "settled->scan" before "settle": it starts with that too.

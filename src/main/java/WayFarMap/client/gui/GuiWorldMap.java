@@ -2261,7 +2261,7 @@ public class GuiWorldMap extends ScaledScreen {
         }
         if (iso) {
             drawCameraPanel(mouseX, mouseY);
-            drawQualitySlider(mouseX, mouseY);
+            drawRecordSwitch(mouseX, mouseY);
             if (!Config.record3d) {
                 // Nothing new comes onto the 3D map: chunks without copied blocks stay empty.
                 String warning = Lang.format("wayfarmap.gui.iso_not_recording");
@@ -2385,52 +2385,36 @@ public class GuiWorldMap extends ScaledScreen {
         }
     }
 
-    // ---------------------------------------------------------------- 3D quality slider
+    // ---------------------------------------------------------------- 3D recording switch
 
-    private static final int QUALITY_WIDTH = 20, QUALITY_ROW = 14;
+    private static final int RECORD_WIDTH = 20, RECORD_HEIGHT = 14;
 
-    private int qualityX() {
-        return width - QUALITY_WIDTH - 6;
+    private int recordX() {
+        return width - RECORD_WIDTH - 6;
     }
 
-    private int qualityTop() {
+    private int recordTop() {
         return HEADER_HEIGHT + 6;
     }
 
-    /** The quality (0-3) of the slider's cell under the mouse, -1 if not on it; the best is at the top. */
-    private int qualityAt(int mouseX, int mouseY) {
-        int x = qualityX(), top = qualityTop();
-        int rows = Config.ISO_QUALITY_MAX + 1;
-        if (!Theme.inside(mouseX, mouseY, x, top, x + QUALITY_WIDTH, top + rows * QUALITY_ROW)) {
-            return -1;
-        }
-        return Config.ISO_QUALITY_MAX - (mouseY - top) / QUALITY_ROW;
-    }
-
-    /** Top of the block recording switch under the quality slider. */
-    private int recordTop() {
-        return qualityTop() + (Config.ISO_QUALITY_MAX + 1) * QUALITY_ROW + 4;
-    }
-
-    /** Whether the mouse is on the block recording switch. */
     private boolean onRecordSwitch(int mouseX, int mouseY) {
-        int x = qualityX(), top = recordTop();
-        return Theme.inside(mouseX, mouseY, x, top, x + QUALITY_WIDTH, top + QUALITY_ROW);
+        int x = recordX(), top = recordTop();
+        return Theme.inside(mouseX, mouseY, x, top, x + RECORD_WIDTH, top + RECORD_HEIGHT);
     }
 
     /**
-     * Under the quality slider: the switch of block recording ({@link Config#record3d}), red while the blocks of
+     * The switch of block recording ({@link Config#record3d}), red while the blocks of
      * explored chunks are kept for the 3D map, so it can be turned on and off without the settings.
      */
     private void drawRecordSwitch(int mouseX, int mouseY) {
-        int x = qualityX(), top = recordTop();
+        int x = recordX(), top = recordTop();
         boolean hovered = onRecordSwitch(mouseX, mouseY);
         boolean on = Config.record3d;
-        Theme.fill(x - 1, top - 1, x + QUALITY_WIDTH + 1, top + QUALITY_ROW, on ? Theme.DANGER : Theme.BORDER);
+        Theme.fill(x - 1, top - 1, x + RECORD_WIDTH + 1, top + RECORD_HEIGHT, on ? Theme.DANGER : Theme.BORDER);
         int color = on ? hovered ? Theme.DANGER_STRONG_HOVER : Theme.DANGER_STRONG
             : hovered ? Theme.CONTROL_HOVER : Theme.PANEL;
-        Theme.fill(x, top, x + QUALITY_WIDTH, top + QUALITY_ROW - 1, color);
-        Theme.centered(fontRendererObj, "REC", x + QUALITY_WIDTH / 2, top + 3, on ? Theme.TEXT : Theme.TEXT_MUTED);
+        Theme.fill(x, top, x + RECORD_WIDTH, top + RECORD_HEIGHT - 1, color);
+        Theme.centered(fontRendererObj, "REC", x + RECORD_WIDTH / 2, top + 3, on ? Theme.TEXT : Theme.TEXT_MUTED);
         if (hovered && menu == null) {
             String text = Lang.format("wayfarmap.option.map.record3d") + ": "
                 + Lang.format(on ? "wayfarmap.iso.record_on" : "wayfarmap.iso.record_off");
@@ -2442,46 +2426,14 @@ public class GuiWorldMap extends ScaledScreen {
         }
     }
 
-    /** Pixels per block the 3D map is drawn with at most: 64 at the top down to 8. */
-    private void drawQualitySlider(int mouseX, int mouseY) {
-        drawRecordSwitch(mouseX, mouseY);
-        int x = qualityX(), top = qualityTop();
-        int rows = Config.ISO_QUALITY_MAX + 1;
-        int hovered = qualityAt(mouseX, mouseY);
-        Theme.fill(x - 1, top - 1, x + QUALITY_WIDTH + 1, top + rows * QUALITY_ROW + 1, Theme.BORDER);
-        for (int quality = Config.ISO_QUALITY_MAX; quality >= 0; quality--) {
-            int y = top + (Config.ISO_QUALITY_MAX - quality) * QUALITY_ROW;
-            int color;
-            if (quality == Config.isoQuality) {
-                color = Theme.ACCENT;
-            } else if (quality < Config.isoQuality) {
-                color = Theme.ACCENT_DIM;
-            } else {
-                color = quality == hovered ? Theme.CONTROL_HOVER : Theme.PANEL;
-            }
-            Theme.fill(x, y, x + QUALITY_WIDTH, y + QUALITY_ROW - 1, color);
-            Theme.centered(
-                fontRendererObj,
-                String.valueOf(8 << quality),
-                x + QUALITY_WIDTH / 2,
-                y + 3,
-                quality <= Config.isoQuality ? Theme.TEXT : Theme.TEXT_MUTED);
-        }
-        if (hovered >= 0 && menu == null) {
-            String text = Lang.format("wayfarmap.iso.quality") + ": "
-                + Lang.format("wayfarmap.iso.quality_value", 8 << hovered);
-            drawHoveringText(Collections.singletonList(text), mouseX, mouseY, fontRendererObj);
-        }
-    }
-
     // ---------------------------------------------------------------- 3D cut slider
 
     /**
-     * Under the quality slider on the right, like the cave layer slider of the flat map: "A" (automatic) shows the
+     * Under the recording switch on the right, like the cave layer slider of the flat map: "A" (automatic) shows the
      * map whole; off, the slider below it picks the height the map is cut at.
      */
     private int cutAutoTop() {
-        return recordTop() + QUALITY_ROW + 8;
+        return recordTop() + RECORD_HEIGHT + 8;
     }
 
     private int cutTrackTop() {
@@ -3746,10 +3698,6 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         if (button == 0 && isoShown() && clickCameraPanel(mouseX, mouseY)) {
-            return;
-        }
-        if (button == 0 && isoShown() && qualityAt(mouseX, mouseY) >= 0) {
-            Config.setIsoQuality(qualityAt(mouseX, mouseY));
             return;
         }
         if (button == 0 && isoShown() && onRecordSwitch(mouseX, mouseY)) {

@@ -968,7 +968,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     private static boolean qualitySlider(Config.Option option) {
-        return "isoQuality".equals(option.key) || "dioramaQuality".equals(option.key);
+        return "dioramaQuality".equals(option.key);
     }
 
     /** Quality levels display a pixel count rather than the stored index. */

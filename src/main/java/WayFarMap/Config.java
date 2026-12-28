@@ -214,10 +214,6 @@ public class Config {
     /** Side the 3D view looks from: 0 = south-east, 1 = north-east, 2 = north-west, 3 = south-west. */
     public static final int ISO_QUALITY_MAX = 3;
     public static int isoRotation = 0;
-    /** Detail of the 3D world map: at most {@code 8 << isoQuality} pixels per block (8, 16, 32 or 64). */
-    public static int isoQuality = ISO_QUALITY_MAX;
-    /** Zoomed far out, four rays per pixel instead of one: smoother, but up to four times slower to draw. */
-    public static boolean isoSmooth = true;
     /** Milliseconds per game tick spent copying chunks' blocks for the 3D map. */
     public static int isoCaptureMs = 5;
     /** Threads building the 3D map's drawings; 0: all cores but two. */
@@ -1110,25 +1106,6 @@ public class Config {
             new String[] { "se", "ne", "nw", "sw" },
             () -> isoRotation,
             v -> isoRotation = v);
-        integer(
-            c,
-            "isoQuality",
-            "Detail of the 3D world map when zoomed in: 0 = 8, 1 = 16, 2 = 32, 3 = 64 pixels per block at most. "
-                + "Less is quicker to draw.",
-            ISO_QUALITY_MAX,
-            0,
-            ISO_QUALITY_MAX,
-            1,
-            () -> isoQuality,
-            v -> isoQuality = v);
-        bool(
-            c,
-            "isoSmooth",
-            "Smooth the 3D world map zoomed far out (four rays per pixel). Off draws those tiles up to four times "
-                + "faster.",
-            true,
-            () -> isoSmooth,
-            v -> isoSmooth = v);
         parent(null);
         bool(
             c,
@@ -2369,16 +2346,6 @@ public class Config {
     }
 
     /** Turns the 3D view by a quarter: +1 or -1. */
-    public static void setIsoQuality(int quality) {
-        isoQuality = Math.max(0, Math.min(ISO_QUALITY_MAX, quality));
-        save();
-    }
-
-    /** Most pixels per block the 3D world map is drawn with. */
-    public static int isoPixelsPerBlock() {
-        return 8 << isoQuality;
-    }
-
     public static void rotateIso(int quarters) {
         isoRotation = Math.floorMod(isoRotation + quarters, 4);
         save();

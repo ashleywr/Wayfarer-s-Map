@@ -475,7 +475,7 @@ public class MapDimension {
         long copyTotal = 0;
         final String name = label;
         for (MapRegion region : regions.values()) {
-            if (!region.isSaveDirty()) {
+            if (!region.readyToSave()) {
                 continue;
             }
             final int changed = region.getChanges() - region.changesAtSave;
@@ -492,20 +492,23 @@ public class MapDimension {
             final File file = MapRegion.getFile(directory, region.rx, region.rz);
             final long queued = System.nanoTime();
             final int backlog = SAVES_QUEUED.incrementAndGet();
-            futures.add(executor.submit(() -> {
+            Runnable write = () -> {
                 long start = System.nanoTime();
+                boolean ok = false;
                 String result = "OK";
-                MapRegion.IoTrace trace = new MapRegion.IoTrace();
+                MapRegion.IoTrace trace = null;
                 try {
+                    trace = new MapRegion.IoTrace();
                     MapRegion.write(file, data, trace);
-                } catch (Exception e) {
+                    ok = true;
+                } catch (Exception | OutOfMemoryError e) {
                     WayFarMap.LOG.warn("Could not save map region " + file, e);
                     result = "FAILED " + e;
                 } finally {
-                    region.onSaved();
+                    region.saveDone(data.revision, ok);
                     SAVES_QUEUED.decrementAndGet();
                 }
-                if (FlatLog.on()) {
+                if (FlatLog.on() && trace != null) {
                     FlatLog.saveQueued(start - queued);
                     FlatLog.png(true, trace.pngNanos());
                     FlatLog.saved(
@@ -530,7 +533,7 @@ public class MapDimension {
                             name,
                             region.rx,
                             region.rz,
-                            result.substring(7) + " (changes stay in memory only until the next save)");
+                            result.substring(7) + " (will retry)");
                     } else if (trace.warnings() > 0) {
                         FlatLog.problem(
                             "SAVE_WARN",
@@ -540,7 +543,14 @@ public class MapDimension {
                             trace.warnings() + "x, first: " + trace.firstWarning());
                     }
                 }
-            }));
+            };
+            try {
+                futures.add(executor.submit(write));
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                region.saveDone(data.revision, false);
+                SAVES_QUEUED.decrementAndGet();
+                WayFarMap.LOG.warn("Map writer rejected " + file, e);
+            }
         }
         FlatLog.saveRound(label, futures.size(), copyTotal);
         return futures;

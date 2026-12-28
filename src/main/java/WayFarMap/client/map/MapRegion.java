@@ -116,10 +116,12 @@ public class MapRegion implements PixelSource {
     private long lastUpload;
     /** When the area waiting for upload was first changed (for the flat map log). */
     private long dirtySince;
-    private volatile boolean saveDirty;
+    private long revision;
+    private volatile long savedRevision;
+    private volatile int pendingSaves;
+    private volatile long retryAfter;
     /** For the log: when the region last went from saved to changed (0 while saved). */
     private volatile long unsavedSince;
-    private volatile boolean saving;
     /** Incremented on every change, so derived images (e.g. search highlights) know when to rebuild. */
     private int changes;
     /** {@link #changes} when last saved, for the log. */
@@ -627,42 +629,49 @@ public class MapRegion implements PixelSource {
     }
 
     private void markDirty() {
-        if (!saveDirty) {
+        if (!isSaveDirty()) {
             unsavedSince = System.currentTimeMillis();
         }
-        saveDirty = true;
+        revision++;
     }
 
     /** For the log: how long the region has had changes not saved, 0 if none. */
     public long dirtyForMs() {
-        return saveDirty && unsavedSince != 0 ? System.currentTimeMillis() - unsavedSince : 0;
+        return isSaveDirty() && unsavedSince != 0 ? System.currentTimeMillis() - unsavedSince : 0;
     }
 
     public boolean isSaveDirty() {
-        return saveDirty;
+        return revision != savedRevision;
     }
 
-    /** Copies the data for saving on another thread and clears the dirty flag. */
-    public Snapshot snapshotForSave() {
-        saveDirty = false;
-        saving = true;
-        return new Snapshot(
+    boolean readyToSave() {
+        return isSaveDirty() && System.currentTimeMillis() >= retryAfter;
+    }
+
+    /** The writer acknowledges this exact revision, even if the scanner has already moved on. */
+    public synchronized Snapshot snapshotForSave() {
+        Snapshot copy = new Snapshot(
+            revision,
             pixels.clone(),
             extra != null ? extra.clone() : null,
             chunkTimes.clone(),
             fromTeam.clone(),
             light != null ? light.clone() : null);
+        pendingSaves++;
+        return copy;
     }
 
     public static final class Snapshot {
 
+        final long revision;
         final int[] pixels;
         final byte[] extra;
         final long[] chunkTimes;
         final long[] fromTeam;
         final byte[] light;
 
-        Snapshot(int[] pixels, byte[] extra, long[] chunkTimes, long[] fromTeam, byte[] light) {
+        Snapshot(long revision, int[] pixels, byte[] extra, long[] chunkTimes, long[] fromTeam, byte[] light) {
+            this.revision = revision;
             this.pixels = pixels;
             this.extra = extra;
             this.chunkTimes = chunkTimes;
@@ -673,11 +682,17 @@ public class MapRegion implements PixelSource {
 
     /** Whether a save of this region is queued or running, i.e. the file on disk may be out of date. */
     public boolean isSaving() {
-        return saving;
+        return pendingSaves > 0;
     }
 
-    public void onSaved() {
-        saving = false;
+    public synchronized void saveDone(long written, boolean ok) {
+        if (ok) {
+            savedRevision = Math.max(savedRevision, written);
+            retryAfter = 0;
+        } else {
+            retryAfter = System.currentTimeMillis() + (retryAfter == 0 ? 10000 : 60000);
+        }
+        pendingSaves--;
     }
 
     public static File getFile(File dimensionDir, int rx, int rz) {

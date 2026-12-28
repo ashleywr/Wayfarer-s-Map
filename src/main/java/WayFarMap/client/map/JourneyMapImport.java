@@ -8,9 +8,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,6 +23,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import WayFarMap.Log;
+import WayFarMap.io.SafeFile;
 import WayFarMap.client.waypoint.Waypoint;
 import WayFarMap.client.waypoint.WaypointManager;
 
@@ -66,15 +65,18 @@ public final class JourneyMapImport {
             return;
         }
         long start = System.nanoTime();
+        List<String> failed = new ArrayList<>();
         int regions = 0, waypoints = 0;
         try {
-            regions = copyMaps(source, worldDirectory);
+            regions = copyMaps(source, worldDirectory, failed);
         } catch (RuntimeException e) {
+            failed.add(source.getPath());
             Log.LOGGER.warn("Could not copy the JourneyMap map from {}", source, e);
         }
         try {
-            waypoints = copyWaypoints(new File(source, "waypoints"));
+            waypoints = copyWaypoints(new File(source, "waypoints"), failed);
         } catch (RuntimeException e) {
+            failed.add("waypoints");
             Log.LOGGER.warn("Could not copy the JourneyMap waypoints from {}", source, e);
         }
         Log.LOGGER.info(
@@ -85,10 +87,15 @@ public final class JourneyMapImport {
             (System.nanoTime() - start) / 1_000_000);
         try {
             worldDirectory.mkdirs();
-            Files.write(
-                new File(worldDirectory, DONE_FILE).toPath(),
-                source.getName()
-                    .getBytes(StandardCharsets.UTF_8));
+            File retry = new File(worldDirectory, "journeymap-import-failed.txt");
+            if (failed.isEmpty()) {
+                Files.deleteIfExists(retry.toPath());
+                SafeFile.replace(new File(worldDirectory, DONE_FILE),
+                    out -> out.write(source.getName().getBytes(StandardCharsets.UTF_8)));
+            } else {
+                SafeFile.replace(retry, out -> out.write(String.join("\n", failed).getBytes(StandardCharsets.UTF_8)));
+                Log.LOGGER.warn("JourneyMap import incomplete. Retrying next session. See {}", retry);
+            }
             if (regions > 0 || waypoints > 0) {
                 String notice = regions + ";" + waypoints + ";" + source.getName();
                 Files.write(new File(worldDirectory, NOTICE_FILE).toPath(), notice.getBytes(StandardCharsets.UTF_8));
@@ -130,29 +137,44 @@ public final class JourneyMapImport {
      */
     private static File findWorld(Minecraft mc, IntegratedServer server) {
         File sp = new File(new File(new File(mc.mcDataDir, "journeymap"), "data"), "sp");
-        Set<String> names = new LinkedHashSet<>();
-        names.add(server.getFolderName());
-        if (server.worldServers != null && server.worldServers.length > 0 && server.worldServers[0] != null) {
-            names.add(
-                server.worldServers[0].getWorldInfo()
-                    .getWorldName());
-        }
-        for (String name : names) {
-            if (name == null || name.isEmpty()) {
-                continue;
+        String folder = server.getFolderName();
+        File exact = child(sp, folder);
+        if (exact != null) return exact;
+        if (server.worldServers == null || server.worldServers.length == 0 || server.worldServers[0] == null) return null;
+        String display = server.worldServers[0].getWorldInfo().getWorldName();
+        File fallback = child(sp, display);
+        if (fallback == null) return null;
+        try {
+            boolean found = false;
+            for (Object entry : mc.getSaveLoader().getSaveList()) {
+                net.minecraft.world.storage.SaveFormatComparator save = (net.minecraft.world.storage.SaveFormatComparator) entry;
+                if (folder.equals(save.getFileName())) {
+                    found = true;
+                } else if (display.equals(save.getDisplayName()) || display.equals(save.getFileName())) {
+                    Log.LOGGER.warn("Ambiguous JourneyMap world name {}", display);
+                    return null;
+                }
             }
-            File world = new File(sp, name);
-            if (world.isDirectory()) {
-                return world;
-            }
+            return found ? fallback : null;
+        } catch (Exception failure) {
+            Log.LOGGER.warn("Could not check the JourneyMap world name", failure);
+            return null;
         }
-        return null;
+    }
+
+    private static File child(File root, String name) {
+        if (name == null || name.isEmpty() || ".".equals(name) || "..".equals(name)
+            || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return null;
+        File child = new File(root, name);
+        return Files.isDirectory(child.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) ? child : null;
     }
 
     /** The Overworld's surface map ({@code DIM0/day}); returns how many regions got something. */
-    private static int copyMaps(File source, File worldDirectory) {
-        File[] images = new File(new File(source, "DIM0"), "day").listFiles();
+    private static int copyMaps(File source, File worldDirectory, List<String> failed) {
+        File directory = new File(new File(source, "DIM0"), "day");
+        File[] images = directory.listFiles();
         if (images == null) {
+            if (!Files.notExists(directory.toPath())) failed.add(directory.getPath());
             return 0;
         }
         int copied = 0;
@@ -167,6 +189,7 @@ public final class JourneyMapImport {
                     copied++;
                 }
             } catch (IOException | RuntimeException e) {
+                failed.add(image.getPath());
                 Log.LOGGER.warn("Could not copy the JourneyMap region {}", image, e);
             }
         }
@@ -177,11 +200,13 @@ public final class JourneyMapImport {
     private static boolean copyRegion(File image, File target, int rx, int rz) throws IOException {
         BufferedImage picture = ImageIO.read(image);
         if (picture == null || picture.getWidth() != MapRegion.SIZE || picture.getHeight() != MapRegion.SIZE) {
-            return false;
+            throw new IOException("Unexpected JourneyMap image " + image);
         }
         int[] colors = picture.getRGB(0, 0, MapRegion.SIZE, MapRegion.SIZE, null, 0, MapRegion.SIZE);
         File file = MapRegion.getFile(target, rx, rz);
-        MapRegion region = file.isFile() ? MapRegion.read(file, rx, rz) : new MapRegion(rx, rz);
+        SafeFile.Loaded<MapRegion> loaded = MapRegion.load(file, rx, rz, new MapRegion.IoTrace());
+        if (!loaded.writable() || loaded.state == SafeFile.State.DAMAGED) throw new IOException("Unavailable " + file);
+        MapRegion region = loaded.value == null ? new MapRegion(rx, rz) : loaded.value;
         long time = Math.max(1, image.lastModified());
         boolean any = false;
         boolean[] chunks = new boolean[MapRegion.CHUNKS * MapRegion.CHUNKS];
@@ -214,27 +239,21 @@ public final class JourneyMapImport {
     }
 
     /** JourneyMap's waypoints, one file each; returns how many were added. */
-    private static int copyWaypoints(File folder) {
+    private static int copyWaypoints(File folder, List<String> failed) {
         File[] files = folder.listFiles(
             file -> file.isFile() && file.getName()
                 .endsWith(".json"));
         if (files == null || files.length == 0) {
+            if (files == null && !Files.notExists(folder.toPath())) failed.add(folder.getPath());
             return 0;
         }
         WaypointManager manager = WaypointManager.INSTANCE;
         List<Waypoint> added = new ArrayList<>();
         for (File file : files) {
-            JsonObject json;
             try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8)) {
                 JsonElement element = new JsonParser().parse(reader);
-                if (!element.isJsonObject()) {
-                    continue;
-                }
-                json = element.getAsJsonObject();
-            } catch (IOException | RuntimeException e) {
-                Log.LOGGER.warn("Could not read the JourneyMap waypoint {}", file, e);
-                continue;
-            }
+                if (!element.isJsonObject()) throw new IOException("Expected a waypoint object");
+                JsonObject json = element.getAsJsonObject();
             String name = string(json, "name", "");
             int x = number(json, "x"), y = number(json, "y"), z = number(json, "z");
             int color = (number(json, "r") & 0xFF) << 16 | (number(json, "g") & 0xFF) << 8 | number(json, "b") & 0xFF;
@@ -261,12 +280,17 @@ public final class JourneyMapImport {
                 waypoint.group = GROUP;
                 added.add(waypoint);
             }
+            } catch (IOException | RuntimeException e) {
+                failed.add(file.getPath());
+                Log.LOGGER.warn("Could not read the JourneyMap waypoint {}", file, e);
+            }
         }
         if (added.isEmpty()) {
             return 0;
         }
         manager.createGroup(GROUP);
         manager.addWaypoints(added);
+        if (!manager.saveChecked()) failed.add("waypoints.json");
         return added.size();
     }
 

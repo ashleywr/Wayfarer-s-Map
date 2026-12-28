@@ -94,7 +94,12 @@ public class WaypointManager {
     }
 
     public void save() {
-        if (file == null || readOnly) return;
+        saveChecked();
+    }
+
+    /** Importers may mark a batch finished only after a successful write. */
+    public boolean saveChecked() {
+        if (file == null || readOnly) return false;
         try {
             if (backupNeeded) {
                 SafeFile.replace(backup(), out -> Files.copy(file.toPath(), out));
@@ -103,8 +108,10 @@ public class WaypointManager {
             JsonFile.write(file, GSON.toJson(data));
         } catch (Exception e) {
             Log.LOGGER.warn("Could not save waypoints to " + file, e);
+            return false;
         }
         TeamWaypoints.INSTANCE.localChanged();
+        return true;
     }
 
     public List<Waypoint> getWaypoints() {

@@ -86,6 +86,7 @@ public final class ChunkLoadServer {
         int index;
         long done;
         long total;
+        int[] lastCell;
         /** {@code /wf regionload ... full}: the batches are those over the region files, not a whole square. */
         final boolean full;
         final long started;
@@ -164,6 +165,14 @@ public final class ChunkLoadServer {
             java.util.Set<Long> cells = new java.util.HashSet<>();
             regionCells(world, cells);
             orderCells(cells);
+            if (lastCell != null) {
+                index = 0;
+                done = 0;
+                while (index < batches() && compareCells(order[index * 2], order[index * 2 + 1], lastCell[0], lastCell[1]) <= 0) {
+                    int[] box = inner(index++);
+                    done += (long) (box[2] - box[0] + 1) * (box[3] - box[1] + 1);
+                }
+            }
         }
 
         private void regionCells(WorldServer world, java.util.Set<Long> cells) {
@@ -219,16 +228,20 @@ public final class ChunkLoadServer {
             return count;
         }
 
+        private static int compareCells(int x, int z, int otherX, int otherZ) {
+            long distance = (long) x * x + (long) z * z;
+            long other = (long) otherX * otherX + (long) otherZ * otherZ;
+            if (distance != other) return Long.compare(distance, other);
+            return x != otherX ? Integer.compare(x, otherX) : Integer.compare(z, otherZ);
+        }
+
         /** The batches from {@code cells}, nearest to the center first; the total is their chunks. */
         private void orderCells(java.util.Set<Long> cells) {
             List<int[]> list = new ArrayList<>();
             for (long cell : cells) {
                 list.add(new int[] { (int) (cell >> 32), (int) cell });
             }
-            list.sort(
-                (a, b) -> a[0] * a[0] + a[1] * a[1] != b[0] * b[0] + b[1] * b[1]
-                    ? Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1])
-                    : a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));
+            list.sort((a, b) -> compareCells(a[0], a[1], b[0], b[1]));
             order = new int[list.size() * 2];
             total = 0;
             for (int n = 0; n < list.size(); n++) {
@@ -1191,6 +1204,7 @@ public final class ChunkLoadServer {
         release(job, job.previousOuter, job.loading);
         job.previousOuter = job.loading;
         job.loading = null;
+        if (job.full) job.lastCell = new int[] { job.order[job.index * 2], job.order[job.index * 2 + 1] };
         job.index++;
         savePending = true;
         // Now and then, not every few batches: /wf regionload passes many empty ones a tick.
@@ -1559,6 +1573,11 @@ public final class ChunkLoadServer {
                 job.ownerName = tag.getString("ownerName");
                 job.index = tag.getInteger("index");
                 job.done = tag.getLong("done");
+                if (job.full) {
+                    job.total = tag.getLong("total");
+                    int[] last = tag.getIntArray("lastCell");
+                    if (last.length == 2) job.lastCell = last;
+                }
                 if (job.selected != null) {
                     if (job.selected.isEmpty()) continue;
                     job.selectionOrder();
@@ -1636,6 +1655,8 @@ public final class ChunkLoadServer {
             }
             tag.setInteger("index", job.index);
             tag.setLong("done", job.done);
+            tag.setLong("total", job.total);
+            if (job.lastCell != null) tag.setIntArray("lastCell", job.lastCell);
             list.appendTag(tag);
         }
         NBTTagCompound root = new NBTTagCompound();

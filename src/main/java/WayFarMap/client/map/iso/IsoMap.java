@@ -232,6 +232,15 @@ public final class IsoMap implements BlockStore.Listener {
         }
         BlockModels.clear();
         dimensions.clear();
+        clearCaptures();
+        loading.clear();
+        lastCaptureDimension = Integer.MIN_VALUE;
+        worldDirectory = null;
+        IsoLog.close();
+        ViewLog.close();
+    }
+
+    private void clearCaptures() {
         lastCapture.clear();
         captureQueue.clear();
         freshQueue.clear();
@@ -254,13 +263,8 @@ public final class IsoMap implements BlockStore.Listener {
         storedQuietSignatures.clear();
         checking.clear();
         checked.clear();
-        loading.clear();
         inProgress = null;
         captureEpoch++;
-        lastCaptureDimension = Integer.MIN_VALUE;
-        worldDirectory = null;
-        IsoLog.close();
-        ViewLog.close();
     }
 
     private Runnable saveTask() {
@@ -339,16 +343,7 @@ public final class IsoMap implements BlockStore.Listener {
         if (world.provider.dimensionId != lastCaptureDimension) {
             IsoLog
                 .log("DIMENSION_CHANGED queues cleared: fresh=" + freshQueue.size() + " again=" + captureQueue.size());
-            captureQueue.clear();
-            freshQueue.clear();
-            partial.clear();
-            copiedWhileLoaded.clear();
-            unfinished.clear();
-            earlyStored.clear();
-            modelsCopy.clear();
-            parked.clear();
-            refreshing.clear();
-            inProgress = null;
+            clearCaptures();
             return false;
         }
         // A chunk takes a fraction of a millisecond, more with models.
@@ -737,27 +732,7 @@ public final class IsoMap implements BlockStore.Listener {
         int dimensionId = world.provider.dimensionId;
         if (dimensionId != lastCaptureDimension) {
             IsoLog.log("DIMENSION " + lastCaptureDimension + " -> " + dimensionId + ": queues cleared");
-            lastCapture.clear();
-            captureQueue.clear();
-            freshQueue.clear();
-            partial.clear();
-            copiedWhileLoaded.clear();
-            unfinished.clear();
-            earlyStored.clear();
-            modelsCopy.clear();
-            parked.clear();
-            signatures.clear();
-            quietSignatures.clear();
-            storedAt.clear();
-            noisy.clear();
-            early.clear();
-            refreshing.clear();
-            storedSignatures.clear();
-            storedQuietSignatures.clear();
-            checking.clear();
-            checked.clear();
-            inProgress = null;
-            captureEpoch++;
+            clearCaptures();
             lastCaptureDimension = dimensionId;
         }
         long key = ((long) chunk.xPosition << 32) | (chunk.zPosition & 0xFFFFFFFFL);

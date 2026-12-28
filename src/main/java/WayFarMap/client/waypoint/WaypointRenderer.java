@@ -288,7 +288,7 @@ public class WaypointRenderer {
         if (fullName) {
             return waypoint.name;
         }
-        return Theme.ellipsize(Minecraft.getMinecraft().fontRenderer, waypoint.name, Config.waypointLabelMaxWidth);
+        return Theme.ellipsize(Minecraft.getMinecraft().fontRenderer, waypoint.name, Config.waypointLabelMaxWidth.get());
     }
 
     /** Pictures of icons asked for while the world was drawn are taken here, in the inventory's own state. */
@@ -317,7 +317,7 @@ public class WaypointRenderer {
             return;
         }
         int dimension = mc.theWorld.provider.dimensionId;
-        if (Config.waypointsInWorld && MapManager.INSTANCE.getDimension() != null) {
+        if (Config.waypointsInWorld.get() && MapManager.INSTANCE.getDimension() != null) {
             List<Waypoint> waypoints = WaypointManager.INSTANCE.getVisibleWaypoints(dimension);
             // Beams first: the markers are drawn over everything.
             for (Waypoint waypoint : waypoints) {
@@ -350,7 +350,7 @@ public class WaypointRenderer {
 
     /** Tracked ore veins and Thaumcraft nodes get a beam over them in the world ({@link Config#trackedStyle}). */
     public static boolean trackedBeams() {
-        return Config.trackedStyle == Config.TRACKED_BEAM;
+        return Config.trackedStyle.get() == Config.TRACKED_BEAM;
     }
 
     /**
@@ -379,7 +379,7 @@ public class WaypointRenderer {
         double y = -RenderManager.renderPosY;
         double z = blockZ - RenderManager.renderPosZ;
         double distance = Math.sqrt((x + 0.5) * (x + 0.5) + (z + 0.5) * (z + 0.5));
-        if (limited && Config.waypointMaxDistance > 0 && distance > Config.waypointMaxDistance) {
+        if (limited && Config.waypointMaxDistance.get() > 0 && distance > Config.waypointMaxDistance.get()) {
             return;
         }
         double height = Math.max(1, mc.theWorld.getHeight());
@@ -503,7 +503,7 @@ public class WaypointRenderer {
             waypoint.outlineColor,
             picture,
             alpha,
-            Config.waypointWorldLabels == Config.LABELS_HOVER
+            Config.waypointWorldLabels.get() == Config.LABELS_HOVER
                 ? LABEL_SHOWN.computeIfAbsent(waypoint, w -> new Smooth(0))
                 : null,
             symbol != null);
@@ -519,15 +519,15 @@ public class WaypointRenderer {
      * fading out smoothly closer, gone at {@link Config#waypointFadeEnd}; always all of it with the fading off.
      */
     private static float nearFade(Waypoint waypoint) {
-        if (!Config.waypointFadeNear) {
+        if (!Config.waypointFadeNear.get()) {
             return 1f;
         }
         double dx = waypoint.x + 0.5 - RenderManager.renderPosX;
         double dy = waypoint.y + 0.5 - RenderManager.renderPosY;
         double dz = waypoint.z + 0.5 - RenderManager.renderPosZ;
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double end = Math.max(0, Config.waypointFadeEnd);
-        double start = Math.max(end + 1, Config.waypointFadeStart);
+        double end = Math.max(0, Config.waypointFadeEnd.get());
+        double start = Math.max(end + 1, Config.waypointFadeStart.get());
         if (distance >= start) {
             return 1f;
         }
@@ -590,7 +590,7 @@ public class WaypointRenderer {
         double dy = y + 0.5 - RenderManager.renderPosY;
         double dz = z - RenderManager.renderPosZ;
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (distance < 0.5 || (limited && Config.waypointMaxDistance > 0 && distance > Config.waypointMaxDistance)) {
+        if (distance < 0.5 || (limited && Config.waypointMaxDistance.get() > 0 && distance > Config.waypointMaxDistance.get())) {
             return;
         }
         // Far markers are drawn closer (inside the view distance) and scaled to look as if they were at their real
@@ -598,8 +598,8 @@ public class WaypointRenderer {
         // they reach the minimum on-screen size, from where they stop shrinking so they stay readable.
         double viewDistance = Math.min(distance, 48.0);
         double factor = viewDistance / distance;
-        double apparentSize = Math.max(Config.waypointMinScale, Math.min(1.0, NEAR_DISTANCE / distance));
-        float scale = (float) (0.0045 * Config.waypointScale * Math.max(viewDistance, 5.0) * apparentSize);
+        double apparentSize = Math.max(Config.waypointMinScale.get(), Math.min(1.0, NEAR_DISTANCE / distance));
+        float scale = (float) (0.0045 * Config.waypointScale.get() * Math.max(viewDistance, 5.0) * apparentSize);
         float labelAlpha = alpha;
         if (label != null) {
             labelAlpha *= (float) label.update(lookedAt(dx * factor, dy * factor, dz * factor, scale) ? 1 : 0, 14);
@@ -630,7 +630,7 @@ public class WaypointRenderer {
         int nameWidth = font.getStringWidth(name);
         int distanceWidth = font.getStringWidth(distanceText);
         // The distance on the name's line, right of it, or on a line of its own under it.
-        boolean inline = Config.waypointDistanceInline && !name.isEmpty();
+        boolean inline = Config.waypointDistanceInline.get() && !name.isEmpty();
         int gap = inline ? font.getStringWidth(" ") : 0;
         int boxHalf = (inline ? nameWidth + gap + distanceWidth : Math.max(nameWidth, distanceWidth)) / 2 + 3;
         // The anchor is the icon's middle: the box starts just under the icon.
@@ -709,7 +709,7 @@ public class WaypointRenderer {
         double cos = (x * lookX + y * lookY + z * lookZ) / length;
         double angle = Math.acos(Math.max(-1, Math.min(1, cos)));
         // The icon itself, and around it as far as set: it needn't be aimed at exactly.
-        double zone = Math.toRadians(Math.max(0, Config.waypointLookZone));
+        double zone = Math.toRadians(Math.max(0, Config.waypointLookZone.get()));
         return angle <= Math.max(LOOK_ANGLE_MIN, Math.atan(10 * scale / length)) + zone;
     }
 

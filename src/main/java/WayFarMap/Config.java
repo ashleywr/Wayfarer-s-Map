@@ -360,36 +360,36 @@ public static final BoolOption entityIcons;
 public static final IntOption entityIconLimit;
 public static final IntOption entityVerticalRange;
 
-    public static boolean waypointsInWorld = true;
-    public static boolean waypointsOnMinimap = true;
+public static final BoolOption waypointsInWorld;
+public static final BoolOption waypointsOnMinimap;
     /** Size of waypoint markers on the minimap, in GUI pixels. */
-    public static int minimapWaypointSize = 8;
+public static final IntOption minimapWaypointSize;
     /** When waypoint names show: always, or only for the one under the mouse (in the world: looked at). */
     public static final int LABELS_ALWAYS = 0, LABELS_HOVER = 1;
     /** Waypoint names on the world map (2D and 3D): always, or only the one under the mouse. */
-    public static int waypointMapLabels = LABELS_ALWAYS;
+public static final ChoiceOption waypointMapLabels;
     /** Waypoint names in the world: always, or only for the one the crosshair is on (the icon alone before). */
-    public static int waypointWorldLabels = LABELS_ALWAYS;
+public static final ChoiceOption waypointWorldLabels;
     /** How far off a waypoint's icon the crosshair may be for its name to show, in degrees. */
-    public static int waypointLookZone = 4;
-    public static int waypointMaxDistance = 0;
-    public static double waypointScale = 1.0;
-    public static double waypointMinScale = 0.35;
+public static final IntOption waypointLookZone;
+public static final IntOption waypointMaxDistance;
+public static final DoubleOption waypointScale;
+public static final DoubleOption waypointMinScale;
     /** In-world waypoints fade out when the player comes near: in full from fadeStart blocks, gone at fadeEnd. */
-    public static boolean waypointFadeNear = true;
-    public static int waypointFadeStart = 12, waypointFadeEnd = 3;
-    public static int waypointLabelMaxWidth = 100;
+public static final BoolOption waypointFadeNear;
+public static final IntOption waypointFadeStart, waypointFadeEnd;
+public static final IntOption waypointLabelMaxWidth;
     /** In the world, the distance is written right of the waypoint's name instead of on a line under it. */
-    public static boolean waypointDistanceInline = false;
-    public static boolean deathWaypoints = true;
-    public static int deathWaypointsKeep = 20;
+public static final BoolOption waypointDistanceInline;
+public static final BoolOption deathWaypoints;
+public static final IntOption deathWaypointsKeep;
     /** With OpenBlocks: the death waypoint is removed once the player's grave there is gone (emptied or broken). */
-    public static boolean deathWaypointsGrave = true;
+public static final BoolOption deathWaypointsGrave;
     /** How a tracked ore vein or Thaumcraft node shows in the world: its marker, or the marker and a beam. */
     public static final int TRACKED_MARKER = 0, TRACKED_BEAM = 1;
-    public static int trackedStyle = TRACKED_MARKER;
+public static final ChoiceOption trackedStyle;
     /** Waypoints teammates share are shown as they come; a waypoint group can say otherwise for itself. */
-    public static boolean teamWaypointsShown = true;
+public static final BoolOption teamWaypointsShown;
 
     public static final List<Option> OPTIONS = new ArrayList<>();
 
@@ -692,189 +692,49 @@ public static final IntOption entityVerticalRange;
         c = CATEGORY_WAYPOINTS;
         group("where");
         parent(null);
-        bool(
-            c,
-            "showInWorld",
-            "Show waypoint markers in the world.",
-            true,
-            () -> waypointsInWorld,
-            v -> waypointsInWorld = v);
+        waypointsInWorld = bool(c, "showInWorld", "Show waypoint markers in the world.", true);
         parent("showInWorld");
-        integer(
-            c,
-            "maxDistance",
-            "Waypoints farther than this many blocks are not shown in the world. 0 = no limit.",
-            0,
-            0,
-            10000,
-            100,
-            () -> waypointMaxDistance,
-            v -> waypointMaxDistance = v);
+        waypointMaxDistance = integer(c, "maxDistance", "Waypoints farther than this many blocks are not shown in the world. 0 = no limit.", 0, 0, 10000, 100);
         parent("showInWorld");
-        bool(
-            c,
-            "fadeNear",
-            "In-world waypoints (marker and beam) fade out smoothly as you come near them.",
-            true,
-            () -> waypointFadeNear,
-            v -> waypointFadeNear = v);
+        waypointFadeNear = bool(c, "fadeNear", "In-world waypoints (marker and beam) fade out smoothly as you come near them.", true);
         parent("fadeNear");
-        integer(
-            c,
-            "fadeStart",
-            "In-world waypoints start fading this many blocks away.",
-            12,
-            2,
-            64,
-            1,
-            () -> waypointFadeStart,
-            v -> waypointFadeStart = v);
-        integer(
-            c,
-            "fadeEnd",
-            "In-world waypoints are gone this many blocks away (closer than where they start fading).",
-            3,
-            0,
-            32,
-            1,
-            () -> waypointFadeEnd,
-            v -> waypointFadeEnd = v);
+        waypointFadeStart = integer(c, "fadeStart", "In-world waypoints start fading this many blocks away.", 12, 2, 64, 1);
+        waypointFadeEnd = integer(c, "fadeEnd", "In-world waypoints are gone this many blocks away (closer than where they start fading).", 3, 0, 32, 1);
         parent(null);
-        bool(
-            c,
-            "showOnMinimap",
-            "Show waypoints on the minimap.",
-            true,
-            () -> waypointsOnMinimap,
-            v -> waypointsOnMinimap = v);
+        waypointsOnMinimap = bool(c, "showOnMinimap", "Show waypoints on the minimap.", true);
         parent("showOnMinimap");
-        integer(
-            c,
-            "minimapSize",
-            "Size of waypoint markers on the minimap, in pixels.",
-            8,
-            4,
-            12,
-            2,
-            () -> minimapWaypointSize,
-            v -> minimapWaypointSize = v);
+        minimapWaypointSize = integer(c, "minimapSize", "Size of waypoint markers on the minimap, in pixels.", 8, 4, 12, 2);
         group("size");
         parent("showInWorld");
-        decimal(
-            c,
-            "scale",
-            "Size of in-world waypoints (1.0 = default).",
-            1.0,
-            0.25,
-            3.0,
-            0.05,
-            () -> waypointScale,
-            v -> waypointScale = v);
-        decimal(
-            c,
-            "minScale",
-            "In-world waypoints shrink with distance down to this fraction of their close-up size, then stop.",
-            0.35,
-            0.05,
-            1.0,
-            0.05,
-            () -> waypointMinScale,
-            v -> waypointMinScale = v);
+        waypointScale = decimal(c, "scale", "Size of in-world waypoints (1.0 = default).", 1.0, 0.25, 3.0, 0.05);
+        waypointMinScale = decimal(c, "minScale", "In-world waypoints shrink with distance down to this fraction of their close-up size, then stop.", 0.35, 0.05, 1.0, 0.05);
         group("names");
         parent(null);
-        integer(
-            c,
-            "labelMaxWidth",
-            "Maximum width of waypoint names on the maps and in the world, in pixels; longer names end with '...'.",
-            100,
-            30,
-            300,
-            10,
-            () -> waypointLabelMaxWidth,
-            v -> waypointLabelMaxWidth = v);
-        choice(
-            c,
-            "mapLabels",
-            "Waypoint names on the world map (2D and 3D): always, or only for the waypoint under the mouse.",
-            0,
-            new String[] { "always", "hover" },
-            () -> waypointMapLabels,
-            v -> waypointMapLabels = v);
+        waypointLabelMaxWidth = integer(c, "labelMaxWidth", "Maximum width of waypoint names on the maps and in the world, in pixels; longer names end with '...'.", 100, 30, 300, 10);
+        waypointMapLabels = choice(c, "mapLabels", "Waypoint names on the world map (2D and 3D): always, or only for the waypoint under the mouse.", 0, new String[] { "always", "hover" });
         parent("showInWorld");
-        bool(
-            c,
-            "distanceInline",
-            "In the world, write the distance right of the waypoint's name instead of on a line under it.",
-            false,
-            () -> waypointDistanceInline,
-            v -> waypointDistanceInline = v);
-        choice(
-            c,
-            "worldLabels",
-            "Waypoint names in the world: always, or only for the waypoint the crosshair is on (its icon alone "
-                + "before).",
-            0,
-            new String[] { "always", "look" },
-            () -> waypointWorldLabels,
-            v -> waypointWorldLabels = v);
+        waypointDistanceInline = bool(c, "distanceInline", "In the world, write the distance right of the waypoint's name instead of on a line under it.", false);
+        waypointWorldLabels = choice(c, "worldLabels", "Waypoint names in the world: always, or only for the waypoint the crosshair is on (its icon alone " + "before).", 0, new String[] { "always", "look" });
         // Only used when names show for the waypoint looked at.
-        when(() -> waypointWorldLabels == LABELS_HOVER);
-        integer(
-            c,
-            "lookZone",
-            "With names shown when looked at: how far off the waypoint's icon the crosshair may be, in degrees.",
-            4,
-            0,
-            20,
-            1,
-            () -> waypointLookZone,
-            v -> waypointLookZone = v);
+        when(() -> waypointWorldLabels.get() == LABELS_HOVER);
+        waypointLookZone = integer(c, "lookZone", "With names shown when looked at: how far off the waypoint's icon the crosshair may be, in degrees.", 4, 0, 20, 1);
         parent(null);
         group("death");
         parent(null);
-        bool(c, "deathPoints", "Place a waypoint where you die.", true, () -> deathWaypoints, v -> deathWaypoints = v);
+        deathWaypoints = bool(c, "deathPoints", "Place a waypoint where you die.", true);
         parent("deathPoints");
-        integer(
-            c,
-            "deathPointsKeep",
-            "How many death waypoints to keep; older ones are removed.",
-            20,
-            1,
-            100,
-            1,
-            () -> deathWaypointsKeep,
-            v -> deathWaypointsKeep = v);
-        bool(
-            c,
-            "deathPointsGrave",
-            "With OpenBlocks: remove the death waypoint once your grave next to it is gone (emptied or broken).",
-            true,
-            () -> deathWaypointsGrave,
-            v -> deathWaypointsGrave = v);
+        deathWaypointsKeep = integer(c, "deathPointsKeep", "How many death waypoints to keep; older ones are removed.", 20, 1, 100, 1);
+        deathWaypointsGrave = bool(c, "deathPointsGrave", "With OpenBlocks: remove the death waypoint once your grave next to it is gone (emptied or broken).", true);
         parent(null);
         tab(TAB_MOD_LAYERS);
         group("tracked");
         parent(null);
-        choice(
-            c,
-            "trackedStyle",
-            "How a tracked ore vein or Thaumcraft node shows in the world: 0 = its marker, 1 = its marker and a beam.",
-            TRACKED_MARKER,
-            new String[] { "marker", "beam" },
-            () -> trackedStyle,
-            v -> trackedStyle = v);
+        trackedStyle = choice(c, "trackedStyle", "How a tracked ore vein or Thaumcraft node shows in the world: 0 = its marker, 1 = its marker and a beam.", TRACKED_MARKER, new String[] { "marker", "beam" });
         parent(null);
         tab(null);
         group("team");
         parent(null);
-        bool(
-            c,
-            "teamShown",
-            "Show the waypoints teammates share as soon as they come. Off: they come hidden, to be shown one by one. "
-                + "A waypoint group can be set to do otherwise, in the waypoint list.",
-            true,
-            () -> teamWaypointsShown,
-            v -> teamWaypointsShown = v);
+        teamWaypointsShown = bool(c, "teamShown", "Show the waypoints teammates share as soon as they come. Off: they come hidden, to be shown one by one. " + "A waypoint group can be set to do otherwise, in the waypoint list.", true);
 
         c = CATEGORY_LOGS;
         group("logs");

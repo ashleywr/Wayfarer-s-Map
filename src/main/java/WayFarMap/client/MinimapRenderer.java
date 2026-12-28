@@ -303,7 +303,7 @@ public class MinimapRenderer {
                 : () -> drawLayers(mc, dimension, px, pz, scale, size, rotation, partialTicks, pixelsPerUnit);
             drawContents(mc, x, y, size, pixelsPerUnit, screenLeft, screenTop, preview, round, diorama, contents);
             if (!diorama) {
-                if (Config.waypointsOnMinimap) {
+                if (Config.waypointsOnMinimap.get()) {
                     drawWaypoints(mc, px, pz, scale, x, y, size, round, rotation);
                 }
                 MapDrawer.drawPlayerArrow(centerX, centerY, yaw + rotation, 3.5f);
@@ -710,7 +710,7 @@ public class MinimapRenderer {
     private static void drawWaypoints(Minecraft mc, double px, double pz, double scale, int x, int y, int size,
         boolean round, float rotation) {
         double half = size / 2.0;
-        float markerSize = Config.minimapWaypointSize;
+        float markerSize = Config.minimapWaypointSize.get();
         // Markers at the edge stay whole inside it, with their outline.
         double limit = half - markerSize / 2 - 1;
         for (Waypoint waypoint : WaypointManager.INSTANCE.getVisibleWaypoints(mc.theWorld.provider.dimensionId)) {

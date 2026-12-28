@@ -51,7 +51,7 @@ public class DeathMarker {
      */
     public static void graveRemoved(int dimension, int x, int y, int z, String owner) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!Config.deathWaypointsGrave || mc.thePlayer == null
+        if (!Config.deathWaypointsGrave.get() || mc.thePlayer == null
             || owner == null
             || !owner.equals(mc.thePlayer.getCommandSenderName())
             || !WaypointManager.INSTANCE.isLoaded()) {
@@ -102,7 +102,7 @@ public class DeathMarker {
             marked = false;
             return;
         }
-        if (marked || !Config.deathWaypoints || !WaypointManager.INSTANCE.isLoaded()) {
+        if (marked || !Config.deathWaypoints.get() || !WaypointManager.INSTANCE.isLoaded()) {
             return;
         }
         marked = true;
@@ -120,6 +120,6 @@ public class DeathMarker {
             waypoint,
             Lang.format("wayfarmap.death.group"),
             Lang.allTranslations("wayfarmap.death.group"),
-            Config.deathWaypointsKeep);
+            Config.deathWaypointsKeep.get());
     }
 }

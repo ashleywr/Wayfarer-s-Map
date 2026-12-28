@@ -530,7 +530,7 @@ public class WaypointManager {
     private boolean showsIncoming(String groupName) {
         WaypointGroup group = getGroup(groupName);
         int incoming = group == null ? WaypointGroup.INCOMING_DEFAULT : group.incoming;
-        return incoming == WaypointGroup.INCOMING_DEFAULT ? Config.teamWaypointsShown
+        return incoming == WaypointGroup.INCOMING_DEFAULT ? Config.teamWaypointsShown.get()
             : incoming == WaypointGroup.INCOMING_SHOWN;
     }
 

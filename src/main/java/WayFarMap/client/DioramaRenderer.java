@@ -199,7 +199,7 @@ final class DioramaRenderer {
         GL11.glEnable(GL11.GL_BLEND);
         OpenGlHelper
             .glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        if (Config.waypointsOnMinimap) {
+        if (Config.waypointsOnMinimap.get()) {
             drawWaypoints();
         }
         if (Config.minimapPlayerNames.get()) {
@@ -368,7 +368,7 @@ final class DioramaRenderer {
             double x = center + (dx * cos - dz * sin) * factor * scale;
             double y = feet + ((dx * sin + dz * cos) * factor * SIN - dy * COS) * scale;
             if (Math.abs(x - center) > playerScale || Math.abs(y - center) > playerScale) {
-                WaypointRenderer.drawMapMarker(point, x, y, Config.minimapWaypointSize, false);
+                WaypointRenderer.drawMapMarker(point, x, y, Config.minimapWaypointSize.get(), false);
             }
         }
     }

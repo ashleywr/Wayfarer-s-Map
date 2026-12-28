@@ -10,6 +10,7 @@ import WayFarMap.client.integration.Mods;
 import WayFarMap.client.integration.OpisLayer;
 import WayFarMap.client.integration.ProspectingLayer;
 import WayFarMap.client.map.ChunkLoadView;
+import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.waypoint.ItemSprites;
 import WayFarMap.client.waypoint.WaypointManager;
 import WayFarMap.io.SafeFile;
@@ -27,7 +28,7 @@ public final class WorldCleanup {
 
     /** The world of the last tick; weak, not to be what keeps it. */
     private WeakReference<World> last = new WeakReference<>(null);
-    private boolean inWorld;
+    private boolean inWorld, cleanedExports;
 
     private WorldCleanup() {}
 
@@ -72,6 +73,10 @@ public final class WorldCleanup {
         last = new WeakReference<>(world);
         inWorld = world != null;
         if (inWorld) {
+            if (!cleanedExports) {
+                cleanedExports = true;
+                MapExport.cleanOldExports();
+            }
             // Asks the new server for the rights, so they are known by the time the map is opened.
             Mods.isOpisAllowed();
         }

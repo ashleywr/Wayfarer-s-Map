@@ -2,6 +2,7 @@ package WayFarMap.client.map.export;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -222,7 +223,25 @@ public final class MapExport {
         }
     }
 
+    private static final String WORK_PREFIX = ".wayfarer-export-";
+
+    public static void cleanOldExports() {
+        File directory = folder();
+        Thread cleanup = new Thread(() -> {
+            File[] files = directory.listFiles();
+            if (files == null) return;
+            long cutoff = System.currentTimeMillis() - 86400000L;
+            for (File file : files) {
+                if (file.getName().matches("[.]wayfarer-export-[0-9]+") && file.isDirectory()
+                    && file.lastModified() < cutoff) TilePyramid.deleteTree(file);
+            }
+        }, "WayFarMap export cleanup");
+        cleanup.setDaemon(true);
+        cleanup.start();
+    }
+
     private static void write(Batch current, Job job, Request request) {
+        File staging = null;
         try {
             TilePyramid.Progress progress = new TilePyramid.Progress() {
 
@@ -237,16 +256,14 @@ public final class MapExport {
                     job.done = done;
                 }
             };
-            int tiles;
-            if (job.site) {
-                tiles = TilePyramid.write(request.source, request.info, job.folder, progress);
-            } else {
-                File parent = job.folder.getParentFile();
-                if (!parent.isDirectory() && !parent.mkdirs()) {
-                    throw new IOException("Could not create " + parent);
-                }
-                tiles = TilePyramid.writePicture(request.source, job.folder, progress);
-            }
+            File root = job.folder.getParentFile();
+            Files.createDirectories(root.toPath());
+            staging = Files.createTempDirectory(root.toPath(), WORK_PREFIX).toFile();
+            File output = new File(staging, job.site ? "page" : "image.png");
+            int tiles = job.site ? TilePyramid.write(request.source, request.info, output, progress)
+                : TilePyramid.writePicture(request.source, output, progress);
+            if (current.cancelled) throw new TilePyramid.CancelledException();
+            Files.move(output.toPath(), job.folder.toPath());
             WayFarMap.LOG.info("Exported the map ({} tiles) to {}", tiles, job.folder);
             job.result = "done";
         } catch (TilePyramid.CancelledException e) {
@@ -256,6 +273,8 @@ public final class MapExport {
             WayFarMap.LOG.warn("Could not export the map", t);
             job.failed = true;
             job.result = t.getMessage() == null ? t.toString() : t.getMessage();
+        } finally {
+            if (staging != null) TilePyramid.deleteTree(staging);
         }
     }
 

@@ -23,7 +23,7 @@ import net.minecraft.util.EnumChatFormatting;
 import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.map.MapManager;
-import WayFarMap.client.map.iso.IsoExport;
+import WayFarMap.client.map.iso.FreeShots;
 
 /**
  * Saves the whole map, flat or 3D, under {@code screenshots/wayfarmap/}: as one picture, or as a folder that a browser
@@ -158,11 +158,17 @@ public final class MapExport {
         return new File(new File(Minecraft.getMinecraft().mcDataDir, "screenshots"), "wayfarmap");
     }
 
-    /** Stops the running export, and the pictures still waiting; what was written so far stays. */
+    public static boolean cancelled() {
+        Batch current = batch;
+        return current != null && current.cancelled;
+    }
+
+    /** Stops the running export and the pictures still waiting. */
     public static void cancel() {
         Batch current = batch;
         if (current != null) {
             current.cancelled = true;
+            FreeShots.cancel();
         }
     }
 
@@ -187,7 +193,6 @@ public final class MapExport {
         }
         String date = new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date());
         Batch current = new Batch(requests.size());
-        TilePyramid.Source source = requests.get(0).source;
         batch = current;
         List<Future<?>> saving = MapManager.INSTANCE.saveAll();
         List<Request> copy = new ArrayList<>(requests);
@@ -284,6 +289,11 @@ public final class MapExport {
             job.failed = true;
             job.result = "cancelled";
         } catch (Throwable t) {
+            if (current.cancelled) {
+                job.failed = true;
+                job.result = "cancelled";
+                return;
+            }
             Log.LOGGER.warn("Could not export the map", t);
             job.failed = true;
             job.skipped = request.source.skippedRegions();

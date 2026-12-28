@@ -118,10 +118,23 @@ public final class FreeShots {
         return INSTANCE.get(look, tu, tv);
     }
 
+    public static void cancel() {
+        synchronized (INSTANCE.lock) {
+            for (Block block : INSTANCE.blocks.values()) {
+                if (block.tiles == null) block.failed = "cancelled";
+            }
+            INSTANCE.current = null;
+            INSTANCE.queue.clear();
+            INSTANCE.blocks.clear();
+            INSTANCE.lock.notifyAll();
+        }
+    }
+
     private int[] get(Look look, int tu, int tv) throws IOException {
         int bu = Math.floorDiv(tu, BLOCK), bv = Math.floorDiv(tv, BLOCK);
         String key = look.id + ":" + bu + ":" + bv;
         synchronized (lock) {
+            if (MapExport.cancelled()) throw new IOException("cancelled");
             Block block = blocks.get(key);
             if (block == null) {
                 block = new Block(look, bu, bv);
@@ -175,7 +188,12 @@ public final class FreeShots {
             block = current;
         }
         if (block == null) {
-            if (!busy() && !MapExport.running()) FreeView.releaseExport();
+            if (!busy() && !MapExport.running()) {
+                synchronized (lock) {
+                    blocks.clear();
+                }
+                FreeView.releaseExport();
+            }
             if (framebuffer != null && !busy()) {
                 // Done: the buffer's memory back.
                 framebuffer.release();

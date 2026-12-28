@@ -1299,3 +1299,6 @@ wayfarmap.gui.load_missing_unreadable=Пропущено нечитаемых р
 wayfarmap.tp.denied=Телепортация недоступна для этого игрока.
 wayfarmap.tp.invalid=Измерение или координаты недоступны.
 wayfarmap.tp.unsafe=В этой точке нет безопасного места.
+wayfarmap.gui.confirm_unload=Выгрузить чанки (%s)?
+wayfarmap.gui.confirm_unclaim=Снять приват с чанков (%s)?
+wayfarmap.gui.confirm_both=Выгрузить чанки и снять приват (%s)?

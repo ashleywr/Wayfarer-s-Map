@@ -1299,3 +1299,6 @@ wayfarmap.gui.load_missing_unreadable=Пропущено нечитабельн�
 wayfarmap.tp.denied=Телепортація зараз недоступна.
 wayfarmap.tp.invalid=Вимір або координати недоступні.
 wayfarmap.tp.unsafe=Немає безпечного місця для приземлення.
+wayfarmap.gui.confirm_unload=Вивантажити чанки (%s)?
+wayfarmap.gui.confirm_unclaim=Зняти приват із чанків (%s)?
+wayfarmap.gui.confirm_both=Вивантажити чанки й зняти приват (%s)?

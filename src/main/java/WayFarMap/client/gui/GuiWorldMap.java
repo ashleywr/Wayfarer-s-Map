@@ -4451,8 +4451,24 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         claimButton = -1;
-        ClaimsLayer.apply(claimAction, new ArrayList<>(claimSelection));
+        int action = claimAction;
+        List<Long> selection = new ArrayList<>(claimSelection);
         claimSelection.clear();
+        if (selection.size() > 10 && (action == ClaimsLayer.UNCLAIM || action == ClaimsLayer.UNLOAD
+            || action == ClaimsLayer.UNLOAD_AND_UNCLAIM)) {
+            int dimension = viewDimension();
+            String key = action == ClaimsLayer.UNLOAD ? "unload"
+                : action == ClaimsLayer.UNCLAIM ? "unclaim" : "both";
+            String question = Lang.format("wayfarmap.gui.confirm_" + key, selection.size());
+            mc.displayGuiScreen(new net.minecraft.client.gui.GuiYesNo((yes, id) -> {
+                if (yes && mc.theWorld != null && mc.theWorld.provider.dimensionId == dimension) {
+                    ClaimsLayer.apply(action, selection);
+                }
+                mc.displayGuiScreen(this);
+            }, question, "", 0));
+        } else {
+            ClaimsLayer.apply(action, selection);
+        }
     }
 
     @Override

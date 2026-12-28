@@ -30,7 +30,7 @@ public final class ShareNetwork {
 
     /** 3: team waypoints ({@link Waypoints}), sent only when both sides say at least that. */
     public static final int MAP_SYNC_PROTOCOL = 6;
-    public static final int PROTOCOL = 5;
+    public static final int PROTOCOL = MAP_SYNC_PROTOCOL;
     public static final int WAYPOINTS_PROTOCOL = 3;
     /** 4: AE2 wireless access points ({@link Wireless}), sent only to clients that say at least that. */
     public static final int WIRELESS_PROTOCOL = 4;

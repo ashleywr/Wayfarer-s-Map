@@ -102,11 +102,8 @@ public abstract class ScaledScreen extends GuiScreen {
 
     /** Screen pixels per GUI pixel of the mod's screens. */
     public static int factor(Minecraft mc) {
-        if (Config.uiScale > 0) {
-            return Config.uiScale;
-        }
-        int fit = Math.min(mc.displayWidth / MIN_WIDTH, mc.displayHeight / MIN_HEIGHT);
-        return Math.max(1, fit);
+        int fit = Math.max(1, Math.min(mc.displayWidth / MIN_WIDTH, mc.displayHeight / MIN_HEIGHT));
+        return Config.uiScale > 0 ? Math.min(fit, Config.uiScale) : fit;
     }
 
     /**

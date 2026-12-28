@@ -246,6 +246,7 @@ public class GuiMapPictures extends ScaledScreen {
 
     /** Button waiting for its second click, and since when. */
     private int armed = -1;
+    private File armedPicture;
     private long armedAt;
     /** A short message at the bottom, its color and when it was given (set from other threads too). */
     private volatile String toast;
@@ -636,6 +637,8 @@ public class GuiMapPictures extends ScaledScreen {
 
     /** Lists the pictures again, letting go of the small pictures of the ones gone. */
     private void refresh() {
+        armed = -1;
+        armedPicture = null;
         seenFinished = MapExport.finished();
         File shown = viewing >= 0 && viewing < pictures.size() ? pictures.get(viewing).root : null;
         allPictures = MapPictures.list();
@@ -1083,7 +1086,11 @@ public class GuiMapPictures extends ScaledScreen {
         } else if (quick == 1) {
             MapPictures.open(picture.openable());
         } else if (quick == 2) {
-            if (confirmed(ID_CARD_DELETE + index)) {
+            if (!picture.root.equals(armedPicture)) {
+                armed = -1;
+                armedPicture = picture.root;
+            }
+            if (confirmed(ID_CARD_DELETE)) {
                 delete(picture);
                 refresh();
             }
@@ -1783,7 +1790,7 @@ public class GuiMapPictures extends ScaledScreen {
             int y0 = cy + thumbHeight - QUICK - 3;
             for (int q = 0; q < 3; q++) {
                 int x0 = quickX(cx, q);
-                boolean armedHere = q == 2 && armed == ID_CARD_DELETE + i;
+                boolean armedHere = q == 2 && armed == ID_CARD_DELETE && picture.root.equals(armedPicture);
                 int background = armedHere ? Theme.DANGER
                     : q == quick ? (q == 2 ? Theme.DANGER_STRONG : Theme.ACCENT_DIM) : BADGE;
                 Theme.fill(x0, y0, x0 + QUICK, y0 + QUICK, Theme.blend(0, background, lit));

@@ -3474,6 +3474,11 @@ public class GuiWorldMap extends ScaledScreen {
         if (clickDimensionList(mouseX, mouseY, button)) {
             return;
         }
+        if (menu != null && button != 0) {
+            submenuOf = -1;
+            menu = null;
+            return;
+        }
         if (clickMenu(mouseX, mouseY)) {
             return;
         }

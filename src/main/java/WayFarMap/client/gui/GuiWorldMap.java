@@ -1905,7 +1905,6 @@ public class GuiWorldMap extends ScaledScreen {
         MapDrawer.drawMap(MapManager.INSTANCE, dimension, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         if (chunkloadShown()) {
             // Only the map and its chunks (and the grid when it is on, as on the other 2D maps): no layers or mobs.
-            updatePick(mouseX, mouseY);
             ChunkLoadView.draw(
                 MapManager.INSTANCE.getViewMap(),
                 dimensionId,
@@ -1939,7 +1938,6 @@ public class GuiWorldMap extends ScaledScreen {
         if (Config.chunkGrid) {
             MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         }
-        if (claimsShown()) updateClaimPaint(mouseX, mouseY);
         MapLayers.drawAll(new MapViewport(
             dimensionId, camera.centerX, camera.centerZ, camera.scale, width, height, false, mouseX, mouseY,
             !otherDimension, claimSelection, claimAction));
@@ -3408,6 +3406,19 @@ public class GuiWorldMap extends ScaledScreen {
 
     @Override
     public void handleMouseInput() {
+        if (claimButton >= 0 || pickButton >= 0) {
+            int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+            int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+            if (mc.currentScreen != this || isDrawnBehind()) {
+                cancelDrags();
+            } else if (pickButton >= 0 && chunkloadShown()) {
+                updatePick(mouseX, mouseY);
+            } else if (claimButton >= 0 && claimsShown()) {
+                updateClaimPaint(mouseX, mouseY);
+            } else {
+                cancelDrags();
+            }
+        }
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel != 0 && welcome) {
@@ -4070,10 +4081,6 @@ public class GuiWorldMap extends ScaledScreen {
         if (pickButton < 0) {
             return;
         }
-        if (!Mouse.isButtonDown(pickButton)) {
-            finishPick();
-            return;
-        }
         updatePickRectangle(
             MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4,
             MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4);
@@ -4180,10 +4187,6 @@ public class GuiWorldMap extends ScaledScreen {
     private void updateClaimPaint(int mouseX, int mouseY) {
         if (mouseX == NO_MOUSE || mouseY == NO_MOUSE) return;
         if (claimButton < 0) {
-            return;
-        }
-        if (!Mouse.isButtonDown(claimButton)) {
-            finishClaimPaint();
             return;
         }
         int chunkX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
@@ -4462,7 +4465,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (keyCode == Keyboard.KEY_SPACE && mc.thePlayer != null) {
             MapManager.INSTANCE.stopViewing();
             applySearch();
-            // At the zoom it settles on, so the glide is measured at the camera.scale it ends at.
+            // At the zoom it settles on, so the glide is measured at the scale it ends at.
             camera.zooming = false;
             camera.scale = Config.MAP_ZOOMS[zoomIndex];
             flyTo(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);

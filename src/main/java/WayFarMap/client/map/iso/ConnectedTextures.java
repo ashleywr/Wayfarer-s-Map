@@ -29,6 +29,7 @@ final class ConnectedTextures {
     /** The compact rule the last lookup on this thread found, its processor and that processor's five tiles. */
     private static final MethodHandle CURRENT_COMPACT, CLEAR_COMPACT, CONTEXT_COMPACT, PROCESSOR, SPRITES;
     private static volatile boolean failed, compactFailed;
+    private static final java.util.Set<Block> DISABLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     static {
         MethodHandle get = null, current = null, clear = null, compact = null, processor = null, sprites = null;
@@ -98,7 +99,7 @@ final class ConnectedTextures {
         if (compact != null) {
             compact[0] = null;
         }
-        if (GET_ICON == null || failed || icon == null) {
+        if (GET_ICON == null || failed || icon == null || block == null || DISABLED.contains(block)) {
             return icon;
         }
         boolean askCompact = compact != null && CURRENT_COMPACT != null && !compactFailed;
@@ -112,8 +113,12 @@ final class ConnectedTextures {
             }
             return connected == null ? icon : connected;
         } catch (Throwable t) {
-            failed = true;
-            Log.LOGGER.warn("Connected textures unavailable to the 3D map, blocks drawn with their own icons", t);
+            if (DISABLED.add(block)) {
+                if (DISABLED.size() >= 20) {
+                    failed = true;
+                }
+                Log.LOGGER.warn("Connected textures unavailable for block {}", Block.getIdFromBlock(block), t);
+            }
             return icon;
         }
     }

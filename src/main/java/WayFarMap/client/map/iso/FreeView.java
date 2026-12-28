@@ -1831,17 +1831,15 @@ public final class FreeView {
         int spanX = (view.toX - view.fromX) / 4, spanZ = (view.toZ - view.fromZ) / 4;
         int mx = (view.fromX + view.toX) / 2, mz = (view.fromZ + view.toZ) / 2;
         if (level == 1) {
-            int r = 0;
+            List<long[]> candidates = new ArrayList<>();
             for (int cz = mz - spanZ; cz <= mz + spanZ; cz++) {
                 for (int cx = mx - spanX; cx <= mx + spanX; cx++) {
-                    if (r++ > MAX_NEAR / 2) {
-                        break;
-                    }
                     if (time(cx, cz) > 0 && store.top(cx, cz) >= 0) {
-                        wantNear(f, cx, cz, 8_000_000L + view.distance(cx, cz));
+                        candidates.add(new long[] { cx, cz, view.distance(cx, cz) });
                     }
                 }
             }
+            prefetch(f, candidates, 8_000_000L);
         } else if (level > 1) {
             int finer = level - 1, chunks = FreeLod.tileChunks(finer);
             for (int tz = Math.floorDiv(mz - spanZ, chunks); tz <= Math.floorDiv(mz + spanZ, chunks); tz++) {
@@ -1901,7 +1899,7 @@ public final class FreeView {
         // As far as the farthest chunk in sight: what turning can bring into sight.
         long r2 = nearInSight2;
         int r = (int) Math.ceil(Math.sqrt(r2));
-        int count = 0;
+        List<long[]> candidates = new ArrayList<>();
         for (int dz = -r; dz <= r; dz++) {
             for (int dx = -r; dx <= r; dx++) {
                 if ((long) dx * dx + (long) dz * dz > r2) {
@@ -1912,12 +1910,18 @@ public final class FreeView {
                     continue;
                 }
                 if (time(x, z) > 0 && store.top(x, z) >= 0) {
-                    if (++count > MAX_NEAR / 2) {
-                        return;
-                    }
-                    wantNear(f, x, z, 6_000_000L + view.distance(x, z));
+                    candidates.add(new long[] { x, z, view.distance(x, z) });
                 }
             }
+        }
+        prefetch(f, candidates, 6_000_000L);
+    }
+
+    private void prefetch(Frame f, List<long[]> candidates, long priority) {
+        candidates.sort((a, b) -> Long.compare(a[2], b[2]));
+        for (int i = 0; i < Math.min(candidates.size(), MAX_NEAR / 2); i++) {
+            long[] c = candidates.get(i);
+            wantNear(f, (int) c[0], (int) c[1], priority + c[2]);
         }
     }
 

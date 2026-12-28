@@ -4269,11 +4269,8 @@ public class GuiWorldMap extends ScaledScreen {
             menu = null;
             return;
         }
-        if (pickButton >= 0 && keyCode == Keyboard.KEY_ESCAPE) {
-            // A drag of the area loading view is let go without doing anything.
-            pickButton = -1;
-            pickMode = -1;
-            pickSelection.clear();
+        if ((pickButton >= 0 || claimButton >= 0) && keyCode == Keyboard.KEY_ESCAPE) {
+            cancelDrags();
             return;
         }
         if (keyCode == Keyboard.KEY_F && isCtrlKeyDown()) {

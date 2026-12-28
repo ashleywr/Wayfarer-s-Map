@@ -1,5 +1,7 @@
 package WayFarMap.share;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -960,7 +962,7 @@ public final class TeamMapServer {
         /** Writer thread. */
         private static void write(File file, long newest, List<StoredChunk> chunks) throws IOException {
             SafeFile.replace(file, stream -> {
-                try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(stream))) {
+                try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(stream), 65536))) {
                     out.writeInt(FILE_MAGIC);
                     out.writeInt(FILE_VERSION);
                     out.writeLong(newest);
@@ -978,7 +980,7 @@ public final class TeamMapServer {
         private static SafeFile.Loaded<StoredRegion> read(File file) {
             StoredRegion region = new StoredRegion();
             SafeFile.Loaded<StoredRegion> result = SafeFile.load(file, stream -> {
-                try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
+                try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(stream), 65536))) {
                     if (in.readInt() != FILE_MAGIC) throw new SafeFile.Damaged("Invalid team map header");
                     int version = in.readInt();
                     if (version > FILE_VERSION) throw new SafeFile.Newer(version);

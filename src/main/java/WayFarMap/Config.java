@@ -69,17 +69,17 @@ public class Config {
      * the left, the name in the middle, view switches on the right).
      */
     public static final int MAP_LAYOUT_MODERN = 0, MAP_LAYOUT_CLASSIC = 1;
-public static final ChoiceOption mapButtonLayout;
+    public static final ChoiceOption mapButtonLayout;
     /**
      * The look of the mod's screens: one of the themes of {@code Theme} (0 = graphite, the default), built in or
      * added by a resource pack or the {@code wayfarmap/CustomThemes} folder.
      */
-public static final ChoiceOption uiTheme;
+    public static final ChoiceOption uiTheme;
     /**
      * The chosen theme's name ({@link #uiTheme} is its place in the list, which changes as themes are added):
      * "graphite", "nether", or a theme's folder name in {@code CustomThemes}. Empty in a settings file from before.
      */
-public static final StringOption uiThemeName;
+    public static final StringOption uiThemeName;
 
     public static final int LIGHT_AUTO = 0, LIGHT_DAY = 1, LIGHT_NIGHT = 2;
     public static final int CAVES_AUTO = 0, CAVES_OFF = 1, CAVES_ON = 2;
@@ -87,303 +87,303 @@ public static final StringOption uiThemeName;
     public static final int CAVE_SOLID_BLACK = 0, CAVE_SOLID_CUT = 1, CAVE_SOLID_GRAY = 2;
     public static final int DISPLAY_BLOCKS = 0, DISPLAY_BIOMES = 1, DISPLAY_TOPO = 2;
 
-public static final BoolOption minimapEnabled;
-public static final IntOption minimapSize;
+    public static final BoolOption minimapEnabled;
+    public static final IntOption minimapSize;
     /**
      * Where the minimap is: 0 puts it at the left (top) edge of the screen, 1 at the right (bottom) one, in between
      * anywhere on the way. Kept as a share of the free room, so it stays on screen at any window size.
      */
     public static double minimapX = 1.0, minimapY = 0.0;
-public static final ChoiceOption minimapZoom;
-public static final BoolOption minimapShowCoordinates;
-public static final BoolOption minimapShowBiome;
+    public static final ChoiceOption minimapZoom;
+    public static final BoolOption minimapShowCoordinates;
+    public static final BoolOption minimapShowBiome;
     public static final int SHAPE_SQUARE = 0, SHAPE_ROUND = 1, SHAPE_DIORAMA = 2;
-public static final ChoiceOption minimapShape;
+    public static final ChoiceOption minimapShape;
     /** Resolution limit of the HUD cutout only. Level 1 = 16 pixels per block. */
-public static final IntOption minimapDioramaQuality;
+    public static final IntOption minimapDioramaQuality;
     /** Model size for mobs on the 3D minimap, in percent. Players have their own scale. */
-public static final IntOption minimapDioramaMobScale;
+    public static final IntOption minimapDioramaMobScale;
     /** Turn the minimap with the player, so the view direction is always up. */
-public static final BoolOption minimapRotate;
+    public static final BoolOption minimapRotate;
     /** N, E, S and W on the edge of the minimap. */
-public static final BoolOption minimapCompass;
+    public static final BoolOption minimapCompass;
     /** Size of the compass letters, of the text under the minimap (1 = the game's font), and its room from the map. */
-public static final DoubleOption minimapCompassScale, minimapTextScale;
+    public static final DoubleOption minimapCompassScale, minimapTextScale;
     /** Names of other players and teammates under their heads on the minimap. */
-public static final BoolOption minimapPlayerNames;
-public static final IntOption minimapTextGap;
+    public static final BoolOption minimapPlayerNames;
+    public static final IntOption minimapTextGap;
     /** Frame around the minimap, and the color of its line (RGB). */
-public static final BoolOption minimapFrame;
+    public static final BoolOption minimapFrame;
     public static final int MINIMAP_FRAME_COLOR = 0x2A313B;
-public static final ColorOption minimapFrameColor;
+    public static final ColorOption minimapFrameColor;
     /** How opaque the minimap's frame is, in percent, and how thick its colored line is, in pixels. */
-public static final IntOption minimapFrameOpacity, minimapFrameWidth;
+    public static final IntOption minimapFrameOpacity, minimapFrameWidth;
     /** The minimap's own settings; each group is used only while its switch is on, else the world map's are. */
-public static final BoolOption minimapOwnView, minimapOwnLayers, minimapOwnGrid, minimapOwnMobs;
+    public static final BoolOption minimapOwnView, minimapOwnLayers, minimapOwnGrid, minimapOwnMobs;
     public static final int MINIMAP_VIEW_FLAT = 0, MINIMAP_VIEW_BARE = 1, MINIMAP_VIEW_TOPO = 2,
         MINIMAP_VIEW_BIOMES = 3;
-public static final ChoiceOption minimapView, minimapLightMode;
-public static final BoolOption minimapOreVeins, minimapUndergroundFluids, minimapClaims, minimapPowerfails, minimapThaumcraftNodes, minimapWireless, minimapChargers, minimapDrones, minimapGuards, minimapOpisTimes, minimapOpisLoaded, minimapFlight, minimapPollution;
-public static final BoolOption minimapChunkGrid;
-public static final BoolOption minimapPlayers, minimapHostileMobs, minimapPassiveMobs, minimapAmbientMobs, minimapOtherEntities, minimapPets;
+    public static final ChoiceOption minimapView, minimapLightMode;
+    public static final BoolOption minimapOreVeins, minimapUndergroundFluids, minimapClaims, minimapPowerfails, minimapThaumcraftNodes, minimapWireless, minimapChargers, minimapDrones, minimapGuards, minimapOpisTimes, minimapOpisLoaded, minimapFlight, minimapPollution;
+    public static final BoolOption minimapChunkGrid;
+    public static final BoolOption minimapPlayers, minimapHostileMobs, minimapPassiveMobs, minimapAmbientMobs, minimapOtherEntities, minimapPets;
     /** Items lying on the ground on the minimap (with its own players and mobs). */
-public static final BoolOption minimapItems;
+    public static final BoolOption minimapItems;
     /** The player's marker on the world map and the minimap: its look, size (percent), color and outline. */
     public static final int MARKER_ARROW = 0, MARKER_TRIANGLE = 1, MARKER_CHEVRON = 2, MARKER_KITE = 3,
         MARKER_CIRCLE = 4, MARKER_DOT = 5;
     /** The player is marked on the maps at all. */
-public static final BoolOption playerMarkerShown;
-public static final ChoiceOption playerMarkerStyle;
-public static final IntOption playerMarkerScale;
+    public static final BoolOption playerMarkerShown;
+    public static final ChoiceOption playerMarkerStyle;
+    public static final IntOption playerMarkerScale;
     public static final int PLAYER_MARKER_COLOR = 0xFFFFFF;
-public static final ColorOption playerMarkerColor;
+    public static final ColorOption playerMarkerColor;
     /** A dark line around the marker, so it shows on light ground too. */
-public static final BoolOption playerMarkerOutline;
+    public static final BoolOption playerMarkerOutline;
     public static final int PLAYER_MARKER_OUTLINE_COLOR = 0x000000;
-public static final ColorOption playerMarkerOutlineColor;
+    public static final ColorOption playerMarkerOutlineColor;
     /** Scale of the mod's screens (screen pixels per GUI pixel), independent of Minecraft's; 0 = auto. */
-public static final ChoiceOption uiScale;
+    public static final ChoiceOption uiScale;
     /** A right click on a text field of the mod's screens clears its text. */
-public static final BoolOption rightClickClearsText;
+    public static final BoolOption rightClickClearsText;
     /** Language of the mod's texts, whatever the game's is: an index into {@code Lang.CODES} (0 = English). */
-public static final ChoiceOption modLanguage;
+    public static final ChoiceOption modLanguage;
 
     /** Map lighting: {@link #LIGHT_AUTO} follows the day/night cycle. */
-public static final ChoiceOption mapLightMode;
+    public static final ChoiceOption mapLightMode;
     /** Cave view: {@link #CAVES_AUTO} switches to it while underground. */
-public static final ChoiceOption caveMode;
+    public static final ChoiceOption caveMode;
     /** How solid rock (and blocks filling a whole cave layer) is drawn in cave view: {@link #CAVE_SOLID_BLACK}... */
-public static final ChoiceOption caveSolid;
+    public static final ChoiceOption caveSolid;
     /** Surface drawn with block colors, biome colors or colored by height (topography). */
-public static final ChoiceOption mapDisplayMode;
+    public static final ChoiceOption mapDisplayMode;
     /** Contour lines on the topography, every so many blocks of height. */
-public static final BoolOption topoContours;
-public static final IntOption topoContourInterval;
-public static final BoolOption chunkGrid;
+    public static final BoolOption topoContours;
+    public static final IntOption topoContourInterval;
+    public static final BoolOption chunkGrid;
     /** Lines of the grid: chunk and region borders, or region borders only. */
     public static final int GRID_DEFAULT = 0, GRID_REGIONS = 1, GRID_CHUNKS = 2;
-public static final ChoiceOption gridStyle;
+    public static final ChoiceOption gridStyle;
     /** What the unexplored part of the 2D map is drawn with: nothing, diagonal lines or dots. */
     public static final int UNEXPLORED_NONE = 0, UNEXPLORED_LINES = 1, UNEXPLORED_DOTS = 2;
-public static final ChoiceOption unexploredPattern;
+    public static final ChoiceOption unexploredPattern;
     /** A soft shadow on the explored land along its edge, with a faint glow on the unexplored side. */
-public static final BoolOption edgeShadow;
+    public static final BoolOption edgeShadow;
     /** How long the 2D map and the minimap fade from one cave layer (or the surface) to the next, in ms. */
-public static final IntOption layerFadeMs;
+    public static final IntOption layerFadeMs;
     /** A fading line on the maps along the way the player came, this many blocks long. */
-public static final BoolOption playerTrail;
-public static final IntOption playerTrailLength;
+    public static final BoolOption playerTrail;
+    public static final IntOption playerTrailLength;
     /** How the trail is colored: one color, a rainbow, by speed, by height, or like fire. */
     public static final int TRAIL_SINGLE = 0, TRAIL_RAINBOW = 1, TRAIL_SPEED = 2, TRAIL_HEIGHT = 3, TRAIL_FIRE = 4;
-public static final ChoiceOption playerTrailColorMode;
+    public static final ChoiceOption playerTrailColorMode;
     public static final int TRAIL_COLOR = 0x4C9AFF;
-public static final ColorOption playerTrailColor;
+    public static final ColorOption playerTrailColor;
     /** The trail as a line, a dashed line or dots. */
     public static final int TRAIL_LINE = 0, TRAIL_DASHED = 1, TRAIL_DOTS = 2;
-public static final ChoiceOption playerTrailStyle;
+    public static final ChoiceOption playerTrailStyle;
     /** Thickness of the trail, 1 to 4. */
-public static final IntOption playerTrailWidth;
+    public static final IntOption playerTrailWidth;
     /** The trail fades out toward its old end. */
-public static final BoolOption playerTrailFade;
+    public static final BoolOption playerTrailFade;
     /** Dashes and dots run toward the player and the rainbow shimmers along the trail. */
-public static final BoolOption playerTrailAnimated;
+    public static final BoolOption playerTrailAnimated;
     /** Thickness of the grid's lines in screen pixels, and their colors (RGB; chunk and region borders). */
-public static final IntOption gridLineWidth;
+    public static final IntOption gridLineWidth;
     public static final int GRID_CHUNK_COLOR = 0xFFFFFF, GRID_REGION_COLOR = 0xFFFFFF;
-public static final ColorOption gridChunkColor;
-public static final ColorOption gridRegionColor;
+    public static final ColorOption gridChunkColor;
+    public static final ColorOption gridRegionColor;
     /** How opaque the grid's lines are, in percent. */
-public static final IntOption gridChunkOpacity, gridRegionOpacity;
+    public static final IntOption gridChunkOpacity, gridRegionOpacity;
     /** The world map always opens at the player instead of where it was closed. */
-public static final BoolOption mapFollowPlayer;
+    public static final BoolOption mapFollowPlayer;
     /** Centering the world map on the player or a teammate glides there instead of jumping. */
-public static final BoolOption mapSmoothCamera;
+    public static final BoolOption mapSmoothCamera;
     /** World map drawn in 3D, as an isometric view like Dynmap's, instead of from above. */
-public static final BoolOption isometric;
+    public static final BoolOption isometric;
     /** On the 3D map the player is drawn as its 3D model instead of the arrow. */
-public static final BoolOption isoPlayerModel;
+    public static final BoolOption isoPlayerModel;
     /** Side the 3D view looks from: 0 = south-east, 1 = north-east, 2 = north-west, 3 = south-west. */
     public static final int ISO_QUALITY_MAX = 3;
-public static final ChoiceOption isoRotation;
+    public static final ChoiceOption isoRotation;
     /** Milliseconds per game tick spent copying chunks' blocks for the 3D map. */
-public static final IntOption isoCaptureMs;
+    public static final IntOption isoCaptureMs;
     /** Threads building the 3D map's drawings; 0: all cores but two. */
-public static final IntOption isoWorkers;
+    public static final IntOption isoWorkers;
     /** Regions (32x32 chunks) of the 3D map unpacked in memory at once at most; 0: 24. */
-public static final IntOption isoRegionsMax;
+    public static final IntOption isoRegionsMax;
     /** Memory for the 3D map's unpacked regions, in MB; 0: a sixth of the game's memory (256 MB to 2 GB). */
-public static final IntOption isoRegionMemoryMb;
+    public static final IntOption isoRegionMemoryMb;
     /** Keep the blocks of explored chunks, which the 3D map is drawn from. */
-public static final BoolOption record3d;
+    public static final BoolOption record3d;
     /** Keep every block of a chunk down to the bottom of the world, so the 3D map's cut shows caves and ores. */
-public static final BoolOption isoWholeChunks;
+    public static final BoolOption isoWholeChunks;
     /**
      * Write a detailed log of how chunks get onto the 3D map ({@code .minecraft/wayfarmap/logs/3d-*.log}), for finding
      * why some take long.
      */
-public static final BoolOption log3d;
+    public static final BoolOption log3d;
     /**
      * Write a log of the 3D map while it is open ({@code .minecraft/wayfarmap/logs/view3d-*.log}): views, what is
      * drawn, renderers that failed, holes, colors from afar, OpenGL errors; for catching what it draws wrong.
      */
-public static final BoolOption logView3d;
+    public static final BoolOption logView3d;
     /**
      * Write a detailed log of the flat map ({@code .minecraft/wayfarmap/logs/2d-*.log}): chunks scanned, regions read,
      * saved and drawn, for finding what is slow or wrong.
      */
-public static final BoolOption log2d;
+    public static final BoolOption log2d;
     /** {@code /wf chunkload}: server milliseconds per tick for loading and generating chunks. */
-public static final IntOption chunkloadServerMs;
+    public static final IntOption chunkloadServerMs;
     /** Server: every player's map goes into one shared map, whatever their team. Waypoints stay per team. */
-public static final BoolOption shareMapWithEveryone;
-public static final IntOption maxChunkloadRadius;
-public static final IntOption dailyBackfillChunks;
+    public static final BoolOption shareMapWithEveryone;
+    public static final IntOption maxChunkloadRadius;
+    public static final IntOption dailyBackfillChunks;
     /** Server: when the shared map is first used, the maps teams gathered before are copied into it. */
-public static final BoolOption mergeTeamMapsIntoShared;
+    public static final BoolOption mergeTeamMapsIntoShared;
     /** {@code /wf chunkload}: chunks per side of a batch (a new command takes it). */
-public static final IntOption chunkloadBatch;
+    public static final IntOption chunkloadBatch;
     /**
      * The world map's area loading view: the chunks picked (and loading all saved ones, deleting) are for the 3D map
      * too, whatever {@link #record3d} is.
      */
-public static final BoolOption chunkload3d;
+    public static final BoolOption chunkload3d;
     /** The world map's area loading view: the mouse keys are shown under the toolbar's legend. */
-public static final BoolOption chunkloadHints;
+    public static final BoolOption chunkloadHints;
     /** {@code /wf chunkload}: client milliseconds per tick for mapping a batch's chunks. */
-public static final IntOption chunkloadClientMs;
+    public static final IntOption chunkloadClientMs;
     /** VisualProspecting layers (only used when it is installed). */
-public static final BoolOption showOreVeins;
+    public static final BoolOption showOreVeins;
     /** Ore vein names on the world map: always (those that don't overlap), or only the one under the mouse. */
-public static final ChoiceOption oreLabels;
+    public static final ChoiceOption oreLabels;
     /** Longest ore vein name on the world map, in pixels; longer ones end with '...'. */
-public static final IntOption oreLabelMaxWidth;
-public static final BoolOption showUndergroundFluids;
+    public static final IntOption oreLabelMaxWidth;
+    public static final BoolOption showUndergroundFluids;
     /** ServerUtilities claims layer on the world map (only used when it is installed). */
-public static final BoolOption showClaims;
-public static final BoolOption showPowerfails;
-public static final BoolOption showThaumcraftNodes;
+    public static final BoolOption showClaims;
+    public static final BoolOption showPowerfails;
+    public static final BoolOption showThaumcraftNodes;
     /** AE2 wireless access point coverage (only used when AE2 is installed). */
-public static final BoolOption showWireless;
+    public static final BoolOption showWireless;
     /** The thin ring of the full range around the coverage circles, besides the slice at the player's height. */
-public static final BoolOption wirelessFullRange;
+    public static final BoolOption wirelessFullRange;
     /** GregTech and EnderIO wireless chargers (only used when either is installed), and their full range ring. */
-public static final BoolOption showChargers, chargersFullRange;
+    public static final BoolOption showChargers, chargersFullRange;
     /** GregTech's drone centres (only used when GregTech has them), and their full range ring. */
-public static final BoolOption showDrones, dronesFullRange;
+    public static final BoolOption showDrones, dronesFullRange;
     /** Monster Repellators and Magnum Torches (only used when either is installed), and their full range ring. */
-public static final BoolOption showGuards, guardsFullRange;
+    public static final BoolOption showGuards, guardsFullRange;
     /** GregTech pollution of each chunk, as the server tells, on the maps. */
-public static final BoolOption showPollution;
+    public static final BoolOption showPollution;
     /** How often the server is asked for the pollution around the player while it is shown, in seconds. */
-public static final IntOption pollutionRefresh;
+    public static final IntOption pollutionRefresh;
     /** Pollution drawn as squares of chunks, or as a smooth cloud blending the chunks into each other. */
     public static final int POLLUTION_CHUNKS = 0, POLLUTION_SMOOTH = 1;
-public static final ChoiceOption pollutionStyle;
+    public static final ChoiceOption pollutionStyle;
     /** Opis' chunk update times and loaded chunks (only used when Opis is installed). */
-public static final BoolOption showOpisTimes, showOpisLoaded;
+    public static final BoolOption showOpisTimes, showOpisLoaded;
     /** How often the server is asked for them while shown, in seconds. */
-public static final IntOption opisRefresh;
+    public static final IntOption opisRefresh;
     /** MagLev Pylons and Thaumostatic Spires (only used when either is installed), and their full range outline. */
-public static final BoolOption showFlight, flightFullRange;
+    public static final BoolOption showFlight, flightFullRange;
     /** Share the explored map with the ServerUtilities team (where the server has the mod). */
-public static final BoolOption shareMapWithTeam;
-public static final BoolOption useTextureColors;
+    public static final BoolOption shareMapWithTeam;
+    public static final BoolOption useTextureColors;
     /** Clear glass shows what is under it, lightly tinted with the glass color. */
-public static final BoolOption seeThroughGlass;
+    public static final BoolOption seeThroughGlass;
     /**
      * Saturation and contrast of biome-tinted colors on the 2D map (grass, leaves, water): 1 = the game's own, below 1
      * more muted, above 1 more vivid.
      */
-public static final DoubleOption biomeColorSaturation;
+    public static final DoubleOption biomeColorSaturation;
     /** Grass and flowers drawn on the flat map (off: the block under them shows, the "2D map without plants"). */
-public static final BoolOption showPlants;
-public static final IntOption chunksScannedPerTick;
-public static final IntOption autosaveIntervalSeconds;
+    public static final BoolOption showPlants;
+    public static final IntOption chunksScannedPerTick;
+    public static final IntOption autosaveIntervalSeconds;
 
-public static final BoolOption showOtherPlayers;
+    public static final BoolOption showOtherPlayers;
     /** Hostile mobs (red). */
-public static final BoolOption showHostileMobs;
+    public static final BoolOption showHostileMobs;
     /** Neutral mobs: animals and the like (grey). */
-public static final BoolOption showPassiveMobs;
+    public static final BoolOption showPassiveMobs;
     /** Ambient mobs: bats and the like (purple). */
-public static final BoolOption showAmbientMobs;
+    public static final BoolOption showAmbientMobs;
     /** Friendly mobs: villagers, traders, golems (green). */
-public static final BoolOption showOtherEntities;
+    public static final BoolOption showOtherEntities;
     /** Tamed mobs (blue). */
-public static final BoolOption showPets;
+    public static final BoolOption showPets;
     /** Width of the colored outline along mob icons, in screen pixels. */
-public static final IntOption mobFrameWidth;
+    public static final IntOption mobFrameWidth;
     /** Outline opacity and icon size, in percent. */
-public static final IntOption mobFrameOpacity, mobIconScale;
+    public static final IntOption mobFrameOpacity, mobIconScale;
     /** A small arrow at the mob's icon pointing where it looks. */
-public static final BoolOption mobFacing;
+    public static final BoolOption mobFacing;
     /** Names of pets (given with a name tag) under their icon. */
-public static final BoolOption petNames;
+    public static final BoolOption petNames;
     /** Names given with a name tag under the icons of hostile, neutral, ambient and friendly mobs. */
-public static final BoolOption hostileNames, neutralNames, ambientNames, friendlyNames;
+    public static final BoolOption hostileNames, neutralNames, ambientNames, friendlyNames;
 
     /**
      * The item radar: items lying on the ground near the player (what was dropped clearing out an ore vein), off by
      * default.
      */
-public static final BoolOption showItems;
+    public static final BoolOption showItems;
     /** On joining a world, tell in the chat whether a new version is out: 0 = never, 1 = only then, 2 = always. */
-public static final ChoiceOption updateCheck;
+    public static final ChoiceOption updateCheck;
     /** Experience orbs too, as green dots. */
-public static final BoolOption itemXpOrbs;
+    public static final BoolOption itemXpOrbs;
     /** Items of the same kind lying together are one icon with their count. */
-public static final BoolOption itemGroup;
+    public static final BoolOption itemGroup;
     /** Icons blink when their item is about to vanish. */
-public static final BoolOption itemDespawnBlink;
+    public static final BoolOption itemDespawnBlink;
     /** The items of {@link #itemJunk} are left out. */
-public static final BoolOption itemHideJunk;
+    public static final BoolOption itemHideJunk;
     /** How far from the player items are shown, in blocks. */
-public static final IntOption itemRange;
+    public static final IntOption itemRange;
     /** Items are shown once they have been on the ground this many ticks (not those one just threw). */
-public static final IntOption itemMinAge;
+    public static final IntOption itemMinAge;
     /** Size of item icons, in percent of the usual size. */
-public static final IntOption itemIconScale;
+    public static final IntOption itemIconScale;
     public static final String DEFAULT_ITEM_JUNK = "minecraft:cobblestone, minecraft:stone, minecraft:dirt, "
         + "minecraft:gravel, minecraft:sand, minecraft:netherrack, minecraft:end_stone, minecraft:flint, "
         + "minecraft:rotten_flesh, minecraft:bone, minecraft:string, minecraft:arrow, minecraft:spider_eye, "
         + "minecraft:sapling, gregtech:gt.blockgranites, gregtech:gt.blockstones";
     /** Items the radar leaves out: registry names, optionally with :meta, separated by commas. */
-public static final StringOption itemJunk;
+    public static final StringOption itemJunk;
 
-public static final BoolOption entityIcons;
-public static final IntOption entityIconLimit;
-public static final IntOption entityVerticalRange;
+    public static final BoolOption entityIcons;
+    public static final IntOption entityIconLimit;
+    public static final IntOption entityVerticalRange;
 
-public static final BoolOption waypointsInWorld;
-public static final BoolOption waypointsOnMinimap;
+    public static final BoolOption waypointsInWorld;
+    public static final BoolOption waypointsOnMinimap;
     /** Size of waypoint markers on the minimap, in GUI pixels. */
-public static final IntOption minimapWaypointSize;
+    public static final IntOption minimapWaypointSize;
     /** When waypoint names show: always, or only for the one under the mouse (in the world: looked at). */
     public static final int LABELS_ALWAYS = 0, LABELS_HOVER = 1;
     /** Waypoint names on the world map (2D and 3D): always, or only the one under the mouse. */
-public static final ChoiceOption waypointMapLabels;
+    public static final ChoiceOption waypointMapLabels;
     /** Waypoint names in the world: always, or only for the one the crosshair is on (the icon alone before). */
-public static final ChoiceOption waypointWorldLabels;
+    public static final ChoiceOption waypointWorldLabels;
     /** How far off a waypoint's icon the crosshair may be for its name to show, in degrees. */
-public static final IntOption waypointLookZone;
-public static final IntOption waypointMaxDistance;
-public static final DoubleOption waypointScale;
-public static final DoubleOption waypointMinScale;
+    public static final IntOption waypointLookZone;
+    public static final IntOption waypointMaxDistance;
+    public static final DoubleOption waypointScale;
+    public static final DoubleOption waypointMinScale;
     /** In-world waypoints fade out when the player comes near: in full from fadeStart blocks, gone at fadeEnd. */
-public static final BoolOption waypointFadeNear;
-public static final IntOption waypointFadeStart, waypointFadeEnd;
-public static final IntOption waypointLabelMaxWidth;
+    public static final BoolOption waypointFadeNear;
+    public static final IntOption waypointFadeStart, waypointFadeEnd;
+    public static final IntOption waypointLabelMaxWidth;
     /** In the world, the distance is written right of the waypoint's name instead of on a line under it. */
-public static final BoolOption waypointDistanceInline;
-public static final BoolOption deathWaypoints;
-public static final IntOption deathWaypointsKeep;
+    public static final BoolOption waypointDistanceInline;
+    public static final BoolOption deathWaypoints;
+    public static final IntOption deathWaypointsKeep;
     /** With OpenBlocks: the death waypoint is removed once the player's grave there is gone (emptied or broken). */
-public static final BoolOption deathWaypointsGrave;
+    public static final BoolOption deathWaypointsGrave;
     /** How a tracked ore vein or Thaumcraft node shows in the world: its marker, or the marker and a beam. */
     public static final int TRACKED_MARKER = 0, TRACKED_BEAM = 1;
-public static final ChoiceOption trackedStyle;
+    public static final ChoiceOption trackedStyle;
     /** Waypoints teammates share are shown as they come; a waypoint group can say otherwise for itself. */
-public static final BoolOption teamWaypointsShown;
+    public static final BoolOption teamWaypointsShown;
 
     public static final List<Option> OPTIONS = new ArrayList<>();
 
@@ -1243,18 +1243,6 @@ public static final BoolOption teamWaypointsShown;
         }
     }
 
-    public static void ownMinimapLayers() {
-        takeOver(minimapOwnLayers);
-    }
-
-    public static void ownMinimapGrid() {
-        takeOver(minimapOwnGrid);
-    }
-
-    public static void ownMinimapMobs() {
-        takeOver(minimapOwnMobs);
-    }
-
     private static void takeOver(BoolOption group) {
         if (group.get()) return;
         for (Option option : OPTIONS) {
@@ -1406,6 +1394,14 @@ public static final BoolOption teamWaypointsShown;
 
         public boolean get() {
             return value;
+        }
+
+        /** On the first independent change, copy the group's current world map settings. */
+        public boolean toggleMinimap() {
+            if (own == null) throw new IllegalStateException(key + " has no minimap setting");
+            takeOver(own);
+            minimapValue.toggle();
+            return minimapValue.get();
         }
 
         public void toggle() {

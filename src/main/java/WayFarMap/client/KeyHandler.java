@@ -1,7 +1,5 @@
 package WayFarMap.client;
 
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
@@ -336,139 +334,67 @@ public class KeyHandler {
         if (MINIMAP_MODE_BIOMES.isPressed()) {
             minimapView(mc, MINIMAP_MODE_BIOMES, Config.MINIMAP_VIEW_BIOMES, true);
         }
-        Runnable layers = Config::ownMinimapLayers;
         if (MINIMAP_ORES.isPressed() && installed(mc, MINIMAP_ORES, Mods.isVisualProspectingLoaded())) {
-            minimapToggle(mc, MINIMAP_ORES, layers, () -> Config.minimapOreVeins.get(), on -> {
-                Config.minimapOreVeins.set(on);
-                if (on) {
-                    Config.minimapUndergroundFluids.set(false);
-                }
-            });
+            minimapToggle(mc, MINIMAP_ORES, Config.showOreVeins);
         }
         if (MINIMAP_FLUIDS.isPressed() && installed(mc, MINIMAP_FLUIDS, Mods.isVisualProspectingLoaded())) {
-            minimapToggle(mc, MINIMAP_FLUIDS, layers, () -> Config.minimapUndergroundFluids.get(), on -> {
-                Config.minimapUndergroundFluids.set(on);
-                if (on) {
-                    Config.minimapOreVeins.set(false);
-                }
-            });
+            minimapToggle(mc, MINIMAP_FLUIDS, Config.showUndergroundFluids);
         }
         if (MINIMAP_CLAIMS.isPressed() && installed(mc, MINIMAP_CLAIMS, Mods.isClaimsAvailable())) {
-            minimapToggle(mc, MINIMAP_CLAIMS, layers, () -> Config.minimapClaims.get(), on -> {
-                Config.minimapClaims.set(on);
-                if (on) {
-                    ClaimsLayer.onShow();
-                }
-            });
+            minimapToggle(mc, MINIMAP_CLAIMS, Config.showClaims);
         }
         if (MINIMAP_POWERFAILS.isPressed() && installed(mc, MINIMAP_POWERFAILS, Mods.isPowerfailsAvailable())) {
-            minimapToggle(
-                mc,
-                MINIMAP_POWERFAILS,
-                layers,
-                () -> Config.minimapPowerfails.get(),
-                on -> Config.minimapPowerfails.set(on));
+            minimapToggle(mc, MINIMAP_POWERFAILS, Config.showPowerfails);
         }
         if (MINIMAP_NODES.isPressed() && installed(mc, MINIMAP_NODES, Mods.isThaumcraftNodesAvailable())) {
-            minimapToggle(
-                mc,
-                MINIMAP_NODES,
-                layers,
-                () -> Config.minimapThaumcraftNodes.get(),
-                on -> Config.minimapThaumcraftNodes.set(on));
+            minimapToggle(mc, MINIMAP_NODES, Config.showThaumcraftNodes);
         }
         if (MINIMAP_WIRELESS.isPressed() && installed(mc, MINIMAP_WIRELESS, Mods.isAe2Loaded())) {
-            minimapToggle(
-                mc,
-                MINIMAP_WIRELESS,
-                layers,
-                () -> Config.minimapWireless.get(),
-                on -> Config.minimapWireless.set(on));
+            minimapToggle(mc, MINIMAP_WIRELESS, Config.showWireless);
         }
         if (MINIMAP_CHARGERS.isPressed() && installed(mc, MINIMAP_CHARGERS, Mods.isChargersAvailable())) {
-            minimapToggle(
-                mc,
-                MINIMAP_CHARGERS,
-                layers,
-                () -> Config.minimapChargers.get(),
-                on -> Config.minimapChargers.set(on));
+            minimapToggle(mc, MINIMAP_CHARGERS, Config.showChargers);
         }
         if (MINIMAP_DRONES.isPressed() && installed(mc, MINIMAP_DRONES, Mods.isDronesAvailable())) {
-            minimapToggle(mc, MINIMAP_DRONES, layers, () -> Config.minimapDrones.get(), on -> Config.minimapDrones.set(on));
+            minimapToggle(mc, MINIMAP_DRONES, Config.showDrones);
         }
         if (MINIMAP_GUARDS.isPressed() && installed(mc, MINIMAP_GUARDS, Mods.isGuardsAvailable())) {
-            minimapToggle(mc, MINIMAP_GUARDS, layers, () -> Config.minimapGuards.get(), on -> Config.minimapGuards.set(on));
+            minimapToggle(mc, MINIMAP_GUARDS, Config.showGuards);
         }
         if (MINIMAP_OPIS_TIMES.isPressed() && opisAllowed(mc, MINIMAP_OPIS_TIMES)) {
             OpisLayer.onShow();
-            minimapToggle(
-                mc,
-                MINIMAP_OPIS_TIMES,
-                layers,
-                () -> Config.minimapOpisTimes.get(),
-                on -> Config.minimapOpisTimes.set(on));
+            minimapToggle(mc, MINIMAP_OPIS_TIMES, Config.showOpisTimes);
         }
         if (MINIMAP_OPIS_LOADED.isPressed() && opisAllowed(mc, MINIMAP_OPIS_LOADED)) {
             OpisLayer.onShow();
-            minimapToggle(
-                mc,
-                MINIMAP_OPIS_LOADED,
-                layers,
-                () -> Config.minimapOpisLoaded.get(),
-                on -> Config.minimapOpisLoaded.set(on));
+            minimapToggle(mc, MINIMAP_OPIS_LOADED, Config.showOpisLoaded);
         }
         if (MINIMAP_FLIGHT.isPressed() && installed(mc, MINIMAP_FLIGHT, Mods.isFlightAvailable())) {
-            minimapToggle(mc, MINIMAP_FLIGHT, layers, () -> Config.minimapFlight.get(), on -> Config.minimapFlight.set(on));
+            minimapToggle(mc, MINIMAP_FLIGHT, Config.showFlight);
         }
         if (MINIMAP_CHUNK_GRID.isPressed()) {
-            minimapToggle(
-                mc,
-                MINIMAP_CHUNK_GRID,
-                Config::ownMinimapGrid,
-                () -> Config.minimapChunkGrid.get(),
-                on -> Config.minimapChunkGrid.set(on));
+            minimapToggle(mc, MINIMAP_CHUNK_GRID, Config.chunkGrid);
         }
-        Runnable mobs = Config::ownMinimapMobs;
         if (MINIMAP_HOSTILE_MOBS.isPressed()) {
-            minimapToggle(
-                mc,
-                MINIMAP_HOSTILE_MOBS,
-                mobs,
-                () -> Config.minimapHostileMobs.get(),
-                on -> Config.minimapHostileMobs.set(on));
+            minimapToggle(mc, MINIMAP_HOSTILE_MOBS, Config.showHostileMobs);
         }
         if (MINIMAP_PASSIVE_MOBS.isPressed()) {
-            minimapToggle(
-                mc,
-                MINIMAP_PASSIVE_MOBS,
-                mobs,
-                () -> Config.minimapPassiveMobs.get(),
-                on -> Config.minimapPassiveMobs.set(on));
+            minimapToggle(mc, MINIMAP_PASSIVE_MOBS, Config.showPassiveMobs);
         }
         if (MINIMAP_AMBIENT_MOBS.isPressed()) {
-            minimapToggle(
-                mc,
-                MINIMAP_AMBIENT_MOBS,
-                mobs,
-                () -> Config.minimapAmbientMobs.get(),
-                on -> Config.minimapAmbientMobs.set(on));
+            minimapToggle(mc, MINIMAP_AMBIENT_MOBS, Config.showAmbientMobs);
         }
         if (MINIMAP_FRIENDLY_MOBS.isPressed()) {
-            minimapToggle(
-                mc,
-                MINIMAP_FRIENDLY_MOBS,
-                mobs,
-                () -> Config.minimapOtherEntities.get(),
-                on -> Config.minimapOtherEntities.set(on));
+            minimapToggle(mc, MINIMAP_FRIENDLY_MOBS, Config.showOtherEntities);
         }
         if (MINIMAP_PETS.isPressed()) {
-            minimapToggle(mc, MINIMAP_PETS, mobs, () -> Config.minimapPets.get(), on -> Config.minimapPets.set(on));
+            minimapToggle(mc, MINIMAP_PETS, Config.showPets);
         }
         if (MINIMAP_PLAYERS.isPressed()) {
-            minimapToggle(mc, MINIMAP_PLAYERS, mobs, () -> Config.minimapPlayers.get(), on -> Config.minimapPlayers.set(on));
+            minimapToggle(mc, MINIMAP_PLAYERS, Config.showOtherPlayers);
         }
         if (MINIMAP_ITEMS.isPressed()) {
-            minimapToggle(mc, MINIMAP_ITEMS, mobs, () -> Config.minimapItems.get(), on -> Config.minimapItems.set(on));
+            minimapToggle(mc, MINIMAP_ITEMS, Config.showItems);
         }
         if (MINIMAP_LIGHT.isPressed()) {
             Config.ownMinimapView();
@@ -490,12 +416,9 @@ public class KeyHandler {
         tell(mc, key, toggles ? on : null);
     }
 
-    private static void minimapToggle(Minecraft mc, KeyBinding key, Runnable own, BooleanSupplier shown,
-        Consumer<Boolean> show) {
-        own.run();
-        boolean on = !shown.getAsBoolean();
-        show.accept(on);
-        Config.save();
+    private static void minimapToggle(Minecraft mc, KeyBinding key, Config.BoolOption option) {
+        boolean on = option.toggleMinimap();
+        if (on && key == MINIMAP_CLAIMS) ClaimsLayer.onShow();
         tell(mc, key, on);
     }
 

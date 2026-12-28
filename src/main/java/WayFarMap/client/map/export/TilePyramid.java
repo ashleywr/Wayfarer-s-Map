@@ -161,9 +161,7 @@ public final class TilePyramid {
                         long child = key(x * 2 + dx, y * 2 + dy);
                         if (children.contains(child)) {
                             int[] from = readPng(new File(childDir, keyX(child) + "_" + keyY(child) + ".png"), size);
-                            if (from != null) {
-                                halve(from, size, pixels, dx * size / 2, dy * size / 2);
-                            }
+                            halve(from, size, pixels, dx * size / 2, dy * size / 2);
                         }
                     }
                 }
@@ -383,9 +381,7 @@ public final class TilePyramid {
         File dir = new File(tiles, String.valueOf(level));
         for (long key : keys) {
             int[] pixels = readPng(new File(dir, keyX(key) + "_" + keyY(key) + ".png"), size);
-            if (pixels != null) {
-                image.setRGB((keyX(key) - b[0]) * size, (keyY(key) - b[1]) * size, size, size, pixels, 0, size);
-            }
+            image.setRGB((keyX(key) - b[0]) * size, (keyY(key) - b[1]) * size, size, size, pixels, 0, size);
         }
         ImageIO.write(image, "png", file);
     }
@@ -419,9 +415,6 @@ public final class TilePyramid {
                             continue;
                         }
                         int[] pixels = readPng(new File(dir, tx + "_" + ty + ".png"), size);
-                        if (pixels == null) {
-                            continue;
-                        }
                         for (int r = 0; r < rows; r++) {
                             System.arraycopy(pixels, (r0 + r) * size, band, r * width + (tx - b[0]) * size, size);
                         }
@@ -516,14 +509,12 @@ public final class TilePyramid {
         }
     }
 
-    /** The tile's pixels, or null if it can't be read. */
+    /** Each tile named by the export index must be readable before publication. */
     static int[] readPng(File file, int size) throws IOException {
-        if (!file.isFile()) {
-            return null;
-        }
+        if (!file.isFile()) throw new IOException("Missing map tile " + file);
         BufferedImage image = ImageIO.read(file);
         if (image == null || image.getWidth() != size || image.getHeight() != size) {
-            return null;
+            throw new IOException("Invalid map tile " + file);
         }
         int[] pixels = new int[size * size];
         image.getRGB(0, 0, size, size, pixels, 0, size);

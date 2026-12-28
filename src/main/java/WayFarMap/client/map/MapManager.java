@@ -73,6 +73,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
 
     private WorldClient currentWorld;
     private File worldDirectory;
+    private net.minecraft.client.network.NetHandlerPlayClient connection;
     private File dimensionDirectory;
     private MapDimension surface;
     private MapDimension biomes;
@@ -199,6 +200,16 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         final MapDimension surface;
         final MapDimension biomes;
         final Map<Integer, MapDimension> caves = new HashMap<>();
+
+        OtherDimension() {
+            surface = MapManager.this.surface;
+            biomes = MapManager.this.biomes;
+            id = surface.dimensionId;
+            directory = dimensionDirectory;
+            name = currentWorld.provider.getDimensionName();
+            noSky = currentWorld.provider.hasNoSky;
+            caves.putAll(caveLayers);
+        }
 
         OtherDimension(int id, File directory) {
             this.id = id;
@@ -751,9 +762,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         WorldClient world = mc.theWorld;
         if (world != currentWorld) {
             MapExport.cancel();
-            close();
-            if (world != null) {
-                open(mc, world);
+            if (world != null && sameConnection(mc)) {
+                changeDimension(mc, world);
+            } else {
+                close();
+                if (world != null) open(mc, world);
             }
         }
         if (world == null || mc.thePlayer == null || surface == null) {
@@ -990,7 +1003,12 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.world == currentWorld && currentWorld != null) {
-            close();
+            // The unload event precedes the replacement world. Decide on the next client tick.
+            if (sameConnection(Minecraft.getMinecraft())) {
+                saveAll();
+            } else {
+                close();
+            }
         }
     }
 
@@ -1170,7 +1188,43 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 + FlatLog.ms(System.nanoTime() - closed));
     }
 
+    private boolean sameConnection(Minecraft mc) {
+        return currentWorld != null && surface != null && connection != null && mc.getNetHandler() == connection
+            && connection.getNetworkManager().isChannelOpen();
+    }
+
+    private void changeDimension(Minecraft mc, WorldClient world) {
+        OtherDimension previous = new OtherDimension();
+        for (MapDimension map : previous.all()) {
+            map.save(saveExecutor);
+            map.deleteTextures();
+        }
+        others.put(previous.id, previous);
+        viewed = null;
+        int id = world.provider.dimensionId;
+        OtherDimension next = other(id);
+        others.remove(id);
+        currentWorld = world;
+        dimensionDirectory = next.directory;
+        writeInfo(dimensionDirectory, world.provider);
+        surface = next.surface;
+        biomes = next.biomes;
+        caveLayers.clear();
+        caveLayers.putAll(next.caves);
+        activeCaveLayer = caveLayerOverride = -1;
+        underground = false;
+        surfaceTracker.reset();
+        caveTracker.reset();
+        MapDrawer.forgetShownMaps();
+        Topography.clear();
+        BiomeHighlight.clear();
+        IsoMap.INSTANCE.changeDimension();
+        FlatLog.close();
+        FlatLog.open(mc.mcDataDir, dimensionDirectory, id);
+    }
+
     private void open(Minecraft mc, WorldClient world) {
+        connection = mc.getNetHandler();
         currentWorld = world;
         int dimensionId = world.provider.dimensionId;
         File root = new File(mc.mcDataDir, "wayfarmap");
@@ -1233,6 +1287,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         activeCaveLayer = -1;
         underground = false;
         currentWorld = null;
+        connection = null;
         surfaceTracker.reset();
         caveTracker.reset();
         tick = 0;

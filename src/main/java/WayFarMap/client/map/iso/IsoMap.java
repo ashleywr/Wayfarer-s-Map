@@ -159,7 +159,7 @@ public final class IsoMap implements BlockStore.Listener {
     /** Chunks whose stored copy the writer is looking at; they come back to their queue when it is done. */
     private final Set<Long> checking = new HashSet<>();
     private final Queue<long[]> checked = new ConcurrentLinkedQueue<>();
-    private long captureEpoch;
+    private volatile long captureEpoch;
     /** Chunks being copied for {@code /wf chunkload}: they don't go into the queues (they are let go soon). */
     private final Set<Long> loading = new HashSet<>();
     /** Chunks copied anew for {@code /wf chunkload 3d}: copied and stored even if unchanged. */
@@ -242,6 +242,14 @@ public final class IsoMap implements BlockStore.Listener {
         worldDirectory = null;
         IsoLog.close();
         ViewLog.close();
+    }
+
+    /** The same session owns the stores and the writer across a portal. */
+    public void changeDimension() {
+        FreeView.INSTANCE.reset();
+        BlockModels.clear();
+        clearCaptures();
+        lastCaptureDimension = Integer.MIN_VALUE;
     }
 
     private void clearCaptures() {
@@ -1105,7 +1113,7 @@ public final class IsoMap implements BlockStore.Listener {
                     && before.modelCells.length >= blocks.modelCells.length
                     && !blocks.blocksDiffer(before)) {
                     // Its models were made before (in an earlier game): kept, and made from that copy.
-                    BlockModels.seed(cx, cz, before);
+                    if (epoch == captureEpoch) BlockModels.seed(cx, cz, before);
                     IsoLog.log(
                         "STORE_KEPT " + cx
                             + ","

@@ -75,6 +75,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
 
     private WorldClient currentWorld;
     private File worldDirectory;
+    private java.util.concurrent.CompletableFuture<JourneyMapImport> importing;
     private long waitingForHello;
     private java.util.UUID serverWorld;
     private boolean helloReceived;
@@ -438,7 +439,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
 
     /** This world's (or server's) map folder of the current account, or null outside of a world. */
     public File getWorldDirectory() {
-        return worldDirectory;
+        return importing == null ? worldDirectory : null;
     }
 
     /** Whether the dimension has no sky (like the Nether), for the player's own or the viewed one; else false. */
@@ -811,6 +812,16 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 close();
                 if (world != null) open(mc, world);
             }
+        }
+        if (importing != null && world != null && world == currentWorld) {
+            if (!importing.isDone()) return;
+            try {
+                importing.join().finish();
+            } catch (RuntimeException failure) {
+                Log.LOGGER.warn("JourneyMap import interrupted, will retry next session", failure);
+            }
+            importing = null;
+            openMaps(mc, world.provider.dimensionId);
         }
         if (world == null || mc.thePlayer == null || surface == null) {
             return;
@@ -1299,7 +1310,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         writeInfo(dimensionDirectory, world.provider);
         WaypointManager.INSTANCE.load(worldDirectory);
         // Once a world: its JourneyMap map and waypoints, before its maps are read.
-        JourneyMapImport.run(mc, worldDirectory);
+        importing = JourneyMapImport.begin(mc, worldDirectory, loadExecutor);
+        if (importing == null) openMaps(mc, dimensionId);
+    }
+
+    private void openMaps(Minecraft mc, int dimensionId) {
         surface = new MapDimension(dimensionId, dimensionDirectory, loadExecutor).withPlantless();
         biomes = new MapDimension(dimensionId, new File(dimensionDirectory, "biomes"), loadExecutor);
         lastAutosave = System.currentTimeMillis();
@@ -1309,6 +1324,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     }
 
     private void close() {
+        importing = null;
         long start = System.nanoTime();
         List<Future<?>> pending = new ArrayList<>();
         int maps = 0;

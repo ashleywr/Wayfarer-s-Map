@@ -9,6 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,25 +52,34 @@ public final class JourneyMapImport {
 
     private static final Pattern REGION = Pattern.compile("(-?\\d+),(-?\\d+)\\.png");
 
-    private JourneyMapImport() {}
+    private static final Map<File, CompletableFuture<JourneyMapImport>> ACTIVE = new HashMap<>();
 
-    /**
-     * Copies JourneyMap's data of this single player world if it has some and it was not copied before. Before the
-     * maps of the world are opened (their files are written here), after its waypoints are loaded.
-     */
-    public static void run(Minecraft mc, File worldDirectory) {
+    private final File source;
+    private final File worldDirectory;
+    private final List<String> failed = new ArrayList<>();
+    private final List<Waypoint> incoming = new ArrayList<>();
+    private final long start = System.nanoTime();
+    private int regions;
+
+    /** Only the game thread resolves a Minecraft save or touches the live waypoint list. */
+    static CompletableFuture<JourneyMapImport> begin(Minecraft mc, File directory, Executor worker) {
         IntegratedServer server = mc.getIntegratedServer();
-        if (!mc.isSingleplayer() || server == null || new File(worldDirectory, DONE_FILE).exists()) {
-            return;
-        }
+        if (!mc.isSingleplayer() || server == null) return null;
+        ACTIVE.values().removeIf(CompletableFuture::isDone);
+        CompletableFuture<JourneyMapImport> running = ACTIVE.get(directory);
+        if (running != null) return running;
+        if (new File(directory, DONE_FILE).exists()) return null;
         File source = findWorld(mc, server);
-        if (source == null) {
-            // No JourneyMap data (yet): looked for again next time, in case it is copied in later.
-            return;
-        }
-        long start = System.nanoTime();
-        List<String> failed = new ArrayList<>();
-        int regions = 0, waypoints = 0;
+        if (source == null) return null;
+        CompletableFuture<JourneyMapImport> task = CompletableFuture.supplyAsync(
+            () -> new JourneyMapImport(source, directory), worker);
+        ACTIVE.put(directory, task);
+        return task;
+    }
+
+    private JourneyMapImport(File source, File worldDirectory) {
+        this.source = source;
+        this.worldDirectory = worldDirectory;
         try {
             regions = copyMaps(source, worldDirectory, failed);
         } catch (RuntimeException e) {
@@ -74,10 +87,22 @@ public final class JourneyMapImport {
             Log.LOGGER.warn("Could not copy the JourneyMap map from {}", source, e);
         }
         try {
-            waypoints = copyWaypoints(new File(source, "waypoints"), failed);
+            readWaypoints(new File(source, "waypoints"), failed, incoming);
         } catch (RuntimeException e) {
             failed.add("waypoints");
             Log.LOGGER.warn("Could not copy the JourneyMap waypoints from {}", source, e);
+        }
+    }
+
+    void finish() {
+        ACTIVE.remove(worldDirectory);
+        WaypointManager manager = WaypointManager.INSTANCE;
+        incoming.removeIf(w -> exists(manager.getWaypoints(), w.name, w.x, w.y, w.z, w.dimension));
+        int waypoints = incoming.size();
+        if (!incoming.isEmpty()) {
+            manager.createGroup(GROUP);
+            manager.addWaypoints(incoming);
+            if (!manager.saveChecked()) failed.add("waypoints.json");
         }
         Log.LOGGER.info(
             "Copied from JourneyMap ({}): {} regions of the map, {} waypoints, in {} ms",
@@ -238,17 +263,15 @@ public final class JourneyMapImport {
         return true;
     }
 
-    /** JourneyMap's waypoints, one file each; returns how many were added. */
-    private static int copyWaypoints(File folder, List<String> failed) {
+    /** Read one JSON file per waypoint without accessing client state. */
+    private static void readWaypoints(File folder, List<String> failed, List<Waypoint> added) {
         File[] files = folder.listFiles(
             file -> file.isFile() && file.getName()
                 .endsWith(".json"));
         if (files == null || files.length == 0) {
             if (files == null && !Files.notExists(folder.toPath())) failed.add(folder.getPath());
-            return 0;
+            return;
         }
-        WaypointManager manager = WaypointManager.INSTANCE;
-        List<Waypoint> added = new ArrayList<>();
         for (File file : files) {
             try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8)) {
                 JsonElement element = new JsonParser().parse(reader);
@@ -270,8 +293,7 @@ public final class JourneyMapImport {
                 dimensions.add(0);
             }
             for (int dimension : dimensions) {
-                if (exists(manager.getWaypoints(), name, x, y, z, dimension)
-                    || exists(added, name, x, y, z, dimension)) {
+                if (exists(added, name, x, y, z, dimension)) {
                     continue;
                 }
                 Waypoint waypoint = new Waypoint(name, x, y, z, dimension);
@@ -285,13 +307,6 @@ public final class JourneyMapImport {
                 Log.LOGGER.warn("Could not read the JourneyMap waypoint {}", file, e);
             }
         }
-        if (added.isEmpty()) {
-            return 0;
-        }
-        manager.createGroup(GROUP);
-        manager.addWaypoints(added);
-        if (!manager.saveChecked()) failed.add("waypoints.json");
-        return added.size();
     }
 
     private static boolean exists(List<Waypoint> waypoints, String name, int x, int y, int z, int dimension) {

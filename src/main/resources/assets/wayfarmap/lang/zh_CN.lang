@@ -1302,3 +1302,5 @@ wayfarmap.chunkload.conflict=%s 正在维度 %s 中加载。请先使用 /wf chu
 wayfarmap.waypoint.limit=最多可共享 %s 个路径点。
 wayfarmap.iso.dimension_busy=请先完成 3D 图片导出，再切换维度。
 wayfarmap.iso.other_view=请先打开此维度的 3D 地图。
+wayfarmap.layer.failed=地图图层 %s 因错误已禁用。请查看日志。
+wayfarmap.layer.claim_failed=无法更新领地。

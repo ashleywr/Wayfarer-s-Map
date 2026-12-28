@@ -1302,3 +1302,5 @@ wayfarmap.chunkload.conflict=Уже триває завантаження %s у 
 wayfarmap.waypoint.limit=Можна надати спільний доступ щонайбільше до %s міток.
 wayfarmap.iso.dimension_busy=Дочекайтеся збереження 3D-знімка перед зміною виміру.
 wayfarmap.iso.other_view=Спочатку відкрийте 3D-мапу цього виміру.
+wayfarmap.layer.failed=Шар мапи %s вимкнено через помилку. Подробиці в журналі.
+wayfarmap.layer.claim_failed=Не вдалося змінити привати.

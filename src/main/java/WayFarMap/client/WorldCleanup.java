@@ -40,6 +40,8 @@ public final class WorldCleanup {
         Minecraft mc = Minecraft.getMinecraft();
         World world = mc.theWorld;
         if (world != null && mc.thePlayer != null) {
+            Mods.Addon addon = Mods.pollFailure();
+            if (addon != null) mc.thePlayer.addChatMessage(Lang.chat("wayfarmap.layer.failed", addon.name()));
             SafeFile.Notice notice = SafeFile.pollNotice();
             if (notice != null) {
                 String key = notice.state == SafeFile.State.DAMAGED ? "damaged"

@@ -312,10 +312,10 @@ public class GuiWorldMap extends ScaledScreen {
                 focus = null;
             }
             if (Mods.isVisualProspectingLoaded()) {
-                ProspectingLayer.onOpenMap();
+                MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.onOpenMap());
             }
             if (Mods.isOpisAvailable()) {
-                OpisLayer.onShow();
+                MapLayers.run(Mods.Addon.OPIS, () -> OpisLayer.onShow());
             }
         }
         lastFrameNanos = System.nanoTime();
@@ -471,7 +471,7 @@ public class GuiWorldMap extends ScaledScreen {
             entries.add(addonToggle("wayfarmap.gui.claims", Config.showClaims, () -> {
                 Config.toggleClaims();
                 if (Config.showClaims) {
-                    ClaimsLayer.onShow();
+                    MapLayers.run(Mods.Addon.CLAIMS, () -> ClaimsLayer.onShow());
                 }
             }).icon(Icons.CLAIM)
                 .iconColor(0xFFF2C14E)
@@ -710,7 +710,7 @@ public class GuiWorldMap extends ScaledScreen {
             addLayer(Icons.CLAIM, 0xFFF2C14E, "wayfarmap.gui.claims", "claims", () -> Config.showClaims, () -> {
                 Config.toggleClaims();
                 if (Config.showClaims) {
-                    ClaimsLayer.onShow();
+                    MapLayers.run(Mods.Addon.CLAIMS, () -> ClaimsLayer.onShow());
                 }
             });
         }
@@ -1204,12 +1204,12 @@ public class GuiWorldMap extends ScaledScreen {
 
     private static void toggleOpisTimes() {
         Config.toggleOpisTimes();
-        OpisLayer.onShow();
+        MapLayers.run(Mods.Addon.OPIS, () -> OpisLayer.onShow());
     }
 
     private static void toggleOpisLoaded() {
         Config.toggleOpisLoaded();
-        OpisLayer.onShow();
+        MapLayers.run(Mods.Addon.OPIS, () -> OpisLayer.onShow());
     }
 
     private static boolean flightShown() {
@@ -1246,13 +1246,13 @@ public class GuiWorldMap extends ScaledScreen {
         String query = searchAvailable() ? searchText : "";
         BiomeHighlight.setQuery(biomeViewShown() ? query : "");
         if (Mods.isVisualProspectingLoaded()) {
-            ProspectingLayer.setSearch(prospectingLayerShown() ? query : "");
+            MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.setSearch(prospectingLayerShown() ? query : ""));
         }
         if (Mods.isPowerfailsAvailable()) {
-            PowerfailLayer.setSearch(powerfailsShown() ? query : "");
+            MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.setSearch(powerfailsShown() ? query : ""));
         }
         if (Mods.isThaumcraftNodesAvailable()) {
-            ThaumcraftNodes.setSearch(nodesShown() ? query : "");
+            MapLayers.run(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.setSearch(nodesShown() ? query : ""));
         }
     }
 
@@ -2018,7 +2018,7 @@ public class GuiWorldMap extends ScaledScreen {
         // Search: gray over everything that doesn't match; matching biomes keep their color and get an outline.
         if (biomeViewShown() && BiomeHighlight.isActive()) {
             BiomeHighlight.draw(MapManager.INSTANCE.getViewBiomeMap(), centerX, centerZ, scale, 0, 0, width, height);
-        } else if (prospecting && prospectingLayerShown() && ProspectingLayer.isSearchActive()) {
+        } else if (prospecting && prospectingLayerShown() && MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isSearchActive(), false)) {
             Theme.fill(0, 0, width, height, 0xB0202428);
         }
         if (Config.chunkGrid) {
@@ -2139,7 +2139,7 @@ public class GuiWorldMap extends ScaledScreen {
         } else if (iso) {
             right = Lang.format("wayfarmap.gui.iso_hint");
         } else if (claimsShown() && !chunkloadShown()) {
-            right = ClaimsLayer.countsText();
+            right = MapLayers.query(Mods.Addon.CLAIMS, () -> ClaimsLayer.countsText(), "");
         } else if (Config.showClaims && Mods.isClaimsAvailable() && otherDimension) {
             // ServerUtilities takes the dimension of every claim change from the player, so claims can only be
             // shown and changed in the dimension the player is in.
@@ -2147,10 +2147,12 @@ public class GuiWorldMap extends ScaledScreen {
             rightColor = Theme.DANGER;
         }
         if (opisShown() && !iso && !chunkloadShown() && exportStatus == null && loadStatus == null) {
-            OpisLayer.Status opis = OpisLayer.status(dimensionId, Config.showOpisTimes, Config.showOpisLoaded);
-            boolean alone = right == null || right.isEmpty();
-            right = alone ? opis.text : right + "  ·  " + opis.text;
-            rightColor = alone ? opis.color : rightColor;
+            OpisLayer.Status opis = MapLayers.query(Mods.Addon.OPIS, () -> OpisLayer.status(dimensionId, Config.showOpisTimes, Config.showOpisLoaded), null);
+            if (opis != null) {
+                boolean alone = right == null || right.isEmpty();
+                right = alone ? opis.text : right + "  ·  " + opis.text;
+                rightColor = alone ? opis.color : rightColor;
+            }
         }
         int rightEdge = helpButton.visible ? helpButton.xPosition - 8
             : aboutButton.visible ? aboutButton.xPosition - 8 : width - 6;
@@ -2666,33 +2668,33 @@ public class GuiWorldMap extends ScaledScreen {
         // The 3D view has no layers to point at.
         boolean flat = !isoShown() && !chunkloadShown();
         final Object vein = flat && Mods.isVisualProspectingLoaded() && Config.showOreVeins
-            ? ProspectingLayer.getHoveredVein()
+            ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null)
             : null;
         // Same for the power failure under the mouse.
-        final Object powerfail = flat && powerfailsShown() ? PowerfailLayer.getHovered() : null;
+        final Object powerfail = flat && powerfailsShown() ? MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.getHovered(), null) : null;
         // And for the Thaumcraft node under the mouse.
-        final Object node = flat && powerfail == null && nodesShown() ? ThaumcraftNodes.getHovered() : null;
+        final Object node = flat && powerfail == null && nodesShown() ? MapLayers.query(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.getHovered(), null) : null;
         if (node != null) {
             entries.add(
                 new MenuEntry(
-                    Lang.format(ThaumcraftNodes.isTracked(node) ? "wayfarmap.node.untrack" : "wayfarmap.node.track"),
+                    Lang.format(MapLayers.query(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.isTracked(node), false) ? "wayfarmap.node.untrack" : "wayfarmap.node.track"),
                     true,
-                    () -> ThaumcraftNodes.toggleTracked(node)));
+                    () -> MapLayers.run(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.toggleTracked(node))));
             entries.add(
-                new MenuEntry(Lang.format("wayfarmap.node.deplete"), true, () -> ThaumcraftNodes.markDepleted(node)));
+                new MenuEntry(Lang.format("wayfarmap.node.deplete"), true, () -> MapLayers.run(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.markDepleted(node))));
         }
         if (powerfail != null) {
             entries.add(
                 new MenuEntry(
                     Lang.format(
-                        PowerfailLayer.isTracked(powerfail) ? "wayfarmap.node.untrack" : "wayfarmap.node.track"),
+                        MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.isTracked(powerfail), false) ? "wayfarmap.node.untrack" : "wayfarmap.node.track"),
                     true,
-                    () -> PowerfailLayer.toggleTracked(powerfail)));
+                    () -> MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.toggleTracked(powerfail))));
             entries.add(
-                new MenuEntry(Lang.format("wayfarmap.powerfail.clear"), true, () -> PowerfailLayer.clear(powerfail))
+                new MenuEntry(Lang.format("wayfarmap.powerfail.clear"), true, () -> MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.clear(powerfail)))
                     .icon(Icons.SMALL_CHECK));
-            final int[] at = PowerfailLayer.position(powerfail);
-            entries.add(
+            final int[] at = MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.position(powerfail), null);
+            if (at != null) entries.add(
                 new MenuEntry(
                     Lang.format("wayfarmap.powerfail.waypoint"),
                     true,
@@ -2703,16 +2705,16 @@ public class GuiWorldMap extends ScaledScreen {
             entries.add(
                 new MenuEntry(
                     Lang.format(
-                        ProspectingLayer.isTracked(vein) ? "wayfarmap.gui.vein_untrack" : "wayfarmap.gui.vein_track"),
+                        MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isTracked(vein), false) ? "wayfarmap.gui.vein_untrack" : "wayfarmap.gui.vein_track"),
                     true,
-                    () -> ProspectingLayer.toggleTracked(vein)));
+                    () -> MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleTracked(vein))));
             entries.add(
                 new MenuEntry(
                     Lang.format(
-                        ProspectingLayer.isDepleted(vein) ? "wayfarmap.gui.vein_restore"
+                        MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isDepleted(vein), false) ? "wayfarmap.gui.vein_restore"
                             : "wayfarmap.gui.vein_deplete"),
                     true,
-                    () -> ProspectingLayer.toggleDepleted(vein)).hint("Del / Backspace"));
+                    () -> MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleDepleted(vein))).hint("Del / Backspace"));
         }
         int[] block = blockAt(mouseX, mouseY);
         final int bx = block[0];
@@ -2757,10 +2759,10 @@ public class GuiWorldMap extends ScaledScreen {
         }
         final int chunkX = bx >> 4, chunkZ = bz >> 4;
         if (flat && opisShown()
-            && OpisLayer.has(dimension, chunkX, chunkZ, Config.showOpisTimes, Config.showOpisLoaded)) {
+            && MapLayers.query(Mods.Addon.OPIS, () -> OpisLayer.has(dimension, chunkX, chunkZ, Config.showOpisTimes, Config.showOpisLoaded), false)) {
             entries.add(new MenuEntry(Lang.format("wayfarmap.opis.teleport"), true, () -> {
                 mc.displayGuiScreen(null);
-                OpisLayer.teleport(dimension, chunkX, chunkZ);
+                MapLayers.run(Mods.Addon.OPIS, () -> OpisLayer.teleport(dimension, chunkX, chunkZ));
             }).icon(Icons.SMALL_UP));
         }
         entries.add(
@@ -3613,9 +3615,9 @@ public class GuiWorldMap extends ScaledScreen {
             Object vein = hovered == null && !isoShown()
                 && !chunkloadShown()
                 && Mods.isVisualProspectingLoaded()
-                && Config.showOreVeins ? ProspectingLayer.getHoveredVein() : null;
+                && Config.showOreVeins ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null) : null;
             if (vein != null) {
-                ProspectingLayer.toggleTracked(vein);
+                MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleTracked(vein));
             } else if (hovered == null) {
                 newWaypointAtMouse(mouseX, mouseY);
             } else if (!hovered.isForeign()) {
@@ -4272,13 +4274,15 @@ public class GuiWorldMap extends ScaledScreen {
         int limitZ = ChunkLoadView.clampEnd(claimStartZ, endZ, CLAIM_MAX_SIDE);
         int minX = Math.min(claimStartX, limitX), maxX = Math.max(claimStartX, limitX);
         int minZ = Math.min(claimStartZ, limitZ), maxZ = Math.max(claimStartZ, limitZ);
-        for (int chunkX = minX; chunkX <= maxX; chunkX++) {
-            for (int chunkZ = minZ; chunkZ <= maxZ; chunkZ++) {
-                if (ClaimsLayer.accepts(claimAction, chunkX, chunkZ, dimension)) {
-                    claimSelection.add(ClaimsLayer.pack(chunkX, chunkZ));
+        MapLayers.run(Mods.Addon.CLAIMS, () -> {
+            for (int chunkX = minX; chunkX <= maxX; chunkX++) {
+                for (int chunkZ = minZ; chunkZ <= maxZ; chunkZ++) {
+                    if (ClaimsLayer.accepts(claimAction, chunkX, chunkZ, dimension)) {
+                        claimSelection.add(ClaimsLayer.pack(chunkX, chunkZ));
+                    }
                 }
             }
-        }
+        });
     }
 
     private void finishClaimPaint() {
@@ -4297,12 +4301,12 @@ public class GuiWorldMap extends ScaledScreen {
             String question = Lang.format("wayfarmap.gui.confirm_" + key, selection.size());
             mc.displayGuiScreen(new net.minecraft.client.gui.GuiYesNo((yes, id) -> {
                 if (yes && mc.theWorld != null && mc.theWorld.provider.dimensionId == dimension) {
-                    ClaimsLayer.apply(action, selection);
+                    MapLayers.applyClaims(action, selection);
                 }
                 mc.displayGuiScreen(this);
             }, question, "", 0));
         } else {
-            ClaimsLayer.apply(action, selection);
+            MapLayers.applyClaims(action, selection);
         }
     }
 
@@ -4401,11 +4405,13 @@ public class GuiWorldMap extends ScaledScreen {
             }
             int mouseX = Mouse.getX() * width / mc.displayWidth;
             int mouseY = height - Mouse.getY() * height / mc.displayHeight - 1;
-            Object vein = ProspectingLayer
-                .getVeinAt(viewDimension(), centerX, centerZ, scale, width, height, mouseX, mouseY);
+            Object vein = MapLayers.query(
+                Mods.Addon.VISUAL_PROSPECTING,
+                () -> ProspectingLayer.getVeinAt(viewDimension(), centerX, centerZ, scale, width, height, mouseX, mouseY),
+                null);
             if (vein != null) {
                 menu = null;
-                ProspectingLayer.toggleDepleted(vein);
+                MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleDepleted(vein));
             }
             return;
         }

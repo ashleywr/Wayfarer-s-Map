@@ -1302,3 +1302,5 @@ wayfarmap.chunkload.conflict=Already loading %s in dimension %s. Use /wf chunklo
 wayfarmap.waypoint.limit=You can share at most %s waypoints.
 wayfarmap.iso.dimension_busy=Finish the 3D picture before switching dimensions.
 wayfarmap.iso.other_view=Open the 3D map of this dimension before exporting.
+wayfarmap.layer.failed=Map layer %s was disabled after an error. See the log.
+wayfarmap.layer.claim_failed=Could not update claims.

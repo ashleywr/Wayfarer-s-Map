@@ -180,6 +180,12 @@ public final class Mods {
 
     private static final Set<Addon> FAILED = java.util.Collections.synchronizedSet(new HashSet<>());
 
+    private static final java.util.Queue<Addon> NOTICES = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    public static Addon pollFailure() {
+        return NOTICES.poll();
+    }
+
     static boolean failed(Addon addon) {
         return FAILED.contains(addon);
     }
@@ -239,6 +245,7 @@ public final class Mods {
                 break;
         }
         if (FAILED.add(addon)) {
+            NOTICES.offer(addon);
             Log.LOGGER.error("The " + addon + " map layer failed and is turned off until restart", t);
         }
     }

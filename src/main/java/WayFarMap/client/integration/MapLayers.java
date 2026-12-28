@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import WayFarMap.Config;
+import WayFarMap.Log;
+import WayFarMap.client.Lang;
 import WayFarMap.client.integration.Mods.Addon;
 
 /** Overlay order is shared by the minimap and world map. */
@@ -82,6 +84,15 @@ public final class MapLayers {
             action.run();
             return true;
         }, false);
+    }
+
+    public static void applyClaims(int action, List<Long> chunks) {
+        try {
+            ClaimsLayer.apply(action, chunks);
+        } catch (Throwable t) {
+            Log.LOGGER.warn("Could not apply chunk claims", t);
+            net.minecraft.client.Minecraft.getMinecraft().thePlayer.addChatMessage(Lang.chat("wayfarmap.layer.claim_failed"));
+        }
     }
 
     /** Test markers before coverage areas, with the topmost marker first. */

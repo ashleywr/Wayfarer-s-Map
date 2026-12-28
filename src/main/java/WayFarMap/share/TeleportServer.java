@@ -28,7 +28,7 @@ public final class TeleportServer {
     public static final TeleportServer INSTANCE = new TeleportServer();
 
     /** Requests from the network thread, handled on the server's tick. */
-    private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
+    private final Queue<ServerRequest<EntityPlayerMP, ShareNetwork.TeleportRequest>> inbox = new ConcurrentLinkedQueue<>();
 
     private TeleportServer() {}
 
@@ -39,7 +39,7 @@ public final class TeleportServer {
 
     /** From the network thread. */
     void receive(EntityPlayerMP player, ShareNetwork.TeleportRequest message) {
-        inbox.add(new Object[] { player, message });
+        inbox.add(new ServerRequest<>(player, message));
     }
 
     @SubscribeEvent
@@ -56,14 +56,14 @@ public final class TeleportServer {
     }
 
     private void serverTick() {
-        Object[] next;
+        ServerRequest<EntityPlayerMP, ShareNetwork.TeleportRequest> next;
         while ((next = inbox.poll()) != null) {
-            if (!TeamMapServer.isOnline((EntityPlayerMP) next[0])) {
+            if (!TeamMapServer.isOnline(next.sender)) {
                 // Left since, or asked before a restart: the old player (and its world) isn't kept.
                 continue;
             }
             try {
-                teleport((EntityPlayerMP) next[0], (ShareNetwork.TeleportRequest) next[1]);
+                teleport(next.sender, next.message);
             } catch (RuntimeException e) {
                 Log.LOGGER.warn("Teleport from the map failed", e);
             }

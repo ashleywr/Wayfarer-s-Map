@@ -43,10 +43,10 @@ public final class WirelessServer {
     }
 
     /** Hellos from the network thread. */
-    private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
+    private final Queue<EntityPlayerMP> inbox = new ConcurrentLinkedQueue<>();
     private final Set<UUID> capable = new HashSet<>();
     /** What each player was last sent: {infinite, points}. */
-    private final Map<UUID, Object[]> sent = new HashMap<>();
+    private final Map<UUID, ShareNetwork.Wireless> sent = new HashMap<>();
     private boolean broken;
     private int tick;
 
@@ -63,7 +63,7 @@ public final class WirelessServer {
     /** From the network thread. */
     void receive(EntityPlayerMP player, ShareNetwork.Hello hello) {
         if (isActive() && player != null && hello.protocol >= ShareNetwork.WIRELESS_PROTOCOL) {
-            inbox.add(new Object[] { player, hello });
+            inbox.add(player);
         }
     }
 
@@ -81,9 +81,9 @@ public final class WirelessServer {
     }
 
     private void serverTick() {
-        Object[] next;
-        while ((next = inbox.poll()) != null) {
-            EntityPlayerMP player = (EntityPlayerMP) next[0];
+        EntityPlayerMP joining;
+        while ((joining = inbox.poll()) != null) {
+            EntityPlayerMP player = joining;
             if (TeamMapServer.isOnline(player)) {
                 capable.add(player.getUniqueID());
                 // A new session of the client: it gets the points even if they didn't change.
@@ -119,11 +119,12 @@ public final class WirelessServer {
     private void update(EntityPlayerMP player) {
         boolean[] infinite = new boolean[1];
         List<WirelessPoint> points = Ae2Wireless.collect(player, infinite);
-        Object[] last = sent.get(player.getUniqueID());
-        if (last != null && (Boolean) last[0] == infinite[0] && last[1].equals(points)) {
+        ShareNetwork.Wireless last = sent.get(player.getUniqueID());
+        if (last != null && last.infinite == infinite[0] && last.points.equals(points)) {
             return;
         }
-        sent.put(player.getUniqueID(), new Object[] { infinite[0], points });
-        ShareNetwork.sendTo(new ShareNetwork.Wireless(infinite[0], points), player);
+        ShareNetwork.Wireless update = new ShareNetwork.Wireless(infinite[0], points);
+        sent.put(player.getUniqueID(), update);
+        ShareNetwork.sendTo(update, player);
     }
 }

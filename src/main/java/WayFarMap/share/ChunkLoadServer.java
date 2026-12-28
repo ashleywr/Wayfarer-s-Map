@@ -46,6 +46,7 @@ import WayFarMap.mixins.early.AnvilAccess;
 import WayFarMap.mixins.early.ProviderAccess;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.network.simpleimpl.IMessage;
 
 /**
  * {@code /wf chunkload 2d|3d <radius>}: maps a large area around the player, generating the chunks not made yet. The
@@ -282,7 +283,7 @@ public final class ChunkLoadServer {
     private CompletableFuture<Boolean> writing;
     private long lastSave;
     private int nextJob;
-    private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
+    private final Queue<ServerRequest<UUID, IMessage>> inbox = new ConcurrentLinkedQueue<>();
 
     private ChunkLoadServer() {}
 
@@ -574,22 +575,22 @@ public final class ChunkLoadServer {
 
     /** From the network thread: the player's client mapped a batch. */
     void receive(EntityPlayerMP player, ShareNetwork.LoadDone message) {
-        inbox.add(new Object[] { player.getUniqueID(), message });
+        inbox.add(new ServerRequest<>(player.getUniqueID(), message));
     }
 
     /** From the network thread: chunks picked on the player's world map. */
     void receive(EntityPlayerMP player, ShareNetwork.LoadChunks message) {
-        inbox.add(new Object[] { player.getUniqueID(), message });
+        inbox.add(new ServerRequest<>(player.getUniqueID(), message));
     }
 
     /** From the network thread: the region loading view asks which chunks are saved. */
     void receive(EntityPlayerMP player, ShareNetwork.SavedRequest message) {
-        inbox.add(new Object[] { player.getUniqueID(), message });
+        inbox.add(new ServerRequest<>(player.getUniqueID(), message));
     }
 
     /** From the network thread: the map asks which chunks of every region file are saved. */
     void receive(EntityPlayerMP player, ShareNetwork.SavedScan message) {
-        inbox.add(new Object[] { player.getUniqueID(), message });
+        inbox.add(new ServerRequest<>(player.getUniqueID(), message));
     }
 
     private static final RegionHeaders HEADERS = new RegionHeaders();
@@ -627,8 +628,18 @@ public final class ChunkLoadServer {
     /** Region files per tick a scan answers. */
     private static final int SCAN_PER_TICK = 16;
 
-    /** Scans of all region files going on, by player: {dimension, regions left, region count}. */
-    private final Map<UUID, Object[]> scans = new HashMap<>();
+    private static final class Scan {
+        final int dimension, total;
+        final ArrayDeque<int[]> remaining;
+
+        Scan(int dimension, List<int[]> regions) {
+            this.dimension = dimension;
+            total = regions.size();
+            remaining = new ArrayDeque<>(regions);
+        }
+    }
+
+    private final Map<UUID, Scan> scans = new HashMap<>();
 
     /** Starts answering which chunks of every region file of the player's dimension are saved (operators only). */
     private void startScan(EntityPlayerMP player) {
@@ -638,24 +649,23 @@ public final class ChunkLoadServer {
         }
         WorldServer world = DimensionManager.getWorld(player.dimension);
         List<int[]> regions = world == null ? new ArrayList<>() : regionFiles(world);
-        scans.put(player.getUniqueID(), new Object[] { player.dimension, new ArrayDeque<>(regions), regions.size() });
+        scans.put(player.getUniqueID(), new Scan(player.dimension, regions));
     }
 
     /** A few region files of each scan a tick; the end is told once all are answered. */
-    @SuppressWarnings("unchecked")
     private void continueScans() {
-        java.util.Iterator<Map.Entry<UUID, Object[]>> it = scans.entrySet()
+        java.util.Iterator<Map.Entry<UUID, Scan>> it = scans.entrySet()
             .iterator();
         while (it.hasNext()) {
-            Map.Entry<UUID, Object[]> entry = it.next();
+            Map.Entry<UUID, Scan> entry = it.next();
             EntityPlayerMP player = online(entry.getKey());
-            int dimension = (Integer) entry.getValue()[0];
+            int dimension = entry.getValue().dimension;
             if (player == null || player.dimension != dimension) {
                 it.remove();
                 continue;
             }
             WorldServer world = DimensionManager.getWorld(dimension);
-            ArrayDeque<int[]> left = (ArrayDeque<int[]>) entry.getValue()[1];
+            ArrayDeque<int[]> left = entry.getValue().remaining;
             if (world != null) {
                 for (int n = 0; n < SCAN_PER_TICK && !left.isEmpty(); n++) {
                     int[] region = left.poll();
@@ -666,7 +676,7 @@ public final class ChunkLoadServer {
             }
             if (left.isEmpty()) {
                 it.remove();
-                ShareNetwork.sendTo(new ShareNetwork.SavedScan(dimension, (Integer) entry.getValue()[2]), player);
+                ShareNetwork.sendTo(new ShareNetwork.SavedScan(dimension, entry.getValue().total), player);
             }
         }
     }
@@ -717,8 +727,19 @@ public final class ChunkLoadServer {
         return answer;
     }
 
+    private static final class Permissions {
+        final EntityPlayerMP player;
+        final boolean load, teleport;
+
+        Permissions(EntityPlayerMP player, boolean load, boolean teleport) {
+            this.player = player;
+            this.load = load;
+            this.teleport = teleport;
+        }
+    }
+
     /** What each online player was last told about loading from the map, by player (a new login is told again). */
-    private final Map<UUID, Object[]> toldAllowed = new HashMap<>();
+    private final Map<UUID, Permissions> toldAllowed = new HashMap<>();
     private int allowedCheckTicks;
 
     /**
@@ -738,8 +759,8 @@ public final class ChunkLoadServer {
             online.add(player.getUniqueID());
             boolean allowed = mayLoad(player);
             boolean teleport = canUseTeleport(player);
-            Object[] told = toldAllowed.get(player.getUniqueID());
-            if (told == null || told[0] != player) {
+            Permissions told = toldAllowed.get(player.getUniqueID());
+            if (told == null || told.player != player) {
                 // Just joined: with nothing being loaded for it, its map forgets the chunks it still shows queued
                 // (from an earlier game, or a loading that ended while it was away).
                 lastSeq.remove(player.getUniqueID());
@@ -747,8 +768,8 @@ public final class ChunkLoadServer {
                     ended(player, Integer.MAX_VALUE, false);
                 }
             }
-            if (told == null || told[0] != player || (Boolean) told[1] != allowed || (Boolean) told[2] != teleport) {
-                toldAllowed.put(player.getUniqueID(), new Object[] { player, allowed, teleport });
+            if (told == null || told.player != player || told.load != allowed || told.teleport != teleport) {
+                toldAllowed.put(player.getUniqueID(), new Permissions(player, allowed, teleport));
                 ShareNetwork.sendTo(new ShareNetwork.LoadAllowed(allowed, teleport), player);
             }
         }
@@ -816,31 +837,31 @@ public final class ChunkLoadServer {
         if (jobs.isEmpty() && inbox.isEmpty()) {
             return;
         }
-        Object[] next;
+        ServerRequest<UUID, IMessage> next;
         while ((next = inbox.poll()) != null) {
-            if (next[1] instanceof ShareNetwork.SavedScan) {
-                EntityPlayerMP player = online((UUID) next[0]);
+            if (next.message instanceof ShareNetwork.SavedScan) {
+                EntityPlayerMP player = online(next.sender);
                 if (player != null) {
                     startScan(player);
                 }
                 continue;
             }
-            if (next[1] instanceof ShareNetwork.SavedRequest) {
-                EntityPlayerMP player = online((UUID) next[0]);
+            if (next.message instanceof ShareNetwork.SavedRequest) {
+                EntityPlayerMP player = online(next.sender);
                 if (player != null) {
-                    answerSaved(player, (ShareNetwork.SavedRequest) next[1]);
+                    answerSaved(player, (ShareNetwork.SavedRequest) next.message);
                 }
                 continue;
             }
-            if (next[1] instanceof ShareNetwork.LoadChunks) {
-                EntityPlayerMP player = online((UUID) next[0]);
+            if (next.message instanceof ShareNetwork.LoadChunks) {
+                EntityPlayerMP player = online(next.sender);
                 if (player != null) {
-                    pick(player, (ShareNetwork.LoadChunks) next[1]);
+                    pick(player, (ShareNetwork.LoadChunks) next.message);
                 }
                 continue;
             }
-            Job job = jobs.get(next[0]);
-            ShareNetwork.LoadDone done = (ShareNetwork.LoadDone) next[1];
+            Job job = jobs.get(next.sender);
+            ShareNetwork.LoadDone done = (ShareNetwork.LoadDone) next.message;
             if (job != null && job.waiting && done.job == job.id && done.index == job.index) {
                 batchDone(job);
             }
@@ -962,8 +983,8 @@ public final class ChunkLoadServer {
             return;
         }
         job.ownerName = player.getCommandSenderName();
-        Object[] rights = toldAllowed.get(job.player);
-        if (!(rights != null && rights[0] == player ? (Boolean) rights[1] : mayLoad(player))) {
+        Permissions rights = toldAllowed.get(job.player);
+        if (!(rights != null && rights.player == player ? rights.load : mayLoad(player))) {
             if (!job.denied) {
                 job.denied = true;
                 job.waiting = false;

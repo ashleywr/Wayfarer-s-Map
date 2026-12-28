@@ -19,6 +19,7 @@ import WayFarMap.Log;
 import WayFarMap.Perf;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Server side of the wireless chargers, drone centres, mob protection and flight layers. The server tells only about
@@ -54,7 +55,7 @@ public final class MachineServer {
         return DroneCentres.isAvailable();
     }
 
-    private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
+    private final Queue<ServerRequest<EntityPlayerMP, IMessage>> inbox = new ConcurrentLinkedQueue<>();
     /** Per player, per layer: the positions asked about. */
     private final Map<UUID, List<int[]>[]> asked = new HashMap<>();
     private final Map<UUID, ShareNetwork.MachineList[]> sent = new HashMap<>();
@@ -79,14 +80,14 @@ public final class MachineServer {
     /** From the network thread. */
     void receive(EntityPlayerMP player, ShareNetwork.Hello hello) {
         if (player != null && hello.protocol >= ShareNetwork.MACHINES_PROTOCOL && isActive()) {
-            inbox.add(new Object[] { player, hello });
+            inbox.add(new ServerRequest<>(player, hello));
         }
     }
 
     /** From the network thread. */
     void receive(EntityPlayerMP player, ShareNetwork.MachineAsk ask) {
         if (player != null && isActive()) {
-            inbox.add(new Object[] { player, ask });
+            inbox.add(new ServerRequest<>(player, ask));
         }
     }
 
@@ -105,14 +106,14 @@ public final class MachineServer {
 
     @SuppressWarnings("unchecked")
     private void serverTick() {
-        Object[] entry;
+        ServerRequest<EntityPlayerMP, IMessage> entry;
         while ((entry = inbox.poll()) != null) {
-            EntityPlayerMP player = (EntityPlayerMP) entry[0];
+            EntityPlayerMP player = entry.sender;
             if (!TeamMapServer.isOnline(player)) {
                 continue;
             }
             UUID id = player.getUniqueID();
-            if (entry[1] instanceof ShareNetwork.Hello) {
+            if (entry.message instanceof ShareNetwork.Hello) {
                 asked.put(id, new List[ShareNetwork.MachineList.LAYERS]);
                 due.remove(id);
                 sent.remove(id);
@@ -132,7 +133,7 @@ public final class MachineServer {
                     ShareNetwork.sendTo(new ShareNetwork.MachineList(ShareNetwork.MachineList.POLLUTION), player);
                 }
             } else {
-                ShareNetwork.MachineAsk ask = (ShareNetwork.MachineAsk) entry[1];
+                ShareNetwork.MachineAsk ask = (ShareNetwork.MachineAsk) entry.message;
                 List<int[]>[] layers = asked.get(id);
                 if (layers != null) {
                     layers[ask.layer] = ask.positions;

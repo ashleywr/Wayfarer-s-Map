@@ -91,7 +91,7 @@ public final class TeamMapServer {
         return active;
     }
 
-    private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
+    private final Queue<ServerRequest<EntityPlayerMP, IMessage>> inbox = new ConcurrentLinkedQueue<>();
     /** Players whose client has the mod (said hello). */
     private final Set<UUID> capable = new HashSet<>();
     /** Those of them whose client knows team waypoints. */
@@ -121,7 +121,7 @@ public final class TeamMapServer {
     static void receive(EntityPlayerMP player, IMessage message) {
         if (player != null && (isActive() || message instanceof ShareNetwork.Hello
             && ((ShareNetwork.Hello) message).protocol >= ShareNetwork.MAP_SYNC_PROTOCOL)) {
-            INSTANCE.inbox.add(new Object[] { player, message });
+            INSTANCE.inbox.add(new ServerRequest<>(player, message));
         }
     }
 
@@ -157,26 +157,26 @@ public final class TeamMapServer {
         if (isActive() && tick % 10 == 0) {
             sendTeammates();
         }
-        Object[] entry;
+        ServerRequest<EntityPlayerMP, IMessage> entry;
         while ((entry = inbox.poll()) != null) {
-            EntityPlayerMP player = (EntityPlayerMP) entry[0];
+            EntityPlayerMP player = entry.sender;
             if (!isOnline(player)) {
                 // Came after the player left (or from the world before a restart): handled, it would add them back
                 // as online, keeping the old player and its world.
                 continue;
             }
             try {
-                if (entry[1] instanceof ShareNetwork.Hello) {
-                    onHello(player, (ShareNetwork.Hello) entry[1]);
-                } else if (entry[1] instanceof MapTransfer) {
-                    onTransfer(player, (MapTransfer) entry[1]);
-                } else if (entry[1] instanceof ShareNetwork.Waypoints) {
+                if (entry.message instanceof ShareNetwork.Hello) {
+                    onHello(player, (ShareNetwork.Hello) entry.message);
+                } else if (entry.message instanceof MapTransfer) {
+                    onTransfer(player, (MapTransfer) entry.message);
+                } else if (entry.message instanceof ShareNetwork.Waypoints) {
                     String team = knownTeams.get(player.getUniqueID());
                     if (team != null && !team.isEmpty() && waypointCapable.contains(player.getUniqueID())) {
-                        waypoints.receive(player, team, (ShareNetwork.Waypoints) entry[1]);
+                        waypoints.receive(player, team, (ShareNetwork.Waypoints) entry.message);
                     }
-                } else if (entry[1] instanceof ShareNetwork.Chunks) {
-                    onUpload(player, (ShareNetwork.Chunks) entry[1]);
+                } else if (entry.message instanceof ShareNetwork.Chunks) {
+                    onUpload(player, (ShareNetwork.Chunks) entry.message);
                 }
             } catch (Exception e) {
                 Log.LOGGER.warn("Team map: could not handle a message from " + player.getCommandSenderName(), e);

@@ -34,7 +34,7 @@ import javax.imageio.ImageIO;
 public final class TilePyramid {
 
     /** The longest side of {@code preview.png}. */
-    private static final int PREVIEW_MAX = 4096;
+    private static final int PREVIEW_MAX = 2048;
     /** Memory for a band of rows of {@code overview.png}. */
     private static final long BAND_BYTES = 64L << 20;
     private static final int MAX_LEVELS = 24;
@@ -178,6 +178,7 @@ public final class TilePyramid {
             new File(tiles, "0"),
             size,
             new File(folder, "overview.png"),
+            null,
             progress,
             () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
         writeScript(levels, size, info, new File(folder, "map.js"));
@@ -208,6 +209,7 @@ public final class TilePyramid {
                 work,
                 size,
                 file,
+                PngPreview.file(file),
                 progress,
                 () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
             progress.progress(total[0], total[0]);
@@ -381,7 +383,7 @@ public final class TilePyramid {
      * The whole map at full detail in one picture, from the finest tiles, a band of rows at a time: as many rows as
      * fit in {@link #BAND_BYTES} (tiles are read again for every band of theirs when a row is very long).
      */
-    private static void writeOverview(Set<Long> keys, File dir, int size, File file, Progress progress,
+    private static void writeOverview(Set<Long> keys, File dir, int size, File file, File thumbnail, Progress progress,
         Runnable tileRowDone) throws IOException, CancelledException {
         int[] b = bounds(keys);
         long wide = (long) (b[2] - b[0] + 1) * size, high = (long) (b[3] - b[1] + 1) * size;
@@ -391,6 +393,7 @@ public final class TilePyramid {
         int width = (int) wide, height = (int) high;
         int bandRows = (int) Math.max(1, Math.min(size, BAND_BYTES / (4L * width)));
         int[] band = new int[bandRows * width];
+        PngPreview preview = thumbnail == null ? null : new PngPreview(width, height, PREVIEW_MAX);
         File tmp = new File(file.getPath() + ".tmp");
         try (PngStream png = new PngStream(Files.newOutputStream(tmp.toPath()), width, height)) {
             for (int ty = b[1]; ty <= b[3]; ty++) {
@@ -414,6 +417,7 @@ public final class TilePyramid {
                     }
                     for (int r = 0; r < rows; r++) {
                         png.row(band, r * width);
+                        if (preview != null) preview.sample(band, r * width);
                     }
                 }
                 tileRowDone.run();
@@ -424,6 +428,10 @@ public final class TilePyramid {
         }
         if ((file.exists() && !file.delete()) || !tmp.renameTo(file)) {
             throw new IOException("Could not write " + file);
+        }
+        if (preview != null) {
+            Files.createDirectories(thumbnail.getParentFile().toPath());
+            preview.write(thumbnail);
         }
     }
 

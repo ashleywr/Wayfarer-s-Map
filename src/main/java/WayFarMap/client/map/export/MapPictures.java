@@ -88,7 +88,9 @@ public final class MapPictures {
             }
             if (file.isFile() && name.toLowerCase()
                 .endsWith(".png")) {
-                pictures.add(new Picture(file, false, file, file, file.length()));
+                File preview = PngPreview.file(file);
+                boolean current = preview.isFile() && preview.lastModified() >= file.lastModified();
+                pictures.add(new Picture(file, false, file, current ? preview : file, file.length()));
             } else if (file.isDirectory()) {
                 File overview = new File(file, "overview.png");
                 File preview = new File(file, "preview.png");
@@ -149,7 +151,15 @@ public final class MapPictures {
                 return null;
             }
             try {
-                int longest = Math.max(reader.getWidth(0), reader.getHeight(0));
+                int width = reader.getWidth(0), height = reader.getHeight(0);
+                if ((long) width * height > 100_000_000L) {
+                    try {
+                        return PngPreview.read(file, maxSide);
+                    } catch (IOException unsupported) {
+                        if ((long) width * height > Integer.MAX_VALUE) throw unsupported;
+                    }
+                }
+                int longest = Math.max(width, height);
                 int step = Math.max(1, (longest + maxSide - 1) / maxSide);
                 ImageReadParam param = reader.getDefaultReadParam();
                 param.setSourceSubsampling(step, step, 0, 0);
@@ -188,7 +198,9 @@ public final class MapPictures {
         Thread thread = new Thread(() -> {
             File file = null;
             try {
-                BufferedImage read = read(picture.image, CLIPBOARD_MAX);
+                int[] size = dimensions(picture.image);
+                boolean huge = size != null && (long) size[0] * size[1] > 100_000_000L;
+                BufferedImage read = read(huge ? picture.preview : picture.image, CLIPBOARD_MAX);
                 if (read == null) {
                     done.accept("unreadable");
                     return;
@@ -350,7 +362,19 @@ public final class MapPictures {
             return false;
         }
         TilePyramid.deleteTree(picture.root);
-        return !picture.root.exists();
+        if (picture.root.exists()) return false;
+        if (!picture.site) removePreview(picture.root);
+        return true;
+    }
+
+    private static void removePreview(File file) {
+        File preview = PngPreview.file(file);
+        if (!inside(preview) || java.nio.file.Files.isSymbolicLink(preview.getParentFile().toPath())) return;
+        try {
+            java.nio.file.Files.deleteIfExists(preview.toPath());
+        } catch (IOException failure) {
+            Log.LOGGER.warn("Could not remove " + preview, failure);
+        }
     }
 
     public static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile(
@@ -369,8 +393,12 @@ public final class MapPictures {
                 continue;
             }
             if (NAME.matcher(name).find() && inside(file) && !java.nio.file.Files.isSymbolicLink(file.toPath())) {
+                boolean picture = file.isFile();
                 TilePyramid.deleteTree(file);
-                if (!file.exists()) deleted++;
+                if (!file.exists()) {
+                    if (picture) removePreview(file);
+                    deleted++;
+                }
             }
         }
         return new int[] { deleted, files.length - deleted };

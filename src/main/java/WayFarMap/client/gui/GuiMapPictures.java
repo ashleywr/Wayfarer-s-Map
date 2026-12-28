@@ -814,7 +814,7 @@ public class GuiMapPictures extends ScaledScreen {
             closeBig();
             return;
         }
-        File file = pictures.get(index).image;
+        File file = pictures.get(index).preview;
         if (viewing < 0) {
             viewOpen.set(0);
             stripScroll.set(index);

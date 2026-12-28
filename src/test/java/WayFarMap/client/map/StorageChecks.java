@@ -9,6 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
 import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.client.waypoint.WaypointChecks;
@@ -32,6 +33,7 @@ public final class StorageChecks {
             replacement(root);
             diagnostics(root);
             flatExport(root, worker);
+            PreviewChecks.run(root);
             shutdown(root, worker);
             WaypointChecks.run(root);
             regions(root, worker);

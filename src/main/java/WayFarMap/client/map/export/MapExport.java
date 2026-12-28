@@ -274,6 +274,16 @@ public final class MapExport {
                 : TilePyramid.writePicture(request.source, output, progress);
             if (current.cancelled) throw new TilePyramid.CancelledException();
             Files.move(output.toPath(), job.folder.toPath());
+            if (!job.site) {
+                try {
+                    File preview = PngPreview.file(job.folder);
+                    Files.createDirectories(preview.getParentFile().toPath());
+                    if (Files.isSymbolicLink(preview.getParentFile().toPath())) throw new IOException("Linked preview directory");
+                    Files.move(PngPreview.file(output).toPath(), preview.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException failure) {
+                    Log.LOGGER.warn("Could not publish the picture preview", failure);
+                }
+            }
             Log.LOGGER.info("Exported the map ({} tiles) to {}", tiles, job.folder);
             job.skipped = request.source.skippedRegions();
             job.result = "done";

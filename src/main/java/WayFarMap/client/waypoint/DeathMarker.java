@@ -18,6 +18,7 @@ public class DeathMarker {
 
     /** A marker was placed for the current death; cleared once the player is alive again. */
     private boolean marked;
+    private int markedLoad = -1;
 
     /** How far (in blocks, each way) from where the player died OpenBlocks may put the grave. */
     private static final int GRAVE_RANGE = 16;
@@ -90,7 +91,14 @@ public class DeathMarker {
             return;
         }
         checkGroupName();
+        WaypointManager manager = WaypointManager.INSTANCE;
+        if (manager.getLoads() != markedLoad) {
+            markedLoad = manager.getLoads();
+            marked = false;
+        }
         if (player.getHealth() > 0 && !player.isDead) {
+            // A rejoining player starts with default health until the first health packet.
+            if (marked || player.ticksExisted >= 20) manager.respawned();
             marked = false;
             return;
         }
@@ -104,6 +112,7 @@ public class DeathMarker {
             Math.max(0, MathHelper.floor_double(player.posY)),
             MathHelper.floor_double(player.posZ),
             mc.theWorld.provider.dimensionId);
+        if (manager.sameDeath(waypoint)) return;
         waypoint.outlineColor = COLOR;
         waypoint.iconItem = "minecraft:skull";
         waypoint.diedAt = System.currentTimeMillis();

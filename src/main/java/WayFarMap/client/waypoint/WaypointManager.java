@@ -37,6 +37,8 @@ public class WaypointManager {
         List<WaypointGroup> groups = new ArrayList<>();
         List<Waypoint> waypoints = new ArrayList<>();
         boolean ungroupedVisible = true;
+        long lastDeath;
+        int deathDimension, deathX, deathY, deathZ;
     }
 
     private File file;
@@ -302,6 +304,11 @@ public class WaypointManager {
             data.groups.add(new WaypointGroup(group));
         }
         waypoint.death = true;
+        data.lastDeath = waypoint.diedAt;
+        data.deathDimension = waypoint.dimension;
+        data.deathX = waypoint.x;
+        data.deathY = waypoint.y;
+        data.deathZ = waypoint.z;
         data.waypoints.add(waypoint);
         List<Waypoint> older = new ArrayList<>();
         for (Waypoint other : data.waypoints) {
@@ -314,6 +321,17 @@ public class WaypointManager {
         if (excess > 0) data.waypoints.removeAll(older.subList(0, excess));
         data.groups.removeIf(
             g -> !g.name.equals(group) && oldNames.contains(g.name.trim()) && getWaypointsInGroup(g.name).isEmpty());
+        save();
+    }
+
+    boolean sameDeath(Waypoint marker) {
+        return data.lastDeath != 0 && data.deathDimension == marker.dimension && data.deathX == marker.x
+            && data.deathY == marker.y && data.deathZ == marker.z;
+    }
+
+    void respawned() {
+        if (data.lastDeath == 0) return;
+        data.lastDeath = 0;
         save();
     }
 

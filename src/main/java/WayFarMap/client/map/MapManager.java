@@ -1314,7 +1314,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     }
 
     private void openMaps(Minecraft mc, int dimensionId) {
-        surface = new MapDimension(dimensionId, dimensionDirectory, loadExecutor).withPlantless(isDark(currentWorld.provider));
+        surface = new MapDimension(dimensionId, dimensionDirectory, loadExecutor)
+            .withPlantless(isDark(currentWorld.provider));
         biomes = new MapDimension(dimensionId, new File(dimensionDirectory, "biomes"), loadExecutor);
         lastAutosave = System.currentTimeMillis();
         IsoMap.INSTANCE.open(worldDirectory);

@@ -235,7 +235,8 @@ public final class Topography {
     }
 
     /** Texture of the region, or -1 while it waits for its turn to be built. */
-    private static int overlayTexture(MapDimension map, int rx, int rz, boolean lod, PixelSource region, boolean nether) {
+    private static int overlayTexture(MapDimension map, int rx, int rz, boolean lod, PixelSource region,
+        boolean nether) {
         Overlay overlay = OVERLAYS.get(region);
         if (overlay == null) {
             overlay = new Overlay();
@@ -247,8 +248,7 @@ public final class Topography {
             revision = RegionEdges.revision(map, rx, rz, lod);
             if (revision == overlay.regionChanges) overlay.checkAt = now + REBUILD_MS;
         }
-        boolean stale = overlay.settings != settings()
-            || overlay.regionChanges != revision;
+        boolean stale = overlay.settings != settings() || overlay.regionChanges != revision;
         if (stale && buildsLeft <= 0) {
             // Out of budget this frame: an outdated texture is still better than a flash of the plain map.
             return overlay.settings == -1 || overlay.textureId == -1 ? -1 : overlay.textureId;

@@ -10,7 +10,10 @@ public final class CameraChecks {
         SelectionTool tool = new SelectionTool(3, (action, x, z, dimension) -> x != 0);
         tool.press(0, 7, -1, -1, 0);
         tool.move(-1, 1000, -1000);
-        if (tool.width() != 3 || tool.height() != 3 || tool.chunks().size() != 6) throw new AssertionError();
+        if (tool.width() != 3 || tool.height() != 3
+            || tool.chunks()
+                .size() != 6)
+            throw new AssertionError();
         if (tool.release(1, -1) != null || !tool.active()) throw new AssertionError();
         SelectionTool.Result saved = tool.release(0, -1);
         tool.press(1, 2, 4, 20, 20);

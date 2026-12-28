@@ -11,8 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.FutureTask;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import WayFarMap.Log;
@@ -383,6 +383,7 @@ public class MapDimension {
 
     private <T> Future<T> submitRead(Callable<T> read) {
         FutureTask<T> task = new FutureTask<T>(read) {
+
             @Override
             protected void done() {
                 READS_QUEUED.decrementAndGet();
@@ -443,13 +444,13 @@ public class MapDimension {
             final String name = label;
             final long asked = System.nanoTime();
             lodLoading.put(key, submitRead(() -> {
-                    Loaded<MapRegion> result = readFile(dir, fallback, rx, rz, name, "reduced", asked);
-                    MapRegion read = result.value;
-                    if (read == null) return new Loaded<LodTile>(result.state, null);
-                    long start = System.nanoTime();
-                    LodTile built = LodTile.of(read.pixelArray(), read.extraArray(), read.lightArray());
-                    FlatLog.lod(name, rx, rz, "file", System.nanoTime() - start);
-                    return new Loaded<>(State.OK, built);
+                Loaded<MapRegion> result = readFile(dir, fallback, rx, rz, name, "reduced", asked);
+                MapRegion read = result.value;
+                if (read == null) return new Loaded<LodTile>(result.state, null);
+                long start = System.nanoTime();
+                LodTile built = LodTile.of(read.pixelArray(), read.extraArray(), read.lightArray());
+                FlatLog.lod(name, rx, rz, "file", System.nanoTime() - start);
+                return new Loaded<>(State.OK, built);
             }));
             FlatLog.readAsked(label, rx, rz, "reduced", loading.size() + lodLoading.size());
             return null;

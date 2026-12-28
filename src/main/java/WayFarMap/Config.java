@@ -11,8 +11,6 @@ import java.util.function.BooleanSupplier;
 
 import net.minecraftforge.common.config.Configuration;
 
-import cpw.mods.fml.common.FMLCommonHandler;
-
 import WayFarMap.Options.BoolOption;
 import WayFarMap.Options.ChoiceOption;
 import WayFarMap.Options.ColorOption;
@@ -21,6 +19,7 @@ import WayFarMap.Options.IntOption;
 import WayFarMap.Options.Option;
 import WayFarMap.Options.PositionOption;
 import WayFarMap.Options.StringOption;
+import cpw.mods.fml.common.FMLCommonHandler;
 
 /**
  * Mod settings. Every setting is declared once as an {@link Option}; the list drives loading, saving and the in-game

@@ -11,8 +11,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import WayFarMap.Config;
-import WayFarMap.client.WorldEventsChecks;
 import WayFarMap.Options;
+import WayFarMap.client.WorldEventsChecks;
 import WayFarMap.client.gui.CameraChecks;
 import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
@@ -219,7 +219,8 @@ public final class StorageChecks {
     }
 
     private static void contours(Path root, ExecutorService worker) throws Exception {
-        File dir = Files.createDirectory(root.resolve("contours")).toFile();
+        File dir = Files.createDirectory(root.resolve("contours"))
+            .toFile();
         MapDimension map = new MapDimension(0, dir, worker);
         MapRegion west = map.getRegion(-1, 0, true), east = map.getRegion(0, 0, true);
         int last = MapRegion.SIZE - 1;
@@ -235,10 +236,16 @@ public final class StorageChecks {
         int shore = Topography.picture(west, false, edges)[index];
         check(shore != alone && shore != 0);
         for (Future<?> job : map.save(worker, true)) job.get();
-        check(FlatExport.topography(map, 1).render(-1, 0)[index] == shore);
+        check(
+            FlatExport.topography(map, 1)
+                .render(-1, 0)[index] == shore);
         MapDimension dark = new MapDimension(42, dir, worker).withPlantless(true);
-        check(dark.plantless().isDark());
-        check(FlatExport.topography(dark, 1).render(0, 0)[7 * MapRegion.SIZE] == Topography.picture(east, true)[7 * MapRegion.SIZE]);
+        check(
+            dark.plantless()
+                .isDark());
+        check(
+            FlatExport.topography(dark, 1)
+                .render(0, 0)[7 * MapRegion.SIZE] == Topography.picture(east, true)[7 * MapRegion.SIZE]);
     }
 
     private static void flatExport(Path root, ExecutorService worker) throws Exception {

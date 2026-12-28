@@ -1,8 +1,8 @@
 package WayFarMap.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.World;
 import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.world.World;
 
 import WayFarMap.Config;
 import WayFarMap.client.gui.GuiWorldMap;
@@ -56,12 +56,8 @@ public final class WorldSession {
         events.onLeave(ChunkLoadView::reset);
         events.onLeave(ChunkLoadClient.INSTANCE::leave);
         events.onLeave(ProspectingLayer::reset);
-        events.onLeave(() -> {
-            if (Mods.isClaimsAvailable()) ClaimsLayer.reset();
-        });
-        events.onLeave(() -> {
-            if (Mods.isOpisAvailable()) OpisLayer.reset();
-        });
+        events.onLeave(() -> { if (Mods.isClaimsAvailable()) ClaimsLayer.reset(); });
+        events.onLeave(() -> { if (Mods.isOpisAvailable()) OpisLayer.reset(); });
         events.onLeave(GuiWorldMap::leaveWorld);
     }
 

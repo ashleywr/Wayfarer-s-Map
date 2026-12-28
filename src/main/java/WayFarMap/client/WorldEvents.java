@@ -40,7 +40,8 @@ final class WorldEvents {
     private static void run(List<Runnable> actions) {
         for (int i = actions.size() - 1; i >= 0; i--) {
             try {
-                actions.get(i).run();
+                actions.get(i)
+                    .run();
             } catch (RuntimeException | LinkageError failure) {
                 Log.LOGGER.warn("Could not release a world resource", failure);
             }

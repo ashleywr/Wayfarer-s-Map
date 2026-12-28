@@ -181,8 +181,7 @@ public final class BiomeHighlight {
             revision = RegionEdges.revision(map, rx, rz, lod);
             if (revision == overlay.regionChanges) overlay.checkAt = now + REBUILD_MS;
         }
-        boolean stale = overlay.queryVersion != queryVersion
-            || overlay.regionChanges != revision;
+        boolean stale = overlay.queryVersion != queryVersion || overlay.regionChanges != revision;
         if (stale && buildsLeft <= 0) {
             // Out of budget this frame: an outdated overlay is still better than a flash of the plain map.
             return overlay.queryVersion == -1 || overlay.textureId == -1 ? -1 : overlay.textureId;

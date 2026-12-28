@@ -49,8 +49,8 @@ public final class WorldWrites {
     public static void finishFlat(File folder, ExecutorService saver) {
         Path path = key(folder);
         CompletableFuture<Void> flat = CompletableFuture.runAsync(() -> {}, saver);
-        CompletableFuture<Void> all = PENDING.compute(path, (key, blocks) ->
-            blocks == null ? flat : CompletableFuture.allOf(blocks, flat));
+        CompletableFuture<Void> all = PENDING
+            .compute(path, (key, blocks) -> blocks == null ? flat : CompletableFuture.allOf(blocks, flat));
         all.whenComplete((ignored, failure) -> PENDING.remove(path, all));
     }
 

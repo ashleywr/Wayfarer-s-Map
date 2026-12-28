@@ -40,6 +40,7 @@ public final class FlatExport implements TilePyramid.Source {
     private final boolean nether;
     /** Two rows per side, at most 1 MiB. Never keep a decoded neighbour alive just for its edge. */
     private final Map<Long, int[]> borders = new LinkedHashMap<Long, int[]>(64, 0.75f, true) {
+
         private static final long serialVersionUID = 1L;
 
         @Override

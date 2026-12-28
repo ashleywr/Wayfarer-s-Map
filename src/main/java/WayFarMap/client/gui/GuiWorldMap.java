@@ -134,7 +134,8 @@ public class GuiWorldMap extends ScaledScreen {
     private IconButton aboutButton;
 
     private final SelectionTool areaTool = new SelectionTool(ChunkLoadView.MAX_SIDE, null);
-    private final SelectionTool claimTool = new SelectionTool(64,
+    private final SelectionTool claimTool = new SelectionTool(
+        64,
         (action, x, z, dim) -> ClaimsLayer.accepts(action, x, z, dim));
 
     /** Dimension picker under the title; null when closed. */
@@ -4065,9 +4066,10 @@ public class GuiWorldMap extends ScaledScreen {
             String tip = Lang.format(
                 Config.chunkloadHints.get() ? "wayfarmap.gui.load_hints_hide" : "wayfarmap.gui.load_hints_show");
             drawHoveringText(Collections.singletonList(tip), mouseX, mouseY, fontRendererObj);
-        } else if (areaTool.active() && !areaTool.chunks().isEmpty()) {
-            drawPickInfo(mouseX, mouseY);
-        }
+        } else if (areaTool.active() && !areaTool.chunks()
+            .isEmpty()) {
+                drawPickInfo(mouseX, mouseY);
+            }
     }
 
     /**
@@ -4076,7 +4078,12 @@ public class GuiWorldMap extends ScaledScreen {
     private void drawPickInfo(int mouseX, int mouseY) {
         int dimension = mc.theWorld.provider.dimensionId;
         int w = areaTool.width(), h = areaTool.height();
-        String size = Lang.format("wayfarmap.gui.pick_size", w, h, areaTool.chunks().size());
+        String size = Lang.format(
+            "wayfarmap.gui.pick_size",
+            w,
+            h,
+            areaTool.chunks()
+                .size());
         String action;
         String count;
         int color;
@@ -4099,8 +4106,9 @@ public class GuiWorldMap extends ScaledScreen {
                 break;
             case PICK_CANCEL:
                 action = Lang.format("wayfarmap.gui.pick_cancel");
-                count = Lang
-                    .format("wayfarmap.gui.pick_count_queued", ChunkLoadView.countPending(dimension, areaTool.chunks()));
+                count = Lang.format(
+                    "wayfarmap.gui.pick_count_queued",
+                    ChunkLoadView.countPending(dimension, areaTool.chunks()));
                 color = Theme.TEXT;
                 break;
             case PICK_DELETE:
@@ -4114,8 +4122,8 @@ public class GuiWorldMap extends ScaledScreen {
             default:
                 return;
         }
-        if (Config.chunkload3d.get()
-            && (areaTool.action() == PICK_SAVED || areaTool.action() == PICK_GENERATE || areaTool.action() == PICK_GENERATE_CAVES)) {
+        if (Config.chunkload3d.get() && (areaTool.action() == PICK_SAVED || areaTool.action() == PICK_GENERATE
+            || areaTool.action() == PICK_GENERATE_CAVES)) {
             action += " §6+3D";
         }
         List<String> lines = new ArrayList<>();
@@ -4239,7 +4247,8 @@ public class GuiWorldMap extends ScaledScreen {
         if (!ctrl && !shift) {
             return false;
         }
-        int action = button == 0 ? ctrl && shift ? ClaimsLayer.CLAIM_AND_LOAD : ctrl ? ClaimsLayer.CLAIM : ClaimsLayer.LOAD
+        int action = button == 0
+            ? ctrl && shift ? ClaimsLayer.CLAIM_AND_LOAD : ctrl ? ClaimsLayer.CLAIM : ClaimsLayer.LOAD
             : ctrl && shift ? ClaimsLayer.UNLOAD_AND_UNCLAIM : ctrl ? ClaimsLayer.UNCLAIM : ClaimsLayer.UNLOAD;
         moveClaim(mouseX, mouseY, button, action);
         return true;

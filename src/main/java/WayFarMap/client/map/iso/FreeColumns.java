@@ -408,8 +408,8 @@ final class FreeColumns {
 
         /** Colors are worked out again (the atlas changed). */
         static synchronized void clearColors() {
-            Arrays.fill(tops, 0);
-            Arrays.fill(sides, 0);
+            tops = new int[keys.length];
+            sides = new int[keys.length];
         }
     }
 }

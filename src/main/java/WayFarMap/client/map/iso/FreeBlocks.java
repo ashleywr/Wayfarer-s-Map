@@ -219,6 +219,7 @@ final class FreeBlocks {
      * it on any thread. Read from the graphics card on the render thread ({@link #prepareColors}).
      */
     private static volatile int[] atlas;
+    private static long retryColors;
     private static volatile int atlasWidth, atlasHeight, atlasShift;
     private static final ConcurrentHashMap<IIcon, Integer> AVERAGES = new ConcurrentHashMap<>();
 
@@ -229,6 +230,7 @@ final class FreeBlocks {
     static synchronized void clearColors() {
         atlas = null;
         atlasMap = null;
+        retryColors = 0;
         AVERAGES.clear();
     }
 
@@ -241,7 +243,7 @@ final class FreeBlocks {
 
     /** Reads the block atlas for average colors, once. Render thread. */
     static void prepareColors() {
-        if (atlas != null) {
+        if (atlas != null || retryColors != 0 && System.nanoTime() - retryColors < 0) {
             return;
         }
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -288,6 +290,7 @@ final class FreeBlocks {
             Log.LOGGER
                 .info("Free 3D view: block atlas {}x{} read at level {} for colors from afar", width0, height0, level);
         } catch (Throwable t) {
+            retryColors = System.nanoTime() + 5_000_000_000L;
             Log.LOGGER.warn("Free 3D view: could not read the block atlas", t);
             atlasWidth = 1;
             atlasHeight = 1;

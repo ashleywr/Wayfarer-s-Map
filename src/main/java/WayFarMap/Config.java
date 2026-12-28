@@ -788,6 +788,28 @@ public static final BoolOption teamWaypointsShown;
             "showAmbientMobs",
             "showOtherEntities",
             "showPets");
+        chunkGrid.onMinimap(minimapOwnGrid, minimapChunkGrid);
+        showOreVeins.onMinimap(minimapOwnLayers, minimapOreVeins);
+        showUndergroundFluids.onMinimap(minimapOwnLayers, minimapUndergroundFluids);
+        showClaims.onMinimap(minimapOwnLayers, minimapClaims);
+        showPowerfails.onMinimap(minimapOwnLayers, minimapPowerfails);
+        showThaumcraftNodes.onMinimap(minimapOwnLayers, minimapThaumcraftNodes);
+        showDrones.onMinimap(minimapOwnLayers, minimapDrones);
+        showGuards.onMinimap(minimapOwnLayers, minimapGuards);
+        showPollution.onMinimap(minimapOwnLayers, minimapPollution);
+        showOpisTimes.onMinimap(minimapOwnLayers, minimapOpisTimes);
+        showOpisLoaded.onMinimap(minimapOwnLayers, minimapOpisLoaded);
+        showFlight.onMinimap(minimapOwnLayers, minimapFlight);
+        showChargers.onMinimap(minimapOwnLayers, minimapChargers);
+        showWireless.onMinimap(minimapOwnLayers, minimapWireless);
+        showOtherPlayers.onMinimap(minimapOwnMobs, minimapPlayers);
+        showHostileMobs.onMinimap(minimapOwnMobs, minimapHostileMobs);
+        showPassiveMobs.onMinimap(minimapOwnMobs, minimapPassiveMobs);
+        showAmbientMobs.onMinimap(minimapOwnMobs, minimapAmbientMobs);
+        showOtherEntities.onMinimap(minimapOwnMobs, minimapOtherEntities);
+        showPets.onMinimap(minimapOwnMobs, minimapPets);
+        showItems.onMinimap(minimapOwnMobs, minimapItems);
+
         hideFromSettings(CATEGORY_COMMANDS, "chunkload3d", "chunkloadHints");
         hideFromSettings(
             CATEGORY_SERVER,
@@ -977,74 +999,55 @@ public static final BoolOption teamWaypointsShown;
 
     /** Ore veins and underground fluids are exclusive: turning one on turns the other off. */
     public static void toggleOreVeins() {
-        showOreVeins.set(!showOreVeins.get());
-        if (showOreVeins.get()) {
-            showUndergroundFluids.set(false);
-        }
-        save();
+        showOreVeins.toggle();
     }
 
     public static void toggleUndergroundFluids() {
-        showUndergroundFluids.set(!showUndergroundFluids.get());
-        if (showUndergroundFluids.get()) {
-            showOreVeins.set(false);
-        }
-        save();
+        showUndergroundFluids.toggle();
     }
 
     public static void toggleThaumcraftNodes() {
-        showThaumcraftNodes.set(!showThaumcraftNodes.get());
-        save();
+        showThaumcraftNodes.toggle();
     }
 
     public static void toggleDrones() {
-        showDrones.set(!showDrones.get());
-        save();
+        showDrones.toggle();
     }
 
     public static void toggleGuards() {
-        showGuards.set(!showGuards.get());
-        save();
+        showGuards.toggle();
     }
 
     public static void togglePollution() {
-        showPollution.set(!showPollution.get());
-        save();
+        showPollution.toggle();
     }
 
     public static void toggleOpisTimes() {
-        showOpisTimes.set(!showOpisTimes.get());
-        save();
+        showOpisTimes.toggle();
     }
 
     public static void toggleOpisLoaded() {
-        showOpisLoaded.set(!showOpisLoaded.get());
-        save();
+        showOpisLoaded.toggle();
     }
 
     public static void toggleFlight() {
-        showFlight.set(!showFlight.get());
-        save();
+        showFlight.toggle();
     }
 
     public static void toggleChargers() {
-        showChargers.set(!showChargers.get());
-        save();
+        showChargers.toggle();
     }
 
     public static void toggleWireless() {
-        showWireless.set(!showWireless.get());
-        save();
+        showWireless.toggle();
     }
 
     public static void togglePowerfails() {
-        showPowerfails.set(!showPowerfails.get());
-        save();
+        showPowerfails.toggle();
     }
 
     public static void toggleClaims() {
-        showClaims.set(!showClaims.get());
-        save();
+        showClaims.toggle();
     }
 
     /** Whether every kind of mob and other players are shown (the "Mobs" button is not highlighted then). */
@@ -1067,43 +1070,35 @@ public static final BoolOption teamWaypointsShown;
     }
 
     public static void toggleItems() {
-        showItems.set(!showItems.get());
-        save();
+        showItems.toggle();
     }
 
     public static void toggleNeutralMobs() {
-        showPassiveMobs.set(!showPassiveMobs.get());
-        save();
+        showPassiveMobs.toggle();
     }
 
     public static void toggleAmbientMobs() {
-        showAmbientMobs.set(!showAmbientMobs.get());
-        save();
+        showAmbientMobs.toggle();
     }
 
     public static void toggleFriendlyMobs() {
-        showOtherEntities.set(!showOtherEntities.get());
-        save();
+        showOtherEntities.toggle();
     }
 
     public static void togglePets() {
-        showPets.set(!showPets.get());
-        save();
+        showPets.toggle();
     }
 
     public static void toggleHostileMobs() {
-        showHostileMobs.set(!showHostileMobs.get());
-        save();
+        showHostileMobs.toggle();
     }
 
     public static void toggleOtherPlayers() {
-        showOtherPlayers.set(!showOtherPlayers.get());
-        save();
+        showOtherPlayers.toggle();
     }
 
     public static void toggleIsometric() {
-        isometric.set(!isometric.get());
-        save();
+        isometric.toggle();
     }
 
     /** Turns the 3D view by a quarter: +1 or -1. */
@@ -1152,88 +1147,88 @@ public static final BoolOption teamWaypointsShown;
     }
 
     public static boolean chunkGrid(boolean minimap) {
-        return minimap && minimapOwnGrid.get() ? minimapChunkGrid.get() : chunkGrid.get();
+        return chunkGrid.forMap(minimap);
     }
 
     public static boolean oreVeins(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapOreVeins.get() : showOreVeins.get();
+        return showOreVeins.forMap(minimap);
     }
 
     public static boolean undergroundFluids(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapUndergroundFluids.get() : showUndergroundFluids.get();
+        return showUndergroundFluids.forMap(minimap);
     }
 
     public static boolean claims(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapClaims.get() : showClaims.get();
+        return showClaims.forMap(minimap);
     }
 
     public static boolean powerfails(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapPowerfails.get() : showPowerfails.get();
+        return showPowerfails.forMap(minimap);
     }
 
     public static boolean thaumcraftNodes(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapThaumcraftNodes.get() : showThaumcraftNodes.get();
+        return showThaumcraftNodes.forMap(minimap);
     }
 
     public static boolean drones(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapDrones.get() : showDrones.get();
+        return showDrones.forMap(minimap);
     }
 
     public static boolean guards(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapGuards.get() : showGuards.get();
+        return showGuards.forMap(minimap);
     }
 
     public static boolean pollution(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapPollution.get() : showPollution.get();
+        return showPollution.forMap(minimap);
     }
 
     public static boolean opisTimes(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapOpisTimes.get() : showOpisTimes.get();
+        return showOpisTimes.forMap(minimap);
     }
 
     public static boolean opisLoaded(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapOpisLoaded.get() : showOpisLoaded.get();
+        return showOpisLoaded.forMap(minimap);
     }
 
     public static boolean flight(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapFlight.get() : showFlight.get();
+        return showFlight.forMap(minimap);
     }
 
     public static boolean chargers(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapChargers.get() : showChargers.get();
+        return showChargers.forMap(minimap);
     }
 
     public static boolean wireless(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapWireless.get() : showWireless.get();
+        return showWireless.forMap(minimap);
     }
 
     public static boolean otherPlayers(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapPlayers.get() : showOtherPlayers.get();
+        return showOtherPlayers.forMap(minimap);
     }
 
     public static boolean hostileMobs(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapHostileMobs.get() : showHostileMobs.get();
+        return showHostileMobs.forMap(minimap);
     }
 
     public static boolean passiveMobs(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapPassiveMobs.get() : showPassiveMobs.get();
+        return showPassiveMobs.forMap(minimap);
     }
 
     public static boolean ambientMobs(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapAmbientMobs.get() : showAmbientMobs.get();
+        return showAmbientMobs.forMap(minimap);
     }
 
     public static boolean otherEntities(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapOtherEntities.get() : showOtherEntities.get();
+        return showOtherEntities.forMap(minimap);
     }
 
     public static boolean pets(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapPets.get() : showPets.get();
+        return showPets.forMap(minimap);
     }
 
     /** Whether the item radar is on for this map. */
     public static boolean items(boolean minimap) {
-        return minimap && minimapOwnMobs.get() ? minimapItems.get() : showItems.get();
+        return showItems.forMap(minimap);
     }
 
     // The minimap's keys: a group that was following the world map starts its own settings from what is shown now.
@@ -1249,54 +1244,35 @@ public static final BoolOption teamWaypointsShown;
     }
 
     public static void ownMinimapLayers() {
-        if (!minimapOwnLayers.get()) {
-            minimapOreVeins.set(showOreVeins.get());
-            minimapUndergroundFluids.set(showUndergroundFluids.get());
-            minimapClaims.set(showClaims.get());
-            minimapPowerfails.set(showPowerfails.get());
-            minimapThaumcraftNodes.set(showThaumcraftNodes.get());
-            minimapWireless.set(showWireless.get());
-            minimapChargers.set(showChargers.get());
-            minimapDrones.set(showDrones.get());
-            minimapGuards.set(showGuards.get());
-            minimapPollution.set(showPollution.get());
-            minimapOpisTimes.set(showOpisTimes.get());
-            minimapOpisLoaded.set(showOpisLoaded.get());
-            minimapFlight.set(showFlight.get());
-            minimapOwnLayers.set(true);
-        }
+        takeOver(minimapOwnLayers);
     }
 
     public static void ownMinimapGrid() {
-        if (!minimapOwnGrid.get()) {
-            minimapChunkGrid.set(chunkGrid.get());
-            minimapOwnGrid.set(true);
-        }
+        takeOver(minimapOwnGrid);
     }
 
     public static void ownMinimapMobs() {
-        if (!minimapOwnMobs.get()) {
-            minimapPlayers.set(showOtherPlayers.get());
-            minimapHostileMobs.set(showHostileMobs.get());
-            minimapPassiveMobs.set(showPassiveMobs.get());
-            minimapAmbientMobs.set(showAmbientMobs.get());
-            minimapOtherEntities.set(showOtherEntities.get());
-            minimapPets.set(showPets.get());
-            minimapItems.set(showItems.get());
-            minimapOwnMobs.set(true);
+        takeOver(minimapOwnMobs);
+    }
+
+    private static void takeOver(BoolOption group) {
+        if (group.get()) return;
+        for (Option option : OPTIONS) {
+            if (!(option instanceof BoolOption)) continue;
+            BoolOption world = (BoolOption) option;
+            if (world.own == group) world.minimapValue.set(world.get());
         }
+        group.set(true);
     }
 
     /** The grid button and key: turns the chunk borders on and off. */
     public static void toggleChunkGrid() {
-        chunkGrid.set(!chunkGrid.get());
-        save();
+        chunkGrid.toggle();
     }
 
     /** The block recording switch on the 3D map: keeps the blocks of explored chunks for it, or stops. */
     public static void toggleRecord3d() {
-        record3d.set(!record3d.get());
-        save();
+        record3d.toggle();
     }
 
     /** The grid button on the world map: off, chunks and regions, regions only, chunks only, off again. */
@@ -1325,8 +1301,7 @@ public static final BoolOption teamWaypointsShown;
     }
 
     public static void toggleFollowPlayer() {
-        mapFollowPlayer.set(!mapFollowPlayer.get());
-        save();
+        mapFollowPlayer.toggle();
     }
 
     /** Biome view on or off; turning it on turns the topography off (one replaces the other). */
@@ -1407,6 +1382,16 @@ public static final BoolOption teamWaypointsShown;
         public final boolean defaultValue;
         private boolean value;
         private BoolOption exclusive;
+        private BoolOption own, minimapValue;
+
+        private void onMinimap(BoolOption own, BoolOption minimapValue) {
+            this.own = own;
+            this.minimapValue = minimapValue;
+        }
+
+        private boolean forMap(boolean minimap) {
+            return minimap && own.get() ? minimapValue.get() : get();
+        }
 
         private void exclude(BoolOption other) {
             exclusive = other;
@@ -1421,6 +1406,11 @@ public static final BoolOption teamWaypointsShown;
 
         public boolean get() {
             return value;
+        }
+
+        public void toggle() {
+            set(!value);
+            Config.save();
         }
 
         public void set(boolean value) {

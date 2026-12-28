@@ -26,6 +26,7 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntitySheep;
@@ -873,10 +874,18 @@ public final class MobIcons {
             RenderManager manager = RenderManager.instance;
             float viewY = manager.playerViewY;
             manager.playerViewY = 180f;
+            float health = BossStatus.healthScale;
+            int duration = BossStatus.statusBarTime;
+            String name = BossStatus.bossName;
+            boolean sky = BossStatus.hasColorModifier;
             try {
                 manager.renderEntityWithPosYaw(entity, 0, 0, 0, 0f, 1f);
             } finally {
                 manager.playerViewY = viewY;
+                BossStatus.healthScale = health;
+                BossStatus.statusBarTime = duration;
+                BossStatus.bossName = name;
+                BossStatus.hasColorModifier = sky;
             }
             readBuffer.clear();
             GL11.glReadPixels(0, 0, SIZE, SIZE, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, readBuffer);

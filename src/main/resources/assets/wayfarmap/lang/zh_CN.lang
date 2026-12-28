@@ -1304,3 +1304,4 @@ wayfarmap.iso.dimension_busy=请先完成 3D 图片导出，再切换维度。
 wayfarmap.iso.other_view=请先打开此维度的 3D 地图。
 wayfarmap.layer.failed=地图图层 %s 因错误已禁用。请查看日志。
 wayfarmap.layer.claim_failed=无法更新领地。
+wayfarmap.export.skipped=跳过了 %s 个无法读取的区域。

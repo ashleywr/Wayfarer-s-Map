@@ -56,6 +56,7 @@ public final class MapExport {
         final boolean site;
         final String label;
         volatile long done, total;
+        volatile int skipped;
         /** Set when finished: the message for the chat. */
         volatile String result;
         volatile boolean failed;
@@ -274,6 +275,7 @@ public final class MapExport {
             if (current.cancelled) throw new TilePyramid.CancelledException();
             Files.move(output.toPath(), job.folder.toPath());
             Log.LOGGER.info("Exported the map ({} tiles) to {}", tiles, job.folder);
+            job.skipped = request.source.skippedRegions();
             job.result = "done";
         } catch (TilePyramid.CancelledException e) {
             job.failed = true;
@@ -281,6 +283,7 @@ public final class MapExport {
         } catch (Throwable t) {
             Log.LOGGER.warn("Could not export the map", t);
             job.failed = true;
+            job.skipped = request.source.skippedRegions();
             job.result = t.getMessage() == null ? t.toString() : t.getMessage();
         } finally {
             if (staging != null) TilePyramid.deleteTree(staging);
@@ -320,6 +323,9 @@ public final class MapExport {
         } else {
             message = new ChatComponentText(
                 EnumChatFormatting.RED + Lang.format("wayfarmap.export.failed", current.result));
+        }
+        if (current.skipped > 0) {
+            message.appendText(" " + Lang.format("wayfarmap.export.skipped", current.skipped));
         }
         mc.thePlayer.addChatMessage(message);
     }

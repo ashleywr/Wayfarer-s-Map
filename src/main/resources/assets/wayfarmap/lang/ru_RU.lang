@@ -1304,3 +1304,4 @@ wayfarmap.iso.dimension_busy=Дождитесь сохранения 3D-сним
 wayfarmap.iso.other_view=Сначала откройте 3D-карту этого измерения.
 wayfarmap.layer.failed=Слой карты %s отключён после ошибки. Подробности в журнале.
 wayfarmap.layer.claim_failed=Не удалось изменить приваты.
+wayfarmap.export.skipped=Пропущено нечитаемых регионов (%s).

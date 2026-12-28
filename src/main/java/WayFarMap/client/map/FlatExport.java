@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import WayFarMap.Log;
 import WayFarMap.client.map.export.TilePyramid;
 
 /**
@@ -21,6 +22,13 @@ public final class FlatExport implements TilePyramid.Source {
     private static final int SIZE = MapRegion.SIZE;
     /** Regions read lately, shared by the threads: a region gives scale x scale tiles. */
     private static final int CACHED_REGIONS = 8;
+
+    private final Set<Long> skipped = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @Override
+    public int skippedRegions() {
+        return skipped.size();
+    }
 
     private final File directory;
     /** Read where {@link #directory} has no file of a region (the surface, for the map without plants), or null. */
@@ -154,8 +162,14 @@ public final class FlatExport implements TilePyramid.Source {
         if (fallbackDirectory != null && !file.isFile()) {
             file = MapRegion.getFile(fallbackDirectory, rx, rz);
         }
-        MapRegion read = MapRegion.readForExport(file, rx, rz);
-        int[] pixels = topography ? Topography.picture(read, nether) : read.pixelArray();
+        int[] pixels;
+        try {
+            MapRegion read = MapRegion.readForExport(file, rx, rz);
+            pixels = topography ? Topography.picture(read, nether) : read.pixelArray();
+        } catch (IOException | RuntimeException bad) {
+            if (skipped.add(key)) Log.LOGGER.warn("Skipping unreadable region in export " + file, bad);
+            pixels = new int[SIZE * SIZE];
+        }
         synchronized (regions) {
             regions.put(key, pixels);
         }

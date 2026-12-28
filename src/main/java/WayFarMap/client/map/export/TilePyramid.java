@@ -42,6 +42,10 @@ public final class TilePyramid {
     /** The finest tiles of a map. */
     public interface Source {
 
+        default int skippedRegions() {
+            return 0;
+        }
+
         /** Pixels per side of a tile. */
         int tileSize();
 

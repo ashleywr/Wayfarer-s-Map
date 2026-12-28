@@ -10,6 +10,7 @@ import net.minecraft.util.MathHelper;
 import org.lwjgl.input.Keyboard;
 
 import WayFarMap.Config;
+import WayFarMap.Options;
 import WayFarMap.client.gui.GuiEditWaypoint;
 import WayFarMap.client.gui.GuiWaypointList;
 import WayFarMap.client.gui.GuiWorldMap;
@@ -415,7 +416,7 @@ public class KeyHandler {
         tell(mc, key, toggles ? on : null);
     }
 
-    private static void minimapToggle(Minecraft mc, KeyBinding key, Config.BoolOption option) {
+    private static void minimapToggle(Minecraft mc, KeyBinding key, Options.BoolOption option) {
         boolean on = option.toggleMinimap();
         if (on && key == MINIMAP_CLAIMS) ClaimsLayer.onShow();
         tell(mc, key, on);

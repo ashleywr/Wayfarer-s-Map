@@ -17,6 +17,7 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Config;
+import WayFarMap.Options;
 import WayFarMap.client.Lang;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.client.MinimapRenderer;
@@ -94,7 +95,7 @@ public class GuiSettings extends ScaledScreen {
     /** Where the list scrolls to, and where it is drawn while it gets there. */
     private int scroll;
     private double shownScroll;
-    private Config.Option draggingSlider;
+    private Options.Option draggingSlider;
     /** The scrollbar is being dragged; where on its thumb it was taken. */
     private boolean draggingScrollbar;
     private int scrollbarGrab;
@@ -105,18 +106,18 @@ public class GuiSettings extends ScaledScreen {
     private String searchText = "";
     /**
      * The lines of the list, rebuilt when the tab, the search or a closed section changes, or options are shown or
-     * hidden by the others ({@link Config.Option#applies}): {@link #rowsShown} is which were when it was built.
+     * hidden by the others ({@link Options.Option#applies}): {@link #rowsShown} is which were when it was built.
      */
     private List<Row> rows;
     private String rowsShown;
     /** The option under the mouse, changed with the arrow keys. */
-    private Config.Option hoveredOption;
+    private Options.Option hoveredOption;
     /** The slider whose value is being typed in, and the field it is typed in; null when none. */
-    private Config.Option editedOption;
+    private Options.Option editedOption;
     private FlatTextField valueField;
 
     /** Per option: how much its row is lit by the mouse, and where its switch's knob is (0 off to 1 on). */
-    private final Map<Config.Option, float[]> animations = new IdentityHashMap<>();
+    private final Map<Options.Option, float[]> animations = new IdentityHashMap<>();
     private long lastFrame;
     /** Seconds since the last frame, for the animations. */
     private float frameTime;
@@ -129,7 +130,7 @@ public class GuiSettings extends ScaledScreen {
     private static final class Row {
 
         /** The option, or null for a section title. */
-        final Config.Option option;
+        final Options.Option option;
         /** The section title, translated. */
         final String title;
         /** The section the title opens and closes ("tab/group"); null when it can't be closed. */
@@ -149,13 +150,13 @@ public class GuiSettings extends ScaledScreen {
          */
         String group;
         int color;
-        List<Config.Option> options;
+        List<Options.Option> options;
         /** A section title's card: where it ends, from the top of the list. */
         int end;
         /** An option moved in under its switch: the first and the last of those under it, for the line joining them. */
         boolean firstChild, lastChild;
 
-        private Row(Config.Option option, String title, String section, int hidden, int y, int height, int indent) {
+        private Row(Options.Option option, String title, String section, int hidden, int y, int height, int indent) {
             this.option = option;
             this.title = title;
             this.section = section;
@@ -165,7 +166,7 @@ public class GuiSettings extends ScaledScreen {
             this.indent = indent;
         }
 
-        static Row title(String title, String section, String group, int color, List<Config.Option> options, int hidden,
+        static Row title(String title, String section, String group, int color, List<Options.Option> options, int hidden,
             int y) {
             Row row = new Row(null, title, section, hidden, y, HEADER_HEIGHT, 0);
             row.group = group;
@@ -175,7 +176,7 @@ public class GuiSettings extends ScaledScreen {
             return row;
         }
 
-        static Row option(Config.Option option, int y, int indent) {
+        static Row option(Options.Option option, int y, int indent) {
             return new Row(option, null, null, 0, y, ROW_HEIGHT, indent);
         }
 
@@ -192,7 +193,7 @@ public class GuiSettings extends ScaledScreen {
         /** How many of the section's options are changed from their defaults. */
         int changed() {
             int count = 0;
-            for (Config.Option option : options) {
+            for (Options.Option option : options) {
                 if (!option.isDefault()) {
                     count++;
                 }
@@ -377,7 +378,7 @@ public class GuiSettings extends ScaledScreen {
         return query.toLowerCase(Locale.ROOT);
     }
 
-    private List<Config.Option> options() {
+    private List<Options.Option> options() {
         return Config.getOptions(Config.CATEGORIES.get(selectedCategory));
     }
 
@@ -395,7 +396,7 @@ public class GuiSettings extends ScaledScreen {
     /** Which options are used with the others as they are set: when it changes, the list is built again. */
     private static String shownOptions() {
         StringBuilder shown = new StringBuilder();
-        for (Config.Option option : Config.OPTIONS) {
+        for (Options.Option option : Config.OPTIONS) {
             if (option.condition != null) {
                 shown.append(option.applies() ? '1' : '0');
             }
@@ -409,14 +410,14 @@ public class GuiSettings extends ScaledScreen {
      */
     private List<Row> tabRows() {
         String tab = Config.CATEGORIES.get(selectedCategory);
-        List<Config.Option> options = options();
+        List<Options.Option> options = options();
         List<Row> result = new ArrayList<>();
         Row card = null;
         String group = null;
         boolean closed = false;
         int y = 0;
         for (int i = 0; i < options.size(); i++) {
-            Config.Option option = options.get(i);
+            Options.Option option = options.get(i);
             if (!option.group.equals(group)) {
                 closed = false;
                 y = closeCard(card, y);
@@ -425,10 +426,10 @@ public class GuiSettings extends ScaledScreen {
                     String section = tab + "/" + option.group;
                     closed = CLOSED_SECTIONS.contains(section);
                     y += result.isEmpty() ? 0 : SECTION_GAP;
-                    List<Config.Option> sectionOptions = section(options, i);
+                    List<Options.Option> sectionOptions = section(options, i);
                     int hidden = 0;
                     if (closed) {
-                        for (Config.Option hiddenOption : sectionOptions) {
+                        for (Options.Option hiddenOption : sectionOptions) {
                             hidden += hiddenOption.applies() ? 1 : 0;
                         }
                     }
@@ -472,9 +473,9 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** The options in a row from {@code from} that are in the same section. */
-    private static List<Config.Option> section(List<Config.Option> options, int from) {
+    private static List<Options.Option> section(List<Options.Option> options, int from) {
         String group = options.get(from).group;
-        List<Config.Option> result = new ArrayList<>();
+        List<Options.Option> result = new ArrayList<>();
         for (int i = from; i < options.size() && options.get(i).group.equals(group); i++) {
             result.add(options.get(i));
         }
@@ -506,8 +507,8 @@ public class GuiSettings extends ScaledScreen {
         int y = 0;
         for (String tab : Config.CATEGORIES) {
             String title = null;
-            Set<Config.Option> shown = new HashSet<>();
-            for (Config.Option option : Config.getOptions(tab)) {
+            Set<Options.Option> shown = new HashSet<>();
+            for (Options.Option option : Config.getOptions(tab)) {
                 String text = Lang.format(option.langKey()) + "\n" + Lang.format(option.langKey() + ".desc");
                 text = text.toLowerCase(Locale.ROOT);
                 if (!text.contains(query)) {
@@ -608,13 +609,13 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** Whether the option can't be changed now: a switch it depends on is off, or the others leave it unused. */
-    private static boolean isLocked(Config.Option option) {
+    private static boolean isLocked(Options.Option option) {
         return offParent(option) != null || !option.applies();
     }
 
     /** The first switch the option depends on, directly or through others, that is off; null if none. */
-    private static Config.BoolOption offParent(Config.Option option) {
-        for (Config.BoolOption parent = option.parent; parent != null; parent = parent.parent) {
+    private static Options.BoolOption offParent(Options.Option option) {
+        for (Options.BoolOption parent = option.parent; parent != null; parent = parent.parent) {
             if (!parent.get()) {
                 return parent;
             }
@@ -658,7 +659,7 @@ public class GuiSettings extends ScaledScreen {
             confirmingReset = true;
         } else if (button.id == ID_RESET_ALL || button.id == ID_RESET_TAB || button.id == ID_RESET_CANCEL) {
             if (button.id != ID_RESET_CANCEL) {
-                for (Config.Option option : button.id == ID_RESET_ALL ? Config.OPTIONS : options()) {
+                for (Options.Option option : button.id == ID_RESET_ALL ? Config.OPTIONS : options()) {
                     // What the world map switches itself stays as it is there.
                     if (option.inSettings) {
                         option.reset();
@@ -781,19 +782,19 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** One step of the option's value: a slider by its step, a list to the next value, a switch flipped. */
-    private static void step(Config.Option option, boolean forward) {
-        if (option instanceof Config.BoolOption) {
-            Config.BoolOption bool = (Config.BoolOption) option;
+    private static void step(Options.Option option, boolean forward) {
+        if (option instanceof Options.BoolOption) {
+            Options.BoolOption bool = (Options.BoolOption) option;
             bool.set(!bool.get());
-        } else if (option instanceof Config.ChoiceOption) {
-            Config.ChoiceOption choice = (Config.ChoiceOption) option;
+        } else if (option instanceof Options.ChoiceOption) {
+            Options.ChoiceOption choice = (Options.ChoiceOption) option;
             int count = choice.values.length;
             choice.set((choice.get() + (forward ? 1 : count - 1)) % count);
-        } else if (option instanceof Config.IntOption) {
-            Config.IntOption intOption = (Config.IntOption) option;
+        } else if (option instanceof Options.IntOption) {
+            Options.IntOption intOption = (Options.IntOption) option;
             intOption.set(intOption.get() + (forward ? intOption.step : -intOption.step));
-        } else if (option instanceof Config.DoubleOption) {
-            Config.DoubleOption doubleOption = (Config.DoubleOption) option;
+        } else if (option instanceof Options.DoubleOption) {
+            Options.DoubleOption doubleOption = (Options.DoubleOption) option;
             doubleOption.set(doubleOption.get() + (forward ? doubleOption.step : -doubleOption.step));
         }
     }
@@ -857,7 +858,7 @@ public class GuiSettings extends ScaledScreen {
             if (row.option == null) {
                 return;
             }
-            Config.Option option = row.option;
+            Options.Option option = row.option;
             int controlRight = controlX() + CONTROL_WIDTH;
             boolean onControl = Theme.inside(mouseX, mouseY, controlX(), y + 3, controlRight, y + ROW_HEIGHT - 3);
             if (!option.isDefault() && mouseX >= resetX() - 2) {
@@ -867,14 +868,14 @@ public class GuiSettings extends ScaledScreen {
             } else if (isLocked(option)) {
                 // Waits for the switch it depends on, or isn't used with the other options as they are.
                 return;
-            } else if (option instanceof Config.BoolOption) {
+            } else if (option instanceof Options.BoolOption) {
                 // The whole row flips a switch, not only the switch itself.
                 step(option, true);
             } else if (segmentsWidth(option) > 0) {
                 // A list shown as buttons: the one clicked is chosen.
-                int segment = segmentAt((Config.ChoiceOption) option, mouseX);
+                int segment = segmentAt((Options.ChoiceOption) option, mouseX);
                 if (segment >= 0 && mouseY >= y + 3 && mouseY < y + ROW_HEIGHT - 3) {
-                    ((Config.ChoiceOption) option).set(segment);
+                    ((Options.ChoiceOption) option).set(segment);
                 }
             } else if (!onControl) {
                 int valueLeft = controlX() - controlLeftWidth(option);
@@ -883,15 +884,15 @@ public class GuiSettings extends ScaledScreen {
                     startEditing(option, y + 3);
                 }
                 return;
-            } else if (option instanceof Config.ChoiceOption) {
+            } else if (option instanceof Options.ChoiceOption) {
                 // Left half goes back, right half forward; right click also goes back.
                 step(option, button != 1 && mouseX >= controlX() + CONTROL_WIDTH / 2);
-            } else if (option instanceof Config.ColorOption) {
+            } else if (option instanceof Options.ColorOption) {
                 if (button == 0) {
-                    Config.ColorOption color = (Config.ColorOption) option;
+                    Options.ColorOption color = (Options.ColorOption) option;
                     mc.displayGuiScreen(new GuiColorPicker(this, color.get(), color::set));
                 }
-            } else if (option instanceof Config.PositionOption) {
+            } else if (option instanceof Options.PositionOption) {
                 if (button == 0) {
                     mc.displayGuiScreen(new GuiMinimapPosition(this));
                 }
@@ -913,7 +914,7 @@ public class GuiSettings extends ScaledScreen {
             return;
         }
         if (overTitleReset(row, mouseX)) {
-            for (Config.Option option : row.options) {
+            for (Options.Option option : row.options) {
                 option.reset();
             }
             return;
@@ -960,35 +961,35 @@ public class GuiSettings extends ScaledScreen {
     /** Sets the dragged slider from the mouse position. */
     private void updateSlider(int mouseX) {
         double t = Math.max(0, Math.min(1, (mouseX - controlX() - 3) / (double) (CONTROL_WIDTH - 6)));
-        if (draggingSlider instanceof Config.IntOption) {
-            Config.IntOption option = (Config.IntOption) draggingSlider;
+        if (draggingSlider instanceof Options.IntOption) {
+            Options.IntOption option = (Options.IntOption) draggingSlider;
             double raw = option.min + t * (option.max - option.min);
             option.set(option.min + (int) Math.round((raw - option.min) / option.step) * option.step);
-        } else if (draggingSlider instanceof Config.DoubleOption) {
-            Config.DoubleOption option = (Config.DoubleOption) draggingSlider;
+        } else if (draggingSlider instanceof Options.DoubleOption) {
+            Options.DoubleOption option = (Options.DoubleOption) draggingSlider;
             option.set(option.min + t * (option.max - option.min));
         }
     }
 
-    private static boolean qualitySlider(Config.Option option) {
+    private static boolean qualitySlider(Options.Option option) {
         return "dioramaQuality".equals(option.key);
     }
 
     /** Quality levels display a pixel count rather than the stored index. */
-    private static boolean isTypable(Config.Option option) {
+    private static boolean isTypable(Options.Option option) {
         return isSlider(option) && !qualitySlider(option);
     }
 
     /** Puts a text field over the slider's value, with the value in it, selected. */
-    private void startEditing(Config.Option option, int y) {
+    private void startEditing(Options.Option option, int y) {
         editedOption = option;
         // The list stays where it is while the field is open, under the row.
         shownScroll = scroll;
         String value;
-        if (option instanceof Config.IntOption) {
-            value = String.valueOf(((Config.IntOption) option).get());
+        if (option instanceof Options.IntOption) {
+            value = String.valueOf(((Options.IntOption) option).get());
         } else {
-            value = String.format(Locale.ROOT, "%.2f", ((Config.DoubleOption) option).get());
+            value = String.format(Locale.ROOT, "%.2f", ((Options.DoubleOption) option).get());
         }
         int fieldWidth = Math.max(controlLeftWidth(option) - 4, 46);
         valueField = new FlatTextField(fontRendererObj, controlX() - 4 - fieldWidth, y, fieldWidth, ROW_HEIGHT - 6);
@@ -1001,7 +1002,7 @@ public class GuiSettings extends ScaledScreen {
 
     /** Closes the value field, setting the typed value (kept in the slider's range) when {@code apply}. */
     private void stopEditing(boolean apply) {
-        Config.Option option = editedOption;
+        Options.Option option = editedOption;
         editedOption = null;
         if (!apply) {
             return;
@@ -1010,15 +1011,15 @@ public class GuiSettings extends ScaledScreen {
         text = text.trim();
         text = text.replace(',', '.');
         try {
-            if (option instanceof Config.IntOption) {
-                Config.IntOption intOption = (Config.IntOption) option;
+            if (option instanceof Options.IntOption) {
+                Options.IntOption intOption = (Options.IntOption) option;
                 long typed = Math.round(Double.parseDouble(text));
                 long clamped = Math.max(intOption.min, Math.min(intOption.max, typed));
                 // Onto the slider's steps, counted from its start.
                 long steps = Math.round((clamped - intOption.min) / (double) intOption.step);
                 intOption.set((int) (intOption.min + steps * intOption.step));
             } else {
-                ((Config.DoubleOption) option).set(Double.parseDouble(text));
+                ((Options.DoubleOption) option).set(Double.parseDouble(text));
             }
         } catch (NumberFormatException e) {
             // Not a number: the value stays as it was.
@@ -1051,7 +1052,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** Animation state of the option: how lit its row is, where its switch's knob is. */
-    private float[] animation(Config.Option option) {
+    private float[] animation(Options.Option option) {
         float[] state = animations.get(option);
         if (state == null) {
             state = new float[] { 0f, isOn(option) ? 1f : 0f };
@@ -1060,8 +1061,8 @@ public class GuiSettings extends ScaledScreen {
         return state;
     }
 
-    private static boolean isOn(Config.Option option) {
-        return option instanceof Config.BoolOption && ((Config.BoolOption) option).get();
+    private static boolean isOn(Options.Option option) {
+        return option instanceof Options.BoolOption && ((Options.BoolOption) option).get();
     }
 
     @Override
@@ -1131,7 +1132,7 @@ public class GuiSettings extends ScaledScreen {
         }
 
         int listTop = listTop();
-        Config.Option hovered = null;
+        Options.Option hovered = null;
         boolean overReset = false;
         hoveredOption = null;
         Row hoveredTitle = null;
@@ -1170,7 +1171,7 @@ public class GuiSettings extends ScaledScreen {
                 drawSectionTitle(row, y, mouseX, over, false);
                 continue;
             }
-            Config.Option option = row.option;
+            Options.Option option = row.option;
             boolean changed = !option.isDefault();
             boolean rowHovered = Theme.inside(mouseX, mouseY, contentLeft - 4, y, cardRight(), y + ROW_HEIGHT);
             rowHovered &= listHovered && !overPinned;
@@ -1410,7 +1411,7 @@ public class GuiSettings extends ScaledScreen {
             if (button.id >= Config.CATEGORIES.size()) {
                 continue;
             }
-            for (Config.Option option : Config.getOptions(Config.CATEGORIES.get(button.id))) {
+            for (Options.Option option : Config.getOptions(Config.CATEGORIES.get(button.id))) {
                 if (!option.isDefault()) {
                     FlatButton tab = (FlatButton) button;
                     int x = tab.xPosition + tab.getWidth() - 7, y = tab.yPosition + 7;
@@ -1749,7 +1750,7 @@ public class GuiSettings extends ScaledScreen {
      * value and the switch it waits for. It grows up over the list when the description is long. Over the reset
      * button, what it resets to; with no option under the mouse, a hint.
      */
-    private void drawDescription(Config.Option option, boolean reset) {
+    private void drawDescription(Options.Option option, boolean reset) {
         int textWidth = descriptionTextWidth();
         String title = null;
         List<String> lines = new ArrayList<>();
@@ -1770,7 +1771,7 @@ public class GuiSettings extends ScaledScreen {
                 if (isTypable(option) && !isLocked(option)) {
                     notes.add(Lang.format("wayfarmap.settings.type_value"));
                 }
-                Config.BoolOption waitsFor = offParent(option);
+                Options.BoolOption waitsFor = offParent(option);
                 if (waitsFor != null) {
                     notes.add(Lang.format("wayfarmap.settings.requires", Lang.format(waitsFor.langKey())));
                 } else if (!option.applies()) {
@@ -1856,43 +1857,43 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** The option's default value as shown on its control; null when it has none to show (the minimap position). */
-    private String defaultText(Config.Option option) {
-        if (option instanceof Config.BoolOption) {
-            return Lang.format(((Config.BoolOption) option).defaultValue ? "options.on" : "options.off");
-        } else if (option instanceof Config.ChoiceOption) {
-            Config.ChoiceOption choice = (Config.ChoiceOption) option;
+    private String defaultText(Options.Option option) {
+        if (option instanceof Options.BoolOption) {
+            return Lang.format(((Options.BoolOption) option).defaultValue ? "options.on" : "options.off");
+        } else if (option instanceof Options.ChoiceOption) {
+            Options.ChoiceOption choice = (Options.ChoiceOption) option;
             return choiceText(choice, choice.defaultValue);
-        } else if (option instanceof Config.IntOption) {
-            return intText((Config.IntOption) option, ((Config.IntOption) option).defaultValue);
-        } else if (option instanceof Config.DoubleOption) {
-            return String.format(Locale.ROOT, "%.2f", ((Config.DoubleOption) option).defaultValue);
-        } else if (option instanceof Config.ColorOption) {
-            return Config.ColorOption.hex(((Config.ColorOption) option).defaultValue);
+        } else if (option instanceof Options.IntOption) {
+            return intText((Options.IntOption) option, ((Options.IntOption) option).defaultValue);
+        } else if (option instanceof Options.DoubleOption) {
+            return String.format(Locale.ROOT, "%.2f", ((Options.DoubleOption) option).defaultValue);
+        } else if (option instanceof Options.ColorOption) {
+            return Options.ColorOption.hex(((Options.ColorOption) option).defaultValue);
         }
         return null;
     }
 
     /** The slider's value as shown next to it. */
-    private static String sliderText(Config.Option option) {
-        if (option instanceof Config.IntOption) {
-            return intText((Config.IntOption) option, ((Config.IntOption) option).get());
+    private static String sliderText(Options.Option option) {
+        if (option instanceof Options.IntOption) {
+            return intText((Options.IntOption) option, ((Options.IntOption) option).get());
         }
-        return String.format(Locale.ROOT, "%.2f", ((Config.DoubleOption) option).get());
+        return String.format(Locale.ROOT, "%.2f", ((Options.DoubleOption) option).get());
     }
 
-    private static boolean isSlider(Config.Option option) {
-        if (option instanceof Config.ChoiceOption) {
+    private static boolean isSlider(Options.Option option) {
+        if (option instanceof Options.ChoiceOption) {
             return false;
         }
-        return option instanceof Config.IntOption || option instanceof Config.DoubleOption;
+        return option instanceof Options.IntOption || option instanceof Options.DoubleOption;
     }
 
     /** How far left of its control the option draws: a slider's value box, a list's buttons wider than it. */
-    private int controlLeftWidth(Config.Option option) {
+    private int controlLeftWidth(Options.Option option) {
         int segments = segmentsWidth(option);
         if (segments > 0 && Config.isLanguage(option)) {
             // The languages' flags, the name of the chosen one (or the one under the mouse) left of them.
-            return segments - CONTROL_WIDTH + languageNameWidth((Config.ChoiceOption) option) + 6;
+            return segments - CONTROL_WIDTH + languageNameWidth((Options.ChoiceOption) option) + 6;
         }
         if (segments > 0) {
             return segments - CONTROL_WIDTH;
@@ -1901,7 +1902,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** A value of a list, translated. */
-    private static String choiceText(Config.ChoiceOption choice, int value) {
+    private static String choiceText(Options.ChoiceOption choice, int value) {
         if (Config.isTheme(choice)) {
             // Themes added by a resource pack or the CustomThemes folder have names of their own.
             return Theme.displayName(value);
@@ -1914,7 +1915,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** Width of the longest language's name. */
-    private int languageNameWidth(Config.ChoiceOption choice) {
+    private int languageNameWidth(Options.ChoiceOption choice) {
         int width = 0;
         for (int i = 0; i < choice.values.length; i++) {
             width = Math.max(width, fontRendererObj.getStringWidth(choiceText(choice, i)));
@@ -1923,7 +1924,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** Width of a button of a list's value: its text (a language: its flag) and room around it. */
-    private int segmentWidth(Config.ChoiceOption choice, int value) {
+    private int segmentWidth(Options.ChoiceOption choice, int value) {
         if (Config.isLanguage(choice)) {
             return Flags.WIDTH + 8;
         }
@@ -1934,11 +1935,11 @@ public class GuiSettings extends ScaledScreen {
      * Width of a list's values side by side as buttons, all seen and chosen with one click; 0 when they don't fit (or
      * would leave the name too little room) and the list shows one value at a time, with arrows.
      */
-    private int segmentsWidth(Config.Option option) {
-        if (!(option instanceof Config.ChoiceOption)) {
+    private int segmentsWidth(Options.Option option) {
+        if (!(option instanceof Options.ChoiceOption)) {
             return 0;
         }
-        Config.ChoiceOption choice = (Config.ChoiceOption) option;
+        Options.ChoiceOption choice = (Options.ChoiceOption) option;
         if (choice.values.length > SEGMENTS_MAX_COUNT) {
             return 0;
         }
@@ -1955,7 +1956,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** Edges of a list's buttons from x, the room left over shared between them: one more than there are values. */
-    private int[] segmentEdges(Config.ChoiceOption choice, int x, int width) {
+    private int[] segmentEdges(Options.ChoiceOption choice, int x, int width) {
         int count = choice.values.length;
         int total = 0;
         for (int i = 0; i < count; i++) {
@@ -1971,7 +1972,7 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** The value of the list shown as buttons whose button is at mouseX; -1 for none. */
-    private int segmentAt(Config.ChoiceOption choice, int mouseX) {
+    private int segmentAt(Options.ChoiceOption choice, int mouseX) {
         int width = segmentsWidth(choice);
         int[] edges = segmentEdges(choice, controlX() + CONTROL_WIDTH - width, width);
         for (int i = 0; i < choice.values.length; i++) {
@@ -1982,7 +1983,7 @@ public class GuiSettings extends ScaledScreen {
         return -1;
     }
 
-    private static String intText(Config.IntOption option, int value) {
+    private static String intText(Options.IntOption option, int value) {
         if (value == 0 && "maxDistance".equals(option.key)) {
             return Lang.format("wayfarmap.settings.unlimited");
         }
@@ -1996,11 +1997,11 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** The option's control at (x, y); {@code knob} is where a switch's knob is drawn, 0 off to 1 on. */
-    private void drawControl(Config.Option option, int x, int y, int mouseX, int mouseY, float knob) {
+    private void drawControl(Options.Option option, int x, int y, int mouseX, int mouseY, float knob) {
         int h = ROW_HEIGHT - 6;
         boolean hovered = Theme.inside(mouseX, mouseY, x, y, x + CONTROL_WIDTH, y + h);
-        if (option instanceof Config.BoolOption) {
-            boolean on = ((Config.BoolOption) option).get();
+        if (option instanceof Options.BoolOption) {
+            boolean on = ((Options.BoolOption) option).get();
             int switchX = x + CONTROL_WIDTH - 24;
             int switchY = y + (h - 12) / 2;
             boolean rowHovered = hoveredOption == option;
@@ -2030,7 +2031,7 @@ public class GuiSettings extends ScaledScreen {
                 on ? Theme.TEXT : Theme.TEXT_MUTED);
         } else if (segmentsWidth(option) > 0) {
             // All the values side by side, the chosen one lit.
-            Config.ChoiceOption choice = (Config.ChoiceOption) option;
+            Options.ChoiceOption choice = (Options.ChoiceOption) option;
             int width = segmentsWidth(option);
             int[] edges = segmentEdges(choice, x + CONTROL_WIDTH - width, width);
             boolean anyHovered = Theme.inside(mouseX, mouseY, edges[0], y, edges[edges.length - 1], y + h);
@@ -2095,8 +2096,8 @@ public class GuiSettings extends ScaledScreen {
                 int chosenRight = Math.min(edges[choice.get() + 1], last - 1);
                 Theme.fill(chosenLeft, y + h - 2, chosenRight, y + h - 1, Theme.ACCENT);
             }
-        } else if (option instanceof Config.ChoiceOption) {
-            Config.ChoiceOption choice = (Config.ChoiceOption) option;
+        } else if (option instanceof Options.ChoiceOption) {
+            Options.ChoiceOption choice = (Options.ChoiceOption) option;
             controlBox(x, y, x + CONTROL_WIDTH, y + h, hovered, "selector");
             boolean backHovered = hovered && mouseX < x + CONTROL_WIDTH / 2;
             Theme.text(fontRendererObj, "<", x + 4, y + (h - 8) / 2, backHovered ? Theme.ACCENT : Theme.TEXT_MUTED);
@@ -2126,14 +2127,14 @@ public class GuiSettings extends ScaledScreen {
                         i == choice.get() ? Theme.ACCENT : Theme.BORDER);
                 }
             }
-        } else if (option instanceof Config.ColorOption) {
-            int rgb = ((Config.ColorOption) option).get();
+        } else if (option instanceof Options.ColorOption) {
+            int rgb = ((Options.ColorOption) option).get();
             controlBox(x, y, x + CONTROL_WIDTH, y + h, hovered, "button");
             // A swatch of the color, then its code.
             Theme.fill(x + 3, y + 3, x + 3 + 2 * (h - 6), y + h - 3, 0xFF000000 | rgb);
             Theme.outline(x + 3, y + 3, x + 3 + 2 * (h - 6), y + h - 3, Theme.BORDER);
-            Theme.text(fontRendererObj, Config.ColorOption.hex(rgb), x + 8 + 2 * (h - 6), y + (h - 8) / 2, Theme.TEXT);
-        } else if (option instanceof Config.PositionOption) {
+            Theme.text(fontRendererObj, Options.ColorOption.hex(rgb), x + 8 + 2 * (h - 6), y + (h - 8) / 2, Theme.TEXT);
+        } else if (option instanceof Options.PositionOption) {
             controlBox(x, y, x + CONTROL_WIDTH, y + h, hovered, "button");
             Theme.centered(
                 fontRendererObj,
@@ -2144,11 +2145,11 @@ public class GuiSettings extends ScaledScreen {
         } else {
             double t;
             String value = sliderText(option);
-            if (option instanceof Config.IntOption) {
-                Config.IntOption intOption = (Config.IntOption) option;
+            if (option instanceof Options.IntOption) {
+                Options.IntOption intOption = (Options.IntOption) option;
                 t = (intOption.get() - intOption.min) / (double) (intOption.max - intOption.min);
             } else {
-                Config.DoubleOption doubleOption = (Config.DoubleOption) option;
+                Options.DoubleOption doubleOption = (Options.DoubleOption) option;
                 t = (doubleOption.get() - doubleOption.min) / (doubleOption.max - doubleOption.min);
             }
             boolean active = hovered || draggingSlider == option;
@@ -2212,12 +2213,12 @@ public class GuiSettings extends ScaledScreen {
     }
 
     /** Where the slider's default value is along it, 0 at its start to 1 at its end. */
-    private static double defaultFraction(Config.Option option) {
-        if (option instanceof Config.IntOption) {
-            Config.IntOption intOption = (Config.IntOption) option;
+    private static double defaultFraction(Options.Option option) {
+        if (option instanceof Options.IntOption) {
+            Options.IntOption intOption = (Options.IntOption) option;
             return (intOption.defaultValue - intOption.min) / (double) (intOption.max - intOption.min);
         }
-        Config.DoubleOption doubleOption = (Config.DoubleOption) option;
+        Options.DoubleOption doubleOption = (Options.DoubleOption) option;
         return (doubleOption.defaultValue - doubleOption.min) / (doubleOption.max - doubleOption.min);
     }
 

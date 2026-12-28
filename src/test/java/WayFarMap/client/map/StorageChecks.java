@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import WayFarMap.Config;
+import WayFarMap.Options;
 import WayFarMap.client.gui.CameraChecks;
 import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
@@ -91,7 +92,7 @@ public final class StorageChecks {
 
     private static void settings() {
         java.util.Set<String> keys = new java.util.HashSet<>();
-        for (Config.Option option : Config.OPTIONS) {
+        for (Options.Option option : Config.OPTIONS) {
             check(keys.add(option.langKey()));
             check(option.parent == null || keys.contains(option.parent.langKey()));
             option.reset();
@@ -108,7 +109,7 @@ public final class StorageChecks {
         check(!Config.claims(false) && Config.claims(true));
         check(!Config.oreVeins(false) && Config.undergroundFluids(false));
         check(!Config.minimapOwnMobs.get());
-        for (Config.Option option : Config.OPTIONS) option.reset();
+        for (Options.Option option : Config.OPTIONS) option.reset();
         Config.flush();
     }
 

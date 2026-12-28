@@ -1,4 +1,4 @@
-package WayFarMap.client.map.iso;
+package WayFarMap.client;
 
 import java.nio.ByteBuffer;
 
@@ -9,8 +9,6 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
-import WayFarMap.client.GlTextures;
-
 /**
  * An off-screen buffer of the mod's own for pictures of blocks and icons. The game's ({@code Framebuffer}) is made only
  * while the game's framebuffers are on ({@code fboEnable}, which other mods may turn off too): without them nothing
@@ -18,18 +16,18 @@ import WayFarMap.client.GlTextures;
  * needs the graphics card to have framebuffers (OpenGL 3.0 or EXT_framebuffer_object, nearly all of them). Render
  * thread only.
  */
-final class OwnFramebuffer {
+public final class OwnFramebuffer {
 
     /** GL_FRAMEBUFFER_BINDING (the same for the EXT and core versions). */
-    static final int BINDING = 0x8CA6;
+    public static final int BINDING = 0x8CA6;
     private static Boolean supported;
     private static boolean core;
 
-    final int width, height;
+    public final int width, height;
     private int framebuffer = -1, texture = -1, depth = -1;
 
     /** Whether the graphics card has framebuffers. */
-    static boolean supported() {
+    public static boolean supported() {
         if (supported == null) {
             try {
                 ContextCapabilities capabilities = GLContext.getCapabilities();
@@ -48,7 +46,7 @@ final class OwnFramebuffer {
     }
 
     /** Binds a framebuffer by its name (0 for the screen). */
-    static void bind(int name) {
+    public static void bind(int name) {
         if (core) {
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, name);
         } else {
@@ -61,7 +59,7 @@ final class OwnFramebuffer {
      *
      * @throws IllegalStateException if the graphics card doesn't take it
      */
-    OwnFramebuffer(int width, int height, boolean withDepth) {
+    public OwnFramebuffer(int width, int height, boolean withDepth) {
         this.width = width;
         this.height = height;
         int previous = GL11.glGetInteger(BINDING);
@@ -143,13 +141,13 @@ final class OwnFramebuffer {
     }
 
     /** Draws into it from now on, over all of it. */
-    void bind() {
+    public void bind() {
         bind(framebuffer);
         GL11.glViewport(0, 0, width, height);
     }
 
     /** Frees it (render thread). */
-    void release() {
+    public void release() {
         delete();
     }
 

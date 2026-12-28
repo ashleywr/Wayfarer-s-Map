@@ -29,7 +29,7 @@ public final class ChunkLoadMissing {
     private static int state = IDLE;
     private static int dimension;
     private static long askedAt;
-    private static int regionCount;
+    private static int regionCount, unreadable;
     private static ArrayDeque<Map.Entry<Long, long[]>> left;
     private static Set<Long> found;
     /** The server knows {@link ShareNetwork.SavedScan} (an older one would not). */
@@ -66,6 +66,7 @@ public final class ChunkLoadMissing {
         if (state != ASKING || message.dimension != dimension) {
             return;
         }
+        unreadable = 0;
         regionCount = message.regions;
         if (regionCount == 0) {
             state = IDLE;
@@ -108,6 +109,10 @@ public final class ChunkLoadMissing {
             int rx = (int) (entry.getKey() >> 32), rz = (int) (long) entry.getKey();
             long[] bits = entry.getValue();
             MapRegion region = surface.peekRegion(rx, rz);
+            if (surface.unreadable(rx, rz)) {
+                unreadable++;
+                continue;
+            }
             for (int bit = 0; bit < 32 * 32; bit++) {
                 if ((bits[bit >> 6] & 1L << (bit & 63)) == 0) {
                     continue;
@@ -130,7 +135,9 @@ public final class ChunkLoadMissing {
         Set<Long> chunks = found;
         left = null;
         found = null;
+        if (unreadable > 0) tell("wayfarmap.gui.load_missing_unreadable", unreadable);
         if (chunks.isEmpty()) {
+            if (unreadable > 0) return;
             tell("wayfarmap.gui.load_missing_none");
             return;
         }

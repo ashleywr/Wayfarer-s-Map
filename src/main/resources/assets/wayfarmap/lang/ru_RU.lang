@@ -1295,3 +1295,4 @@ wayfarmap.test.n.kinds=видов: %d
 wayfarmap.files.damaged=Повреждённый файл %s сохранён с суффиксом .bad-.
 wayfarmap.files.newer=Файл %s создан более новой версией. Запись отключена.
 wayfarmap.files.unavailable=Не удалось прочитать %s. Изменения могут не сохраниться.
+wayfarmap.gui.load_missing_unreadable=Пропущено нечитаемых регионов: %s

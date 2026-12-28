@@ -1295,3 +1295,4 @@ wayfarmap.test.n.kinds=%d kinds
 wayfarmap.files.damaged=Damaged file %s was moved aside with a .bad- suffix.
 wayfarmap.files.newer=%s was made by a newer version. Saving is disabled for this file.
 wayfarmap.files.unavailable=Cannot read %s. Changes to this file may not be saved.
+wayfarmap.gui.load_missing_unreadable=Skipped unreadable regions: %s

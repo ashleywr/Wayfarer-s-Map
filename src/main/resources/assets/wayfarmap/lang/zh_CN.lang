@@ -1295,3 +1295,4 @@ wayfarmap.test.n.kinds=%d 个子类型
 wayfarmap.files.damaged=已将损坏的文件 %s 重命名，添加了 .bad- 后缀。
 wayfarmap.files.newer=文件 %s 由较新版本创建，已禁止写入。
 wayfarmap.files.unavailable=无法读取 %s，更改可能无法保存。
+wayfarmap.gui.load_missing_unreadable=已跳过无法读取的区域：%s

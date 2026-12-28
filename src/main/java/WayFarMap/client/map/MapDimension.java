@@ -190,6 +190,10 @@ public class MapDimension {
         return missing.contains(key(rx, rz));
     }
 
+    boolean unreadable(int rx, int rz) {
+        return failed.containsKey(key(rx, rz));
+    }
+
     /** Region that is already in memory, or null. */
     public MapRegion getLoadedRegion(int rx, int rz) {
         return regions.get(key(rx, rz));
@@ -206,7 +210,12 @@ public class MapDimension {
             return region;
         }
         if (blocked(key)) return null;
-        return accept(key, readFile(directory, fallbackDirectory, rx, rz, label, "peek", 0));
+        Loaded<MapRegion> read = readFile(directory, fallbackDirectory, rx, rz, label, "peek", 0);
+        if (read.state == State.DAMAGED) {
+            failed.put(key, System.currentTimeMillis() + 30000);
+            return null;
+        }
+        return accept(key, read);
     }
 
     /**

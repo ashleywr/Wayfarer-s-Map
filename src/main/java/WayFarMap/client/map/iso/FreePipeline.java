@@ -284,6 +284,20 @@ final class FreePipeline {
     private final Runner runner;
     private volatile boolean closed;
 
+    private static final class Failure {
+
+        final long revision;
+        final int count;
+        final long retry;
+
+        Failure(long revision, Failure last) {
+            this.revision = revision;
+            count = last == null || last.revision != revision ? 1 : last.count + 1;
+            retry = System.nanoTime() + (count == 1 ? 1L : count == 2 ? 10L : 60L) * 1000000000L;
+        }
+    }
+
+    private final ConcurrentHashMap<Long, Failure> failures = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Long> unreadable = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Unpacked> resident = new ConcurrentHashMap<>();
     private final AtomicLong residentInts = new AtomicLong();
@@ -618,6 +632,7 @@ final class FreePipeline {
                     }
                     access.forget();
                     runner.run(job, this);
+                    failures.remove(job.id);
                     finished = true;
                     jobs.incrementAndGet();
                     built[job.kind].incrementAndGet();
@@ -627,7 +642,11 @@ final class FreePipeline {
                     changed = true;
                     wake();
                 } catch (Throwable t) {
-                    WayFarMap.LOG.warn("Free 3D view: building {} {} {} failed", job.kind, job.x, job.z, t);
+                    Failure failure = new Failure(revision(job), failures.get(job.id));
+                    failures.put(job.id, failure);
+                    if (failure.count == 1) {
+                        WayFarMap.LOG.warn("Free 3D view: building {} {} {} failed", job.kind, job.x, job.z, t);
+                    }
                     inFlight.remove(job.id);
                 } finally {
                     if (pins != null) {
@@ -649,6 +668,21 @@ final class FreePipeline {
     }
 
     /** The next job of the most urgent region; waits (counted as idle) if there is none. Builder threads. */
+    private long revision(Job job) {
+        return job.kind == TILE ? job.hash : store.timeIfKnown(job.x, job.z);
+    }
+
+    private boolean delayed(Job job) {
+        if (failures.isEmpty()) return false;
+        Failure failure = failures.get(job.id);
+        if (failure == null) return false;
+        if (failure.revision != revision(job)) {
+            failures.remove(job.id, failure);
+            return false;
+        }
+        return failure.count >= 3 || System.nanoTime() - failure.retry < 0;
+    }
+
     private Job take(Worker worker) {
         Batch[] batches = ready;
         for (Batch batch : batches) {
@@ -658,7 +692,7 @@ final class FreePipeline {
                     break;
                 }
                 Job job = batch.jobs[i];
-                if (inFlight.add(job.id)) {
+                if (!delayed(job) && inFlight.add(job.id)) {
                     return job;
                 }
             }
@@ -809,7 +843,7 @@ final class FreePipeline {
         Set<Long> tilesNow = new java.util.HashSet<>();
         for (long[] w : wanted) {
             Job job = new Job((int) w[0], (int) w[1], (int) w[2], (int) w[3], w[4], w.length > 5 ? w[5] : 0);
-            if (!seen.add(job.id) || inFlight.contains(job.id) || doneSincePlan.contains(job.id)) {
+            if (!seen.add(job.id) || inFlight.contains(job.id) || doneSincePlan.contains(job.id) || delayed(job)) {
                 continue;
             }
             if (job.kind == TILE) {
@@ -1002,7 +1036,7 @@ final class FreePipeline {
             }
             all = false;
             Job columnsJob = new Job(COLUMNS, 0, cx, cz, job.priority, 0);
-            if (seen.add(columnsJob.id) && !inFlight.contains(columnsJob.id)) {
+            if (seen.add(columnsJob.id) && !inFlight.contains(columnsJob.id) && !delayed(columnsJob)) {
                 chunkReady(columnsJob, byRegion, regions, regionPriority);
             }
         }

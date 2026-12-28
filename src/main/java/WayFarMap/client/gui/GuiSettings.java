@@ -86,8 +86,8 @@ public class GuiSettings extends ScaledScreen {
     private static final Set<String> CLOSED_SECTIONS = new HashSet<>();
 
     private final GuiScreen parent;
-    private final boolean textureColorsBefore = Config.useTextureColors;
-    private final int caveSolidBefore = Config.caveSolid;
+    private boolean textureColorsBefore = Config.useTextureColors;
+    private int caveSolidBefore = Config.caveSolid;
 
     private int left, top, right, bottom;
     private int contentLeft, contentTop, contentBottom;
@@ -682,10 +682,12 @@ public class GuiSettings extends ScaledScreen {
         Keyboard.enableRepeatEvents(false);
         Config.save();
         if (Config.useTextureColors != textureColorsBefore) {
+            textureColorsBefore = Config.useTextureColors;
             // Chunks are rescanned over time and pick up the new colors.
             BlockColors.clearCache();
         }
         if (Config.caveSolid != caveSolidBefore) {
+            caveSolidBefore = Config.caveSolid;
             // The cave layer around the player is drawn again at once; the rest as it is rescanned.
             MapManager.INSTANCE.rescanCaves();
         }

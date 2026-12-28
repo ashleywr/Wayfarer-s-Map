@@ -211,7 +211,7 @@ public final class ChunkLoadClient {
         }
         long start = System.nanoTime();
         try {
-            mapBatch(world, b, mc, start + Math.max(1, Config.chunkloadClientMs) * 1_000_000L);
+            mapBatch(world, b, mc, start + Math.max(1, Config.chunkloadClientMs.get()) * 1_000_000L);
         } finally {
             long nanos = System.nanoTime() - start;
             workNanos += nanos;

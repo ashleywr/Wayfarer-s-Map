@@ -143,7 +143,7 @@ public final class ChunkLoadView {
         Map<Long, Pick> pending = PENDING_CHUNKS.computeIfAbsent(dimension, d -> new HashMap<>());
         long now = System.currentTimeMillis();
         seq = Math.max(seq + 1, (int) (now / 1000));
-        boolean with3d = Config.chunkload3d;
+        boolean with3d = Config.chunkload3d.get();
         // The far view shows the change at once.
         REGION_STATES.clear();
         Pick pick = new Pick(now, seq, with3d, caves);
@@ -234,7 +234,7 @@ public final class ChunkLoadView {
         }
         if (selection != null && !selection.isEmpty()) {
             int color = removing ? DELETE_BORDER
-                : caves ? CAVES_BORDER : Config.chunkload3d ? PENDING_3D_BORDER : PENDING_BORDER;
+                : caves ? CAVES_BORDER : Config.chunkload3d.get() ? PENDING_3D_BORDER : PENDING_BORDER;
             for (long chunk : selection) {
                 double sx = x + (unpackX(chunk) * 16 - left) * scale, sy = y + (unpackZ(chunk) * 16 - top) * scale;
                 if (cancelling) {

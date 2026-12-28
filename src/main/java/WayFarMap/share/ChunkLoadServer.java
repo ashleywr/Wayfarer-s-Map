@@ -498,7 +498,7 @@ public final class ChunkLoadServer {
             with3d,
             (int) (System.nanoTime() & 0x7FFFFFFF),
             System.currentTimeMillis(),
-            Config.chunkloadBatch,
+            Config.chunkloadBatch.get(),
             savedOnly,
             full);
         if (full) {
@@ -845,7 +845,7 @@ public final class ChunkLoadServer {
                 batchDone(job);
             }
         }
-        long end = System.nanoTime() + Math.max(1, Config.chunkloadServerMs) * 1_000_000L;
+        long end = System.nanoTime() + Math.max(1, Config.chunkloadServerMs.get()) * 1_000_000L;
         List<Job> active = new ArrayList<>(jobs.values());
         for (int n = 0; n < active.size() && System.nanoTime() < end; n++) {
             if (nextJob >= active.size()) nextJob = 0;
@@ -883,7 +883,7 @@ public final class ChunkLoadServer {
                 old != null && old.with3d,
                 (int) (System.nanoTime() & 0x7FFFFFFF),
                 System.currentTimeMillis(),
-                Config.chunkloadBatch,
+                Config.chunkloadBatch.get(),
                 old == null || old.savedOnly,
                 false,
                 old == null ? new ChunkSet() : old.selected);

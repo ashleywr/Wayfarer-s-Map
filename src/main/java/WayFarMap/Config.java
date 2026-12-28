@@ -8,12 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
-import java.util.function.DoubleSupplier;
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
 import net.minecraftforge.common.config.Configuration;
 
@@ -239,7 +233,7 @@ public static final BoolOption logView3d;
      */
 public static final BoolOption log2d;
     /** {@code /wf chunkload}: server milliseconds per tick for loading and generating chunks. */
-    public static int chunkloadServerMs = 20;
+public static final IntOption chunkloadServerMs;
     /** Server: every player's map goes into one shared map, whatever their team. Waypoints stay per team. */
 public static final BoolOption shareMapWithEveryone;
 public static final IntOption maxChunkloadRadius;
@@ -247,16 +241,16 @@ public static final IntOption dailyBackfillChunks;
     /** Server: when the shared map is first used, the maps teams gathered before are copied into it. */
 public static final BoolOption mergeTeamMapsIntoShared;
     /** {@code /wf chunkload}: chunks per side of a batch (a new command takes it). */
-    public static int chunkloadBatch = 8;
+public static final IntOption chunkloadBatch;
     /**
      * The world map's area loading view: the chunks picked (and loading all saved ones, deleting) are for the 3D map
      * too, whatever {@link #record3d} is.
      */
-    public static boolean chunkload3d = false;
+public static final BoolOption chunkload3d;
     /** The world map's area loading view: the mouse keys are shown under the toolbar's legend. */
-    public static boolean chunkloadHints = true;
+public static final BoolOption chunkloadHints;
     /** {@code /wf chunkload}: client milliseconds per tick for mapping a batch's chunks. */
-    public static int chunkloadClientMs = 6;
+public static final IntOption chunkloadClientMs;
     /** VisualProspecting layers (only used when it is installed). */
 public static final BoolOption showOreVeins;
     /** Ore vein names on the world map: always (those that don't overlap), or only the one under the mouse. */
@@ -489,7 +483,7 @@ public static final BoolOption teamWaypointsShown;
         group("theme");
         parent(null);
         uiTheme = choice(c, "theme", "Look of the mod's screens: 0 = graphite, 1 = forest, 2 = nether, 3 = ocean, 4 = end, 5 = desert, " + "6 = snow (light), 7 = vanilla (like Minecraft's own); higher numbers are the themes added by " + "resource packs and the wayfarmap/CustomThemes folder. The theme is kept by its name (themeName).", 0, new String[] { "graphite", "forest", "nether", "ocean", "end", "desert", "snow", "vanilla" });
-        uiThemeName = add(new StringOption(c, "themeName", "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, " + "vanilla) or the folder of a theme in .minecraft/wayfarmap/CustomThemes.", "", null, null));
+        uiThemeName = add(new StringOption(c, "themeName", "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, " + "vanilla) or the folder of a theme in .minecraft/wayfarmap/CustomThemes.", ""));
         OPTIONS.get(OPTIONS.size() - 1).inSettings = false;
         group("general");
         parent(null);
@@ -685,7 +679,7 @@ public static final BoolOption teamWaypointsShown;
         itemXpOrbs = bool(c, "itemXpOrbs", "Experience orbs too.", true);
         itemIconScale = integer(c, "itemIconScale", "Size of item icons, in percent of the usual size.", 100, 50, 250, 10);
         itemHideJunk = bool(c, "itemHideJunk", "Leave out the items of itemJunk (cobblestone, dirt and the like).", true);
-        itemJunk = add(new StringOption(c, "itemJunk", "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally " + "with :meta, separated by commas.", DEFAULT_ITEM_JUNK, null, null));
+        itemJunk = add(new StringOption(c, "itemJunk", "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally " + "with :meta, separated by commas.", DEFAULT_ITEM_JUNK));
         OPTIONS.get(OPTIONS.size() - 1).inSettings = false;
         tab(null);
 
@@ -754,55 +748,11 @@ public static final BoolOption teamWaypointsShown;
         c = CATEGORY_COMMANDS;
         group("chunkload");
         parent(null);
-        integer(
-            c,
-            "chunkloadServerMs",
-            "/wf chunkload: milliseconds of each server tick spent loading and generating chunks. More maps an area "
-                + "faster; on a shared server less keeps the TPS up (in single player the server has time to spare).",
-            20,
-            5,
-            200,
-            5,
-            () -> chunkloadServerMs,
-            v -> chunkloadServerMs = v);
-        integer(
-            c,
-            "chunkloadBatch",
-            "/wf chunkload: chunks per side of a batch. Bigger batches load fewer chunks twice (each batch loads a "
-                + "ring of one chunk around it) and wait less for the client, but hold more chunks in memory. Used by "
-                + "the next command started.",
-            8,
-            4,
-            32,
-            4,
-            () -> chunkloadBatch,
-            v -> chunkloadBatch = v);
-        integer(
-            c,
-            "chunkloadClientMs",
-            "/wf chunkload: milliseconds of each client tick spent mapping the chunks of a batch.",
-            6,
-            2,
-            50,
-            1,
-            () -> chunkloadClientMs,
-            v -> chunkloadClientMs = v);
-        bool(
-            c,
-            "chunkload3d",
-            "Area loading view of the world map: the chunks picked go onto the 3D map too (their blocks are recorded "
-                + "for it even with Record blocks off). Also the switch in the view's toolbar.",
-            false,
-            () -> chunkload3d,
-            v -> chunkload3d = v);
-        bool(
-            c,
-            "chunkloadHints",
-            "Area loading view of the world map: the mouse keys are shown in the view's toolbar. Also the arrow in "
-                + "the toolbar's lower right corner.",
-            true,
-            () -> chunkloadHints,
-            v -> chunkloadHints = v);
+        chunkloadServerMs = integer(c, "chunkloadServerMs", "/wf chunkload: milliseconds of each server tick spent loading and generating chunks. More maps an area " + "faster; on a shared server less keeps the TPS up (in single player the server has time to spare).", 20, 5, 200, 5);
+        chunkloadBatch = integer(c, "chunkloadBatch", "/wf chunkload: chunks per side of a batch. Bigger batches load fewer chunks twice (each batch loads a " + "ring of one chunk around it) and wait less for the client, but hold more chunks in memory. Used by " + "the next command started.", 8, 4, 32, 4);
+        chunkloadClientMs = integer(c, "chunkloadClientMs", "/wf chunkload: milliseconds of each client tick spent mapping the chunks of a batch.", 6, 2, 50, 1);
+        chunkload3d = bool(c, "chunkload3d", "Area loading view of the world map: the chunks picked go onto the 3D map too (their blocks are recorded " + "for it even with Record blocks off). Also the switch in the view's toolbar.", false);
+        chunkloadHints = bool(c, "chunkloadHints", "Area loading view of the world map: the mouse keys are shown in the view's toolbar. Also the arrow in " + "the toolbar's lower right corner.", true);
 
         // Switched with the world map's own buttons and menus: kept in the file, left off the settings screen.
         hideFromSettings(
@@ -1164,13 +1114,13 @@ public static final BoolOption teamWaypointsShown;
 
     /** The 3D switch of the area loading view. */
     public static void setChunkload3d(boolean on) {
-        chunkload3d = on;
+        chunkload3d.set(on);
         save();
     }
 
     /** The hints' toggle of the area loading view. */
     public static void setChunkloadHints(boolean on) {
-        chunkloadHints = on;
+        chunkloadHints.set(on);
         save();
     }
 
@@ -1405,7 +1355,7 @@ public static final BoolOption teamWaypointsShown;
 
     // ---------------------------------------------------------------- option types
 
-    /** One setting: where it lives in the file and how to read/write its static field. */
+    /** A setting owns its current value, default and location in the configuration file. */
     public abstract static class Option {
 
         public final String category;
@@ -1462,26 +1412,20 @@ public static final BoolOption teamWaypointsShown;
             exclusive = other;
             other.exclusive = this;
         }
-        private final Supplier<Boolean> getter;
-        private final Consumer<Boolean> setter;
 
-        BoolOption(String category, String key, String comment, boolean defaultValue, Supplier<Boolean> getter,
-            Consumer<Boolean> setter) {
+        BoolOption(String category, String key, String comment, boolean defaultValue) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
             this.value = defaultValue;
-            this.getter = getter;
-            this.setter = setter;
         }
 
         public boolean get() {
-            return getter == null ? value : getter.get();
+            return value;
         }
 
         public void set(boolean value) {
             if (value && exclusive != null) exclusive.set(false);
-            if (setter == null) this.value = value;
-            else setter.accept(value);
+            this.value = value;
         }
 
         @Override
@@ -1511,28 +1455,22 @@ public static final BoolOption teamWaypointsShown;
         /** The highest value; the theme list's grows with the themes added. */
         public int max;
         private int value;
-        private final IntSupplier getter;
-        private final IntConsumer setter;
 
-        IntOption(String category, String key, String comment, int defaultValue, int min, int max, int step,
-            IntSupplier getter, IntConsumer setter) {
+        IntOption(String category, String key, String comment, int defaultValue, int min, int max, int step) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
             this.value = defaultValue;
             this.min = min;
             this.max = max;
             this.step = step;
-            this.getter = getter;
-            this.setter = setter;
         }
 
         public int get() {
-            return getter == null ? value : getter.getAsInt();
+            return value;
         }
 
         public void set(int value) {
-            if (setter == null) this.value = Math.max(min, Math.min(max, value));
-            else setter.accept(Math.max(min, Math.min(max, value)));
+            this.value = Math.max(min, Math.min(max, value));
         }
 
         @Override
@@ -1562,9 +1500,8 @@ public static final BoolOption teamWaypointsShown;
         /** Suffixes of the value translation keys: {@code langKey() + "." + values[i]}. */
         public String[] values;
 
-        ChoiceOption(String category, String key, String comment, int defaultValue, String[] values, IntSupplier getter,
-            IntConsumer setter) {
-            super(category, key, comment, defaultValue, 0, values.length - 1, 1, getter, setter);
+        ChoiceOption(String category, String key, String comment, int defaultValue, String[] values) {
+            super(category, key, comment, defaultValue, 0, values.length - 1, 1);
             this.values = values;
         }
     }
@@ -1573,29 +1510,24 @@ public static final BoolOption teamWaypointsShown;
 
         public final double defaultValue, min, max, step;
         private double value;
-        private final DoubleSupplier getter;
-        private final DoubleConsumer setter;
 
         DoubleOption(String category, String key, String comment, double defaultValue, double min, double max,
-            double step, DoubleSupplier getter, DoubleConsumer setter) {
+            double step) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
             this.value = defaultValue;
             this.min = min;
             this.max = max;
             this.step = step;
-            this.getter = getter;
-            this.setter = setter;
         }
 
         public double get() {
-            return getter == null ? value : getter.getAsDouble();
+            return value;
         }
 
         public void set(double value) {
             double snapped = Math.round(value / step) * step;
-            if (setter == null) this.value = Math.max(min, Math.min(max, snapped));
-            else setter.accept(Math.max(min, Math.min(max, snapped)));
+            this.value = Math.max(min, Math.min(max, snapped));
         }
 
         @Override
@@ -1627,25 +1559,19 @@ public static final BoolOption teamWaypointsShown;
 
         public final int defaultValue;
         private int value;
-        private final IntSupplier getter;
-        private final IntConsumer setter;
 
-        ColorOption(String category, String key, String comment, int defaultValue, IntSupplier getter,
-            IntConsumer setter) {
+        ColorOption(String category, String key, String comment, int defaultValue) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
             this.value = defaultValue;
-            this.getter = getter;
-            this.setter = setter;
         }
 
         public int get() {
-            return getter == null ? value : getter.getAsInt();
+            return value;
         }
 
         public void set(int rgb) {
-            if (setter == null) this.value = rgb & 0xFFFFFF;
-            else setter.accept(rgb & 0xFFFFFF);
+            this.value = rgb & 0xFFFFFF;
         }
 
         /** 0x2A313B -> #2A313B. */
@@ -1685,25 +1611,19 @@ public static final BoolOption teamWaypointsShown;
 
         public final String defaultValue;
         private String value;
-        private final Supplier<String> getter;
-        private final Consumer<String> setter;
 
-        StringOption(String category, String key, String comment, String defaultValue, Supplier<String> getter,
-            Consumer<String> setter) {
+        StringOption(String category, String key, String comment, String defaultValue) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
             this.value = defaultValue;
-            this.getter = getter;
-            this.setter = setter;
         }
 
         public String get() {
-            return getter == null ? value : getter.get();
+            return value;
         }
 
         public void set(String value) {
-            if (setter == null) this.value = value;
-            else setter.accept(value);
+            this.value = value;
         }
 
         @Override
@@ -1854,48 +1774,23 @@ public static final BoolOption teamWaypointsShown;
     }
 
     private static BoolOption bool(String category, String key, String comment, boolean def) {
-        return add(new BoolOption(category, key, comment, def, null, null));
+        return add(new BoolOption(category, key, comment, def));
     }
 
     private static IntOption integer(String category, String key, String comment, int def, int min, int max, int step) {
-        return add(new IntOption(category, key, comment, def, min, max, step, null, null));
+        return add(new IntOption(category, key, comment, def, min, max, step));
     }
 
     private static DoubleOption decimal(String category, String key, String comment, double def, double min, double max,
         double step) {
-        return add(new DoubleOption(category, key, comment, def, min, max, step, null, null));
+        return add(new DoubleOption(category, key, comment, def, min, max, step));
     }
 
     private static ChoiceOption choice(String category, String key, String comment, int def, String[] values) {
-        return add(new ChoiceOption(category, key, comment, def, values, null, null));
+        return add(new ChoiceOption(category, key, comment, def, values));
     }
 
     private static ColorOption color(String category, String key, String comment, int def) {
-        return add(new ColorOption(category, key, comment, def, null, null));
-    }
-
-    private static void bool(String category, String key, String comment, boolean def, Supplier<Boolean> getter,
-        Consumer<Boolean> setter) {
-        add(new BoolOption(category, key, comment, def, getter, setter));
-    }
-
-    private static void integer(String category, String key, String comment, int def, int min, int max, int step,
-        IntSupplier getter, IntConsumer setter) {
-        add(new IntOption(category, key, comment, def, min, max, step, getter, setter));
-    }
-
-    private static void choice(String category, String key, String comment, int def, String[] values,
-        IntSupplier getter, IntConsumer setter) {
-        add(new ChoiceOption(category, key, comment, def, values, getter, setter));
-    }
-
-    private static void color(String category, String key, String comment, int def, IntSupplier getter,
-        IntConsumer setter) {
-        add(new ColorOption(category, key, comment, def, getter, setter));
-    }
-
-    private static void decimal(String category, String key, String comment, double def, double min, double max,
-        double step, DoubleSupplier getter, DoubleConsumer setter) {
-        add(new DoubleOption(category, key, comment, def, min, max, step, getter, setter));
+        return add(new ColorOption(category, key, comment, def));
     }
 }

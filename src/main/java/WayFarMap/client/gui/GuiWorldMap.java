@@ -3598,7 +3598,7 @@ public class GuiWorldMap extends ScaledScreen {
             }
         }
         if (chunkloadShown() && button == 0 && overLoadHintToggle(mouseX, mouseY)) {
-            Config.setChunkloadHints(!Config.chunkloadHints);
+            Config.setChunkloadHints(!Config.chunkloadHints.get());
             return;
         }
         if (chunkloadShown() && button == 0 && loadBarSegment(mouseX, mouseY) >= 0) {
@@ -3789,7 +3789,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Bottom of the whole toolbar: the mouse keys under the legend only while the hints are open. */
     private int loadPanelBottom() {
-        return loadLegendRow() + ((Config.chunkloadHints ? loadHintLines().length : 0) + 1) * 11 + 1;
+        return loadLegendRow() + ((Config.chunkloadHints.get() ? loadHintLines().length : 0) + 1) * 11 + 1;
     }
 
     /** Room on each side of the legend for the hints' toggle in the toolbar's lower right corner. */
@@ -3824,7 +3824,7 @@ public class GuiWorldMap extends ScaledScreen {
     private int[] loadPanelEdges() {
         int[] edges = loadLayout();
         int x0 = edges[0], x1 = edges[edges.length - 1];
-        if (Config.chunkloadHints) {
+        if (Config.chunkloadHints.get()) {
             for (String line : loadHintLines()) {
                 int w = fontRendererObj.getStringWidth(line) + 2 * LOAD_TOGGLE_ROOM;
                 x0 = Math.min(x0, width / 2 - w / 2);
@@ -3844,7 +3844,7 @@ public class GuiWorldMap extends ScaledScreen {
     /** A click on the toolbar's button. */
     private void clickLoadBar(int segment, int mouseX, int mouseY) {
         if (segment == LOAD_3D) {
-            Config.setChunkload3d(!Config.chunkload3d);
+            Config.setChunkload3d(!Config.chunkload3d.get());
         } else if (segment == LOAD_ALL) {
             confirmLoadAllSaved(mouseX, mouseY);
         } else if (segment == LOAD_STOP) {
@@ -3864,7 +3864,7 @@ public class GuiWorldMap extends ScaledScreen {
      */
     private void confirmWipeDimension(int mouseX, int mouseY) {
         int dimension = mc.theWorld.provider.dimensionId;
-        boolean with3d = Config.chunkload3d;
+        boolean with3d = Config.chunkload3d.get();
         List<MenuEntry> entries = new ArrayList<>();
         entries.add(
             new MenuEntry(
@@ -3907,7 +3907,7 @@ public class GuiWorldMap extends ScaledScreen {
      */
     private void confirmLoadAllSaved(int mouseX, int mouseY) {
         int dimension = mc.theWorld.provider.dimensionId;
-        boolean with3d = Config.chunkload3d;
+        boolean with3d = Config.chunkload3d.get();
         List<MenuEntry> entries = new ArrayList<>();
         entries.add(
             new MenuEntry(
@@ -3994,7 +3994,7 @@ public class GuiWorldMap extends ScaledScreen {
             int sx = edges[2 * i], ex = edges[2 * i + 1];
             boolean over = hovered == i;
             boolean disabled = i == LOAD_STOP && !canStop;
-            boolean on = i == LOAD_3D && Config.chunkload3d;
+            boolean on = i == LOAD_3D && Config.chunkload3d.get();
             int line = i == LOAD_WIPE || i == LOAD_STOP ? Theme.DANGER : on ? LOAD_3D_COLOR : Theme.ACCENT;
             Theme.fill(sx, y0, ex, y1, disabled ? Theme.CONTROL_DISABLED : over ? Theme.CONTROL_HOVER : Theme.CONTROL);
             Theme.outline(sx, y0, ex, y1, on ? LOAD_3D_COLOR : over && !disabled ? line : Theme.BORDER);
@@ -4044,7 +4044,7 @@ public class GuiWorldMap extends ScaledScreen {
             hx += fontRendererObj.getStringWidth(words[i]) + 16;
         }
         // The mouse keys, while the hints are open.
-        if (Config.chunkloadHints) {
+        if (Config.chunkloadHints.get()) {
             String[] lines = loadHintLines();
             for (int i = 0; i < lines.length; i++) {
                 Theme.centered(fontRendererObj, lines[i], width / 2, legendRow + 11 * (i + 1), Theme.TEXT_MUTED);
@@ -4058,13 +4058,13 @@ public class GuiWorldMap extends ScaledScreen {
         int arrowColor = overToggle ? Theme.TEXT : Theme.TEXT_MUTED;
         int ax = (toggle[0] + toggle[2]) / 2, ay = (toggle[1] + toggle[3]) / 2 - 1;
         for (int row = 0; row < 3; row++) {
-            int ry = Config.chunkloadHints ? ay + 2 - row : ay + row;
+            int ry = Config.chunkloadHints.get() ? ay + 2 - row : ay + row;
             Theme.fill(ax - 2 + row, ry, ax + 3 - row, ry + 1, arrowColor);
         }
 
         if (hovered >= 0) {
             String[] descriptions = {
-                Config.chunkload3d ? "wayfarmap.gui.load_3d.desc_on" : "wayfarmap.gui.load_3d.desc",
+                Config.chunkload3d.get() ? "wayfarmap.gui.load_3d.desc_on" : "wayfarmap.gui.load_3d.desc",
                 "wayfarmap.gui.load_all_saved.desc", "wayfarmap.gui.load_stop.desc", "wayfarmap.gui.load_wipe.desc" };
             drawHoveringText(
                 fontRendererObj.listFormattedStringToWidth(Lang.format(descriptions[hovered]), 240),
@@ -4073,7 +4073,7 @@ public class GuiWorldMap extends ScaledScreen {
                 fontRendererObj);
         } else if (overToggle) {
             String tip = Lang
-                .format(Config.chunkloadHints ? "wayfarmap.gui.load_hints_hide" : "wayfarmap.gui.load_hints_show");
+                .format(Config.chunkloadHints.get() ? "wayfarmap.gui.load_hints_hide" : "wayfarmap.gui.load_hints_show");
             drawHoveringText(Collections.singletonList(tip), mouseX, mouseY, fontRendererObj);
         } else if (pickButton >= 0 && !pickSelection.isEmpty()) {
             drawPickInfo(mouseX, mouseY);
@@ -4096,12 +4096,12 @@ public class GuiWorldMap extends ScaledScreen {
                 action = Lang.format("wayfarmap.gui.pick_saved");
                 count = Lang
                     .format("wayfarmap.gui.pick_count_saved", ChunkLoadView.countSaved(dimension, pickSelection));
-                color = Config.chunkload3d ? LOAD_3D_COLOR : ChunkLoadView.LEGEND_PENDING;
+                color = Config.chunkload3d.get() ? LOAD_3D_COLOR : ChunkLoadView.LEGEND_PENDING;
                 break;
             case PICK_GENERATE:
                 action = Lang.format("wayfarmap.gui.pick_generate");
                 count = null;
-                color = Config.chunkload3d ? LOAD_3D_COLOR : ChunkLoadView.LEGEND_PENDING;
+                color = Config.chunkload3d.get() ? LOAD_3D_COLOR : ChunkLoadView.LEGEND_PENDING;
                 break;
             case PICK_GENERATE_CAVES:
                 action = Lang.format("wayfarmap.gui.pick_generate_caves");
@@ -4115,7 +4115,7 @@ public class GuiWorldMap extends ScaledScreen {
                 color = Theme.TEXT;
                 break;
             case PICK_DELETE:
-                action = Lang.format(Config.chunkload3d ? "wayfarmap.gui.pick_delete_3d" : "wayfarmap.gui.pick_delete");
+                action = Lang.format(Config.chunkload3d.get() ? "wayfarmap.gui.pick_delete_3d" : "wayfarmap.gui.pick_delete");
                 count = Lang.format(
                     "wayfarmap.gui.pick_count_mapped",
                     ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), pickSelection));
@@ -4124,7 +4124,7 @@ public class GuiWorldMap extends ScaledScreen {
             default:
                 return;
         }
-        if (Config.chunkload3d
+        if (Config.chunkload3d.get()
             && (pickMode == PICK_SAVED || pickMode == PICK_GENERATE || pickMode == PICK_GENERATE_CAVES)) {
             action += " §6+3D";
         }
@@ -4235,7 +4235,7 @@ public class GuiWorldMap extends ScaledScreen {
                     ChunkLoadView.pick(dimension, pickSelection, true, true, false);
                 }
                 if (ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), pickSelection) > 0) {
-                    deleteChunks(dimension, new ArrayList<>(pickSelection), Config.chunkload3d);
+                    deleteChunks(dimension, new ArrayList<>(pickSelection), Config.chunkload3d.get());
                 }
                 break;
             default:

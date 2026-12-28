@@ -90,9 +90,6 @@ public final class MobTextureDump extends CommandBase {
     private static final int SIZE = 64;
     private static final int FRAMEBUFFER_BINDING = 0x8CA6;
 
-    /** Textures bound while a mob is drawn for the dump; null at any other time. */
-    private static Set<ResourceLocation> recording;
-
     private final boolean onlyMissing;
 
     public MobTextureDump() {
@@ -101,14 +98,6 @@ public final class MobTextureDump extends CommandBase {
 
     public MobTextureDump(boolean onlyMissing) {
         this.onlyMissing = onlyMissing;
-    }
-
-    /** Called for every texture bound (see MixinTextureManager): noted only while a mob is drawn for the dump. */
-    public static void noteBound(ResourceLocation location) {
-        Set<ResourceLocation> set = recording;
-        if (set != null && location != null) {
-            set.add(location);
-        }
     }
 
     @Override
@@ -215,7 +204,7 @@ public final class MobTextureDump extends CommandBase {
                 if (game != null) {
                     game.bindFramebuffer(true);
                 }
-                recording = null;
+                MobMapIcons.recording = null;
                 resources.close();
             }
             try (Writer writer = new OutputStreamWriter(
@@ -412,12 +401,12 @@ public final class MobTextureDump extends CommandBase {
                 GL11.glEnable(GL11.GL_DEPTH_TEST);
                 RenderHelper.enableStandardItemLighting();
                 manager.playerViewY = 180f;
-                recording = bound;
+                MobMapIcons.recording = bound;
                 manager.renderEntityWithPosYaw(entity, 0, 0, 0, 0f, 1f);
             } catch (Throwable t) {
                 // What was bound before it failed is still worth having.
             } finally {
-                recording = null;
+                MobMapIcons.recording = null;
                 manager.playerViewY = viewY;
                 BossStatus.bossName = bossName;
                 BossStatus.healthScale = bossHealth;

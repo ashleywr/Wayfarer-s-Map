@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import WayFarMap.client.MobTextureDump;
+import WayFarMap.client.MobMapIcons;
 
 /**
  * Notes the textures bound while {@code /wfmobtextures} draws a mob, to know every texture it uses (layers, eyes).
@@ -19,6 +19,6 @@ public abstract class MixinTextureManager {
 
     @Inject(method = "bindTexture", at = @At("HEAD"))
     private void wayfarmap$noteBound(ResourceLocation location, CallbackInfo ci) {
-        MobTextureDump.noteBound(location);
+        if (MobMapIcons.recording != null && location != null) MobMapIcons.recording.add(location);
     }
 }

@@ -20,6 +20,8 @@ import WayFarMap.Log;
 /** Ready-made icons for the flat map and minimap, looked up by the same mob key as in the texture dump. */
 public final class MobMapIcons {
 
+    /** Non-null on the render thread only during a developer texture capture. */
+    public static java.util.Set<ResourceLocation> recording;
     private static final Map<Class<?>, Optional<Icon>> ICONS = new HashMap<>();
 
     private MobMapIcons() {}

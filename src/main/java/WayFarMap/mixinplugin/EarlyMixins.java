@@ -22,6 +22,9 @@ public class EarlyMixins implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith("MixinTextureManager")) {
+            return Boolean.getBoolean("wayfarmap.devStress") && present("WayFarMap.client.MobTextureDump");
+        }
         if (mixinClassName.endsWith("MixinAngelicaFeedback") || mixinClassName.endsWith("MixinCTMUtils")) {
             return present(targetClassName);
         }

@@ -43,7 +43,8 @@ public class WaypointManager {
         int deathDimension, deathX, deathY, deathZ;
     }
 
-    private File file;
+    private File file, teamFile;
+    private boolean teamReadOnly, migrating;
     private boolean readOnly, backupNeeded;
     private Data data = new Data();
     /** Goes up each time waypoints are loaded, so the death group's name is checked against the language again. */
@@ -63,6 +64,7 @@ public class WaypointManager {
             return;
         }
         file = newFile;
+        teamFile = new File(worldDirectory, "team-waypoints.json");
         loads++;
         data = new Data();
         SafeFile.Loaded<Data> loaded = JsonFile.load(file, GSON, Data.class);
@@ -77,11 +79,22 @@ public class WaypointManager {
             if (data.waypoints == null) data.waypoints = new ArrayList<>();
             data.groups.removeIf(g -> g == null || g.name == null);
             data.waypoints.removeIf(w -> w == null);
-            for (Waypoint waypoint : data.waypoints) {
-                if (waypoint.name == null) waypoint.name = "";
-                if (waypoint.group != null && getGroup(waypoint.group) == null) waypoint.group = null;
+        }
+        SafeFile.Loaded<Waypoint[]> stored = JsonFile.load(teamFile, GSON, Waypoint[].class);
+        teamReadOnly = !stored.writable();
+        migrating = data.waypoints.stream().anyMatch(Waypoint::isForeign);
+        if (stored.value != null) {
+            java.util.Set<String> known = new java.util.HashSet<>();
+            for (Waypoint w : data.waypoints) if (w.isForeign()) known.add(w.shareId);
+            for (Waypoint w : stored.value) {
+                if (w != null && w.isForeign() && w.shareId != null && known.add(w.shareId)) data.waypoints.add(w);
             }
         }
+        for (Waypoint waypoint : data.waypoints) {
+            if (waypoint.name == null) waypoint.name = "";
+            if (waypoint.group != null && getGroup(waypoint.group) == null) waypoint.group = null;
+        }
+        if (migrating && !teamReadOnly) saveChecked();
     }
 
     private File backup() {
@@ -89,7 +102,7 @@ public class WaypointManager {
     }
 
     public void unload() {
-        file = null;
+        file = teamFile = null;
         data = new Data();
     }
 
@@ -105,7 +118,26 @@ public class WaypointManager {
                 SafeFile.replace(backup(), out -> Files.copy(file.toPath(), out));
                 backupNeeded = false;
             }
-            JsonFile.write(file, GSON.toJson(data));
+            List<Waypoint> personal = new ArrayList<>(), teammates = new ArrayList<>();
+            for (Waypoint waypoint : data.waypoints) {
+                (waypoint.isForeign() ? teammates : personal).add(waypoint);
+            }
+            if (!teamReadOnly && (!teammates.isEmpty() || migrating || teamFile.exists())) {
+                try {
+                    JsonFile.write(teamFile, GSON.toJson(teammates));
+                    migrating = false;
+                } catch (Exception failure) {
+                    Log.LOGGER.warn("Could not save cached team waypoints", failure);
+                }
+            }
+            // Keep the original mixed format until its team records have a durable home.
+            List<Waypoint> all = data.waypoints;
+            try {
+                if (!migrating) data.waypoints = personal;
+                JsonFile.write(file, GSON.toJson(data));
+            } finally {
+                data.waypoints = all;
+            }
         } catch (Exception e) {
             Log.LOGGER.warn("Could not save waypoints to " + file, e);
             return false;
@@ -151,6 +183,7 @@ public class WaypointManager {
 
     /** Whether the waypoint's group (or the ungrouped ones) is shown. */
     private boolean isGroupVisible(Waypoint waypoint) {
+        if (waypoint.isForeign() && !TeamWaypoints.INSTANCE.isAvailable()) return false;
         if (waypoint.group == null) {
             return data.ungroupedVisible;
         }
@@ -395,16 +428,20 @@ public class WaypointManager {
         }
     }
 
-    /** Teammates' waypoints stay: only their owners remove them. */
+    /** A cached offline copy can be forgotten locally without deleting the owner's waypoint. */
+    public boolean canRemove(Waypoint waypoint) {
+        return !waypoint.isForeign() || !TeamWaypoints.INSTANCE.isAvailable() && !teamReadOnly;
+    }
+
     public void removeWaypoint(Waypoint waypoint) {
-        if (!waypoint.isForeign()) {
+        if (canRemove(waypoint)) {
             data.waypoints.remove(waypoint);
             save();
         }
     }
 
     public void removeWaypoints(Collection<Waypoint> waypoints) {
-        data.waypoints.removeIf(waypoint -> !waypoint.isForeign() && waypoints.contains(waypoint));
+        data.waypoints.removeIf(waypoint -> canRemove(waypoint) && waypoints.contains(waypoint));
         save();
     }
 

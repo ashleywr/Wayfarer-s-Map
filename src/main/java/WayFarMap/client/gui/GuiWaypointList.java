@@ -806,7 +806,7 @@ public class GuiWaypointList extends ScaledScreen {
                 }
                 return;
             case Keyboard.KEY_DELETE:
-                if (selected != null && !selected.isForeign()) {
+                if (selected != null && WaypointManager.INSTANCE.canRemove(selected)) {
                     final Waypoint waypoint = selected;
                     confirmDelete(waypoint, () -> WaypointManager.INSTANCE.removeWaypoint(waypoint));
                 }
@@ -1640,6 +1640,9 @@ public class GuiWaypointList extends ScaledScreen {
         // Whose it is, or that the team sees it.
         String team = waypoint.isForeign() ? waypoint.ownerName
             : waypoint.isShared() ? Lang.format("wayfarmap.gui.shared") : null;
+        if (waypoint.isForeign() && !TeamWaypoints.INSTANCE.isAvailable()) {
+            team = Lang.format("wayfarmap.gui.offline_waypoint", team == null ? "" : team);
+        }
         x = drawTag(team, Theme.ACCENT, x, y, right, background);
         if (waypoint.copyOf != null && !waypoint.isForeign()) {
             drawTag(copyLabel(waypoint), 0xFFF2C14E, x, y, right, background);
@@ -1693,6 +1696,7 @@ public class GuiWaypointList extends ScaledScreen {
 
     private int actionCount(Waypoint waypoint) {
         int count = waypoint.isForeign() ? 4 : canShare(waypoint) ? 6 : 5;
+        if (waypoint.isForeign() && WaypointManager.INSTANCE.canRemove(waypoint)) count++;
         if (WaypointManager.INSTANCE.getOriginal(waypoint) != null) {
             count++;
         }
@@ -1708,6 +1712,14 @@ public class GuiWaypointList extends ScaledScreen {
         int background) {
         int x = right - ACTION_SIZE;
         if (waypoint.isForeign()) {
+            if (WaypointManager.INSTANCE.canRemove(waypoint)) {
+                boolean pending = isPendingDelete(waypoint);
+                action(x, y, Icons.SMALL_TRASH, pending ? Theme.TEXT : Theme.DANGER, pending ? Theme.DANGER : 0,
+                    lit, background, mouseX, mouseY,
+                    () -> confirmDelete(waypoint, () -> WaypointManager.INSTANCE.removeWaypoint(waypoint)),
+                    Lang.format(pending ? "wayfarmap.gui.delete_sure" : "wayfarmap.gui.delete"));
+                x -= ACTION_STEP;
+            }
             action(x, y, Icons.SMALL_DISK, Theme.SUCCESS, 0, lit, background, mouseX, mouseY, () -> {
                 selected = WaypointManager.INSTANCE.saveAsOwn(waypoint);
                 rebuildRows();

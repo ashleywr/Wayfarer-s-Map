@@ -1306,3 +1306,4 @@ wayfarmap.layer.failed=Map layer %s was disabled after an error. See the log.
 wayfarmap.layer.claim_failed=Could not update claims.
 wayfarmap.export.skipped=Skipped unreadable regions (%s).
 wayfarmap.pictures.counting=Counting…
+wayfarmap.gui.offline_waypoint=Offline copy of %s

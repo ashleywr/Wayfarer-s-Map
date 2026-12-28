@@ -10,12 +10,15 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Arrays;
 import java.nio.IntBuffer;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
+import javax.imageio.IIOException;
 import javax.imageio.ImageIO;
 
 import org.lwjgl.BufferUtils;
@@ -113,6 +116,8 @@ public class MapRegion implements PixelSource {
     private long lastUpload;
     /** When the area waiting for upload was first changed (for the flat map log). */
     private long dirtySince;
+    // A temporary overlay for scans made while a file cannot be opened.
+    private BitSet scanned, scannedLight, scannedTimes;
     private long revision;
     private volatile long savedRevision;
     private volatile int pendingSaves;
@@ -129,8 +134,49 @@ public class MapRegion implements PixelSource {
         this.rz = rz;
     }
 
+    void deferSave() {
+        scanned = new BitSet();
+        scannedLight = new BitSet();
+        scannedTimes = new BitSet();
+    }
+
+    boolean noSave() {
+        return scanned != null;
+    }
+
+    void recover(MapRegion disk) {
+        if (disk != null) {
+            for (int i = 0; i < pixels.length; i++) {
+                if (!scanned.get(i)) {
+                    pixels[i] = disk.pixels[i];
+                    if (disk.extra != null) {
+                        if (extra == null) extra = new byte[pixels.length];
+                        extra[i] = disk.extra[i];
+                    }
+                }
+                if (!scannedLight.get(i) && disk.light != null) {
+                    if (light == null) light = new byte[pixels.length];
+                    light[i] = disk.light[i];
+                }
+            }
+            for (int i = 0; i < chunkTimes.length; i++) {
+                if (!scannedTimes.get(i)) {
+                    chunkTimes[i] = disk.chunkTimes[i];
+                    long bit = 1L << (i & 63);
+                    fromTeam[i >> 6] = (fromTeam[i >> 6] & ~bit) | (disk.fromTeam[i >> 6] & bit);
+                }
+            }
+            lit = anyLit(light);
+            changes++;
+            deleteTexture();
+            if (!scanned.isEmpty() || !scannedLight.isEmpty() || !scannedTimes.isEmpty()) markDirty();
+        }
+        scanned = scannedLight = scannedTimes = null;
+    }
+
     public void setPixel(int localX, int localZ, int argb) {
         int index = localZ * SIZE + localX;
+        if (scanned != null) scanned.set(index);
         if (pixels[index] != argb) {
             pixels[index] = argb;
             markDirty();
@@ -164,6 +210,7 @@ public class MapRegion implements PixelSource {
     /** Sets the block light (0-15) above the pixel's surface, with the topography flags if any. */
     public void setLight(int localX, int localZ, int level) {
         int index = localZ * SIZE + localX;
+        if (scannedLight != null) scannedLight.set(index);
         if (light == null) {
             if (level == 0) {
                 return;
@@ -574,6 +621,7 @@ public class MapRegion implements PixelSource {
     public void setChunkTime(int localChunkX, int localChunkZ, long time, boolean teammate) {
         int index = localChunkZ * CHUNKS + localChunkX;
         long bit = 1L << (index & 63);
+        if (scannedTimes != null) scannedTimes.set(index);
         boolean wasTeammate = (fromTeam[index >> 6] & bit) != 0;
         if (chunkTimes[index] != time || wasTeammate != teammate) {
             chunkTimes[index] = time;
@@ -599,6 +647,10 @@ public class MapRegion implements PixelSource {
             for (int x = 0; x < 16; x++) {
                 int lx = localChunkX * 16 + x;
                 int index = lz * SIZE + lx;
+                if (scanned != null) {
+                    scanned.set(index);
+                    scannedLight.set(index);
+                }
                 if (pixels[index] != 0) {
                     had = true;
                     setPixel(lx, lz, 0);
@@ -931,13 +983,37 @@ public class MapRegion implements PixelSource {
 
     public static MapRegion read(File file, int rx, int rz, IoTrace trace) throws IOException {
         long start = System.nanoTime();
-        BufferedImage image = ImageIO.read(file);
+        try (InputStream stream = java.nio.file.Files.newInputStream(file.toPath())) {
+            return decode(file, rx, rz, trace, start, stream);
+        }
+    }
+
+    static SafeFile.Loaded<MapRegion> load(File file, int rx, int rz, IoTrace trace) {
+        return SafeFile.load(
+            file,
+            stream -> decode(file, rx, rz, trace, System.nanoTime(), stream),
+            getExtraFile(file),
+            getLightFile(file),
+            getTimesFile(file));
+    }
+
+    private static MapRegion decode(File file, int rx, int rz, IoTrace trace, long start, InputStream png)
+        throws IOException {
+        BufferedImage image;
+        try {
+            image = ImageIO.read(png);
+        } catch (IIOException error) {
+            Throwable cause = error.getCause();
+            if (cause instanceof IOException && !(cause instanceof java.io.EOFException)
+                && !(cause instanceof java.util.zip.ZipException)) throw error;
+            throw new SafeFile.Damaged(error);
+        }
         trace.pngNanos = System.nanoTime() - start;
         if (image == null || image.getWidth() != SIZE || image.getHeight() != SIZE) {
             String what = image == null ? "not a readable image"
                 : "size " + image.getWidth() + "x" + image.getHeight() + " instead of " + SIZE + "x" + SIZE;
             trace.part("png", trace.pngNanos, file.length(), "INVALID " + what);
-            throw new IOException("Invalid map region image " + file + ": " + what);
+            throw new SafeFile.Damaged("Invalid map region image " + file + ": " + what);
         }
         MapRegion region = new MapRegion(rx, rz);
         long copyStart = System.nanoTime();

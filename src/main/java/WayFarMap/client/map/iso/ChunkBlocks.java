@@ -22,7 +22,7 @@ import net.minecraft.block.Block;
  */
 public final class ChunkBlocks {
 
-    private static final int FORMAT_PLAIN = 1, FORMAT_SIDES = 2, FORMAT_SPRITES = 3, FORMAT = 4;
+    private static final int FORMAT_PLAIN = 1, FORMAT_SIDES = 2, FORMAT_SPRITES = 3, FORMAT_MODELS = 4, FORMAT = 5;
     /**
      * Pictures of block sides kept by earlier versions per cell (format 3: one per view side, 4: one per side of a
      * cube); read past, no longer used.
@@ -38,6 +38,7 @@ public final class ChunkBlocks {
      * material), else null: the cells keep only its low 4 bits.
      */
     short[] metas;
+    boolean legacyMetadata;
     /** Biome colors of each column (index {@code z * 16 + x}), RGB. */
     public final int[] grass, foliage, water;
     /**
@@ -484,20 +485,33 @@ public final class ChunkBlocks {
     }
 
     public byte[] encode() {
-        // Layer by layer and field by field: long runs of the same bytes compress far better.
         byte[] models = encodeModels();
-        byte[] raw = new byte[5 + cells.length * 4 + 3 * 3 * 256 + 8 + models.length];
+        // Keep the 16-bit registry ID separate from the complete metadata. A full-height chunk has at most
+        // 65,536 states. Positions are unsigned shorts, even if all states are different.
+        java.util.Map<Integer, Integer> index = new java.util.HashMap<>();
+        int[] states = new int[cells.length];
+        short[] positions = new short[cells.length];
+        for (int i = 0; i < cells.length; i++) {
+            int state = blockId(cells[i]) << 16 | wholeMeta(i);
+            Integer position = index.get(state);
+            if (position == null) {
+                position = index.size();
+                states[position] = state;
+                index.put(state, position);
+            }
+            positions[i] = position.shortValue();
+        }
+        byte[] raw = new byte[9 + 4 * index.size() + cells.length * 3 + 3 * 3 * 256 + 1 + models.length + 4];
         raw[0] = FORMAT;
         raw[1] = (byte) (yMin >> 8);
         raw[2] = (byte) yMin;
         raw[3] = (byte) (yMax >> 8);
         raw[4] = (byte) yMax;
-        int n = 5;
-        for (int shift = 0; shift < 32; shift += 8) {
-            for (int cell : cells) {
-                raw[n++] = (byte) (cell >>> shift);
-            }
-        }
+        int n = putInt(raw, 5, index.size());
+        for (int i = 0; i < index.size(); i++) n = putInt(raw, n, states[i]);
+        for (short position : positions) raw[n++] = (byte) (position >>> 8);
+        for (short position : positions) raw[n++] = (byte) position;
+        for (int cell : cells) raw[n++] = (byte) (cell >>> 20);
         for (int[] colors : new int[][] { grass, foliage, water }) {
             for (int shift = 16; shift >= 0; shift -= 8) {
                 for (int color : colors) {
@@ -505,11 +519,12 @@ public final class ChunkBlocks {
                 }
             }
         }
-        // Where earlier versions kept pictures of block sides: none (generation and count 0), so they still read it.
-        n = putInt(raw, n, 0);
-        n = putInt(raw, n, 0);
-        // After all the rest: copies of older versions of the map, which don't know them, read without them.
+        raw[n++] = (byte) (models.length == 0 ? 0 : 1);
         System.arraycopy(models, 0, raw, n, models.length);
+        n += models.length;
+        java.util.zip.CRC32 checksum = new java.util.zip.CRC32();
+        checksum.update(raw, 0, n);
+        putInt(raw, n, (int) checksum.getValue());
         Deflater deflater = new Deflater(6);
         try {
             deflater.setInput(raw);
@@ -540,7 +555,7 @@ public final class ChunkBlocks {
     private static final int MODELS_MAGIC = 0x4D4F444C, MODELS_VERSION = 7;
 
     private byte[] encodeModels() {
-        if (modelCells.length == 0 && !modelsPending && metas == null) {
+        if (modelCells.length == 0 && !modelsPending) {
             return new byte[0];
         }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream(modelData.length * 4 + 64);
@@ -570,18 +585,10 @@ public final class ChunkBlocks {
                     out.writeInt(modelData[i]);
                 }
             }
-            // Version 4: the whole metadata, if any is over 15, high bytes then low bytes.
-            out.writeByte(metas == null ? 0 : 1);
-            if (metas != null) {
-                for (short meta : metas) {
-                    out.writeByte(meta >> 8);
-                }
-                for (short meta : metas) {
-                    out.writeByte(meta);
-                }
-            }
+            // Metadata now lives in the palette. Keep the model record independent of the cell representation.
+            out.writeByte(0);
         } catch (IOException e) {
-            return new byte[0];
+            throw new IllegalStateException("Cannot encode block models", e);
         }
         return bytes.toByteArray();
     }
@@ -687,13 +694,17 @@ public final class ChunkBlocks {
     }
 
     public static ChunkBlocks decode(byte[] data) throws IOException {
+        return decode(data, null);
+    }
+
+    static ChunkBlocks decode(byte[] data, int[] translate) throws IOException {
+        java.util.zip.CRC32 checksum = new java.util.zip.CRC32();
         Inflater inflater = new Inflater();
         // Buffered: the models are read an int at a time, each byte of which went through the inflater on its own
         // (most of the time a chunk took to unpack).
         try (DataInputStream in = new DataInputStream(
-            new java.io.BufferedInputStream(
-                new InflaterInputStream(new ByteArrayInputStream(data), inflater, 8192),
-                16384))) {
+            new java.util.zip.CheckedInputStream(new java.io.BufferedInputStream(
+                new InflaterInputStream(new ByteArrayInputStream(data), inflater, 8192), 16384), checksum))) {
             int format = in.readUnsignedByte();
             if (format < FORMAT_PLAIN || format > FORMAT) {
                 throw new IOException("Unknown chunk format " + format);
@@ -704,12 +715,36 @@ public final class ChunkBlocks {
                 throw new IOException("Bad chunk height " + yMin + ".." + yMax);
             }
             int[] cells = new int[(yMax - yMin + 1) << 8];
+            short[] metas = null;
             byte[] plane = new byte[cells.length];
-            for (int shift = 0; shift < 32; shift += 8) {
+            if (format == FORMAT) {
+                int count = in.readInt();
+                if (count < 1 || count > cells.length) throw new IOException("Invalid state palette size");
+                int[] states = new int[count];
+                for (int i = 0; i < count; i++) {
+                    int state = in.readInt();
+                    states[i] = state;
+                    if ((state & 0xFFFF) > 15 && metas == null) metas = new short[cells.length];
+                }
                 in.readFully(plane);
                 for (int i = 0; i < cells.length; i++) {
-                    cells[i] |= (plane[i] & 0xFF) << shift;
+                    int position = (plane[i] & 255) << 8 | in.readUnsignedByte();
+                    if (position >= count) throw new IOException("Invalid block state index");
+                    int state = states[position];
+                    cells[i] = state >>> 16 | (state & 15) << 16;
+                    if (metas != null) metas[i] = (short) state;
                 }
+                in.readFully(plane);
+                for (int i = 0; i < cells.length; i++) cells[i] |= (plane[i] & 255) << 20;
+            } else {
+                for (int shift = 0; shift < 32; shift += 8) {
+                    in.readFully(plane);
+                    for (int i = 0; i < cells.length; i++) cells[i] |= (plane[i] & 0xFF) << shift;
+                }
+            }
+            if (translate != null) {
+                for (int i = 0; i < cells.length; i++)
+                    cells[i] = (cells[i] & 0xFFFF0000) | translate[blockId(cells[i])];
             }
             int[][] colors = new int[3][256];
             byte[] channel = new byte[256];
@@ -722,7 +757,15 @@ public final class ChunkBlocks {
                 }
             }
             ChunkBlocks blocks = new ChunkBlocks(yMin, yMax, cells, colors[0], colors[1], colors[2]);
-            if (format != FORMAT_PLAIN) {
+            blocks.legacyMetadata = format < FORMAT;
+            if (format == FORMAT) {
+                int models = in.readUnsignedByte();
+                if (models > 1) throw new IOException("Invalid model flag");
+                if (models != 0) blocks.decodeModels(in);
+                blocks.metas = metas;
+                int expected = (int) checksum.getValue();
+                if (in.readInt() != expected || in.read() != -1) throw new IOException("Bad 3D chunk checksum");
+            } else if (format != FORMAT_PLAIN) {
                 // Pictures of block sides of earlier versions: generation, count, cells and ids, skipped.
                 in.readInt();
                 int faces = in.readInt();
@@ -737,7 +780,7 @@ public final class ChunkBlocks {
                     }
                     skip -= skipped;
                 }
-                if (format == FORMAT) {
+                if (format == FORMAT_MODELS) {
                     blocks.decodeModels(in);
                 }
             }

@@ -1114,14 +1114,14 @@ public final class IsoMap implements BlockStore.Listener {
                 if (IsoLog.on() && before != null && !blocks.blocksDiffer(before) && !blocks.sameModels(before)) {
                     IsoLog.log("MODELS_DIFFER " + cx + "," + cz + " " + blocks.modelDiff(before));
                 }
-                if (!force && blocks.sameAs(before)) {
+                if (!force && before != null && !before.legacyMetadata && blocks.sameAs(before)) {
                     IsoLog.log("STORE_SKIPPED " + cx + "," + cz + " same as stored");
                     if (!partial && !blocks.modelsPending) {
                         writerResults.add(new long[] { epoch, key, UNCHANGED, blocks.signature(), blocks.quietSignature() });
                     }
                     return;
                 }
-                if (!force && mayBeNoise
+                if (!force && mayBeNoise && before != null && !before.legacyMetadata
                     && blocks.onlyNoiseChanged(before)
                     && System.currentTimeMillis() - dimension.store.time(cx, cz) < NOISE_STORE_MS) {
                     // Fluids flowing or drawing back, leaves, light: the stored copy stays a while longer. Its
@@ -1161,7 +1161,7 @@ public final class IsoMap implements BlockStore.Listener {
             long signature = NO_SIGNATURE, quiet = 0;
             try {
                 ChunkBlocks stored = dimension.store.chunk(cx, cz);
-                if (stored != null && !stored.modelsPending) {
+                if (stored != null && !stored.legacyMetadata && !stored.modelsPending) {
                     quiet = stored.quietSignature();
                     signature = stored.signature();
                 }

@@ -238,7 +238,7 @@ final class BlockCapture {
                     int id = Block.getIdFromBlock(block);
                     int sky = noSky ? 15 : storage.getExtSkylightValue(x, ly, z);
                     int light = storage.getExtBlocklightValue(x, ly, z);
-                    int meta = id == 0 ? 0 : storage.getExtBlockMetadata(x, ly, z);
+                    int meta = id == 0 ? 0 : storage.getExtBlockMetadata(x, ly, z) & 0xFFFF;
                     if ((meta & 8) != 0 && block instanceof BlockDoublePlant
                         && y > 0
                         && chunk.getBlock(x, y - 1, z) == block) {

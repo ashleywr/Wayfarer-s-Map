@@ -94,7 +94,7 @@ public final class DevStress {
         @Override
         public String getCommandUsage(ICommandSender sender) {
             return "/wfstress list x0 y0 z0 x1 y1 z1 | fill cx cz (sample x y z | littletiles | block name meta)"
-                + " | allblocks cx cz [height] [tileEntityHeight] [filter] | build cx cz [chunks]";
+                + " | allblocks cx cz [height] [tileEntityHeight] [filter] | build cx cz [chunks] | pick x y z";
         }
 
         @Override

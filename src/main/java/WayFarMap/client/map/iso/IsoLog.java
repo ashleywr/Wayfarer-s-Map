@@ -641,7 +641,7 @@ public final class IsoLog {
      * Copied again, but only noise changed (fluids flowing, leaves, light: see {@link BlockNoise}): not stored, no
      * pictures taken (render thread) or not stored (writer); copied again seldom from now on.
      */
-    static void noise(int cx, int cz, String where, long nanos) {
+    static void noise(int cx, int cz, String where, long nanos, long intervalMs) {
         if (!on()) {
             return;
         }
@@ -659,7 +659,7 @@ public final class IsoLog {
                 + " ms="
                 + ms(nanos)
                 + " (only fluids, leaves or light changed: not stored, copied again in "
-                + IsoMap.NOISY_RECAPTURE_MS / 1000
+                + intervalMs / 1000
                 + "s at the earliest)");
     }
 

@@ -954,7 +954,7 @@ public final class IsoMap implements BlockStore.Listener {
                     // Only fluids flowing, leaves or light changed: nothing stored, copied again seldom.
                     unfinished.remove(key);
                     noisy.add(key);
-                    IsoLog.noise(cx, cz, "render thread", System.nanoTime() - t0);
+                    IsoLog.noise(cx, cz, "render thread", System.nanoTime() - t0, NOISY_RECAPTURE_MS);
                     return true;
                 }
                 if (stored == null && !refresh && !unloading && !unfinished.contains(key)) {
@@ -980,7 +980,7 @@ public final class IsoMap implements BlockStore.Listener {
                         // left as they are too.
                         signatures.put(key, signature);
                         quietSignatures.put(key, quietOnDisk);
-                        IsoLog.noise(cx, cz, "stored copy (only noise since an earlier game)", System.nanoTime() - t0);
+                        IsoLog.noise(cx, cz, "stored copy (only noise since an earlier game)", System.nanoTime() - t0, NOISY_RECAPTURE_MS);
                         return true;
                     }
                     IsoLog.log(
@@ -1127,7 +1127,7 @@ public final class IsoMap implements BlockStore.Listener {
                     // signature goes back (the render thread took this copy's): the next copy alike isn't taken
                     // for stored, and is stored once the time is up.
                     writerResults.add(new long[] { dimensionId, key, NOISE, before.signature() });
-                    IsoLog.noise(cx, cz, "writer", 0);
+                    IsoLog.noise(cx, cz, "writer", 0, NOISY_RECAPTURE_MS);
                     return;
                 }
                 int[] box = blocks.changedBox(before);

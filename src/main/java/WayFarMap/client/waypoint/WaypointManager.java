@@ -303,18 +303,15 @@ public class WaypointManager {
         }
         waypoint.death = true;
         data.waypoints.add(waypoint);
-        int deaths = 0;
-        for (int i = data.waypoints.size() - 1; i >= 0; i--) {
-            Waypoint other = data.waypoints.get(i);
-            if (!other.death) {
-                continue;
-            }
-            if (++deaths > keep) {
-                data.waypoints.remove(i);
-            } else {
-                other.group = group;
-            }
+        List<Waypoint> older = new ArrayList<>();
+        for (Waypoint other : data.waypoints) {
+            if (!other.death) continue;
+            other.group = group;
+            if (other != waypoint) older.add(other);
         }
+        older.sort((a, b) -> Long.compare(a.diedAt, b.diedAt));
+        int excess = older.size() - Math.max(0, keep - 1);
+        if (excess > 0) data.waypoints.removeAll(older.subList(0, excess));
         data.groups.removeIf(
             g -> !g.name.equals(group) && oldNames.contains(g.name.trim()) && getWaypointsInGroup(g.name).isEmpty());
         save();

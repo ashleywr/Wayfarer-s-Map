@@ -218,6 +218,7 @@ public final class FreeShots {
         double[] ground = look.projection.unproject(u, v, IsoProjection.REFERENCE_Y);
 
         int previous = GL11.glGetInteger(OwnFramebuffer.BINDING);
+        int alignment = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
         GL11.glPushAttrib(GL11.GL_VIEWPORT_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPushMatrix();
@@ -260,6 +261,7 @@ public final class FreeShots {
                 finish(block, split(read, look.tileSize), null);
             }
         } finally {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, alignment);
             OwnFramebuffer.bind(previous);
             GL11.glMatrixMode(GL11.GL_PROJECTION);
             GL11.glPopMatrix();

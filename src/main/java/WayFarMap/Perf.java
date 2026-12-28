@@ -15,6 +15,7 @@ public final class Perf {
     public enum Part {
 
         MINIMAP(Where.FRAME, "minimap", null),
+        DIORAMA_MESH(Where.FRAME, "dioramaMesh", MINIMAP),
         WORLD_MAP(Where.FRAME, "worldMap", null),
         ISO_DRAW(Where.FRAME, "3dDraw", WORLD_MAP),
         ISO_UPLOAD(Where.FRAME, "3dUpload", ISO_DRAW),

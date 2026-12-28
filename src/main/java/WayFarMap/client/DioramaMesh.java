@@ -14,6 +14,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 import WayFarMap.Config;
+import WayFarMap.Perf;
 import WayFarMap.client.map.DioramaTerrain;
 import WayFarMap.client.map.DioramaTerrain.Layer;
 import WayFarMap.client.map.DioramaTerrain.Plant;
@@ -163,6 +164,7 @@ final class DioramaMesh {
         if (!dirty && side == width && lighting == light && showPlants == plants) {
             return;
         }
+        long start = Perf.start();
         side = width;
         lighting = light;
         showPlants = plants;
@@ -202,6 +204,7 @@ final class DioramaMesh {
         }
         flat.finish();
         textured.finish();
+        Perf.end(Perf.Part.DIORAMA_MESH, start);
     }
 
     private static IIcon icon(Layer part, int face) {

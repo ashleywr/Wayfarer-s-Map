@@ -19,4 +19,6 @@ When leaving a server, the queues finish saving detached data in the background.
 
 Run `./gradlew storageChecks` to exercise old and new region formats, failed reads, checksum mismatches, metadata changes and writer ordering. For a renderer test, use a copy of an existing world. Start an export, switch between the exported dimension and another dimension in the map screen, and check both the resulting picture and the active view. Record heap and graphics memory at the lowest configured budgets.
 
+To measure HUD mesh rebuilding, enable the 3D performance log and select the diorama minimap. Keep one zoom and lighting setting. Compare a stationary interval with the same time spent walking across a mapped area. The `dioramaMesh` entry under `minimap` counts completed rebuilds and their duration. Record the terrain, view size and frame times before choosing a mesh margin.
+
 The [earlier design notes](history/) describe previous implementations. Their performance figures do not represent the current renderer.

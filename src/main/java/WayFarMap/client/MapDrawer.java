@@ -1376,9 +1376,7 @@ public final class MapDrawer {
             if (sx < x + half || sy < y + half || sx > x + width - half || sy > y + height - half) {
                 continue;
             }
-            ResourceLocation skin = AbstractClientPlayer.getLocationSkin(mate.name);
-            // Starts the skin download for players the client hasn't seen.
-            AbstractClientPlayer.getDownloadImageSkin(skin, mate.name);
+            ResourceLocation skin = TeammateSkins.get(mc, mate);
             pushUpright(sx, sy);
             drawHead(mc, skin, sx, sy, size, TEAMMATE_FRAME);
             GL11.glPopMatrix();

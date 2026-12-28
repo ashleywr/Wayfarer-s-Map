@@ -70,6 +70,7 @@ public final class TeamMates {
     }
 
     public void clear() {
+        TeammateSkins.clear();
         mates = new LinkedHashMap<>();
     }
 

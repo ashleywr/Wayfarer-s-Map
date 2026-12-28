@@ -9,6 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import WayFarMap.client.map.export.TilePyramid;
 import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.client.waypoint.WaypointChecks;
 import WayFarMap.io.AsyncLog;
@@ -30,6 +31,7 @@ public final class StorageChecks {
         try {
             replacement(root);
             diagnostics(root);
+            flatExport(root, worker);
             shutdown(root, worker);
             WaypointChecks.run(root);
             regions(root, worker);
@@ -74,6 +76,35 @@ public final class StorageChecks {
             writer.shutdown();
             saver.shutdown();
         }
+    }
+
+    private static void flatExport(Path root, ExecutorService worker) throws Exception {
+        File directory = Files.createDirectory(root.resolve("export")).toFile();
+        MapDimension map = new MapDimension(0, directory, worker);
+        MapRegion region = map.getRegion(0, 0, true);
+        region.setPixel(1, 2, 0xffabcdef, 70);
+        for (Future<?> job : map.save(worker, true)) job.get();
+        File broken = MapRegion.getFile(directory, 1, 0);
+        Files.write(broken.toPath(), new byte[] { 1, 2, 3 });
+        FlatExport source = new FlatExport(map, 1);
+        File output = root.resolve("picture.png").toFile();
+        long[] end = new long[2];
+        int tiles = TilePyramid.writePicture(source, output, new TilePyramid.Progress() {
+            @Override
+            public boolean cancelled() {
+                return false;
+            }
+
+            @Override
+            public synchronized void progress(long done, long total) {
+                if (done == 0) check(total >= 4);
+                end[0] = done;
+                end[1] = total;
+            }
+        });
+        check(end[0] > 0 && end[0] == end[1]);
+        check(tiles == 1 && source.skippedRegions() == 1 && broken.isFile());
+        check(javax.imageio.ImageIO.read(output).getRGB(1, 2) == 0xffabcdef);
     }
 
     private static void diagnostics(Path root) throws IOException {

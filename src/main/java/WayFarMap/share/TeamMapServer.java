@@ -672,6 +672,7 @@ public final class TeamMapServer {
                 StoredChunk mine = destination.chunks.get(item.getKey());
                 StoredChunk theirs = item.getValue();
                 if (mine == null || mine.record.time < theirs.record.time) {
+                    if (mine != null) theirs.record.fillGaps(mine.record);
                     destination.chunks.put(item.getKey(), new StoredChunk(theirs.record, theirs.author, now));
                     destination.newest = Math.max(destination.newest, now);
                 }
@@ -791,6 +792,7 @@ public final class TeamMapServer {
             if (existing != null && existing.record.time >= record.time) {
                 return false;
             }
+            if (existing != null) record.fillGaps(existing.record);
             long received = System.currentTimeMillis();
             region.chunks.put(index, new StoredChunk(record, author, received));
             region.newest = Math.max(region.newest, received);

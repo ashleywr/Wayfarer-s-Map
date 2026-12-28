@@ -22,6 +22,19 @@ public final class ChunkRecord {
     /** Biome id + 1 per column (0 = unknown); null for cave layers. */
     public byte[] biomes;
 
+    /** Merge into an incoming record before publication. Previously stored snapshots are immutable. */
+    void fillGaps(ChunkRecord previous) {
+        for (int i = 0; i < AREA; i++) {
+            if ((colors[i] >>> 24) != 0 || (previous.colors[i] >>> 24) == 0) continue;
+            colors[i] = previous.colors[i];
+            extra[i] = previous.extra[i];
+            if (previous.biomes != null) {
+                if (biomes == null) biomes = new byte[AREA];
+                biomes[i] = previous.biomes[i];
+            }
+        }
+    }
+
     public void write(DataOutput out) throws IOException {
         out.writeInt(chunkX);
         out.writeInt(chunkZ);

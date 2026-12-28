@@ -14,6 +14,18 @@ public final class ChunkCodecChecks {
     private ChunkCodecChecks() {}
 
     public static void run() throws IOException {
+        ChunkRecord previous = new ChunkRecord();
+        previous.colors[0] = previous.colors[1] = 0xff123456;
+        previous.biomes = new byte[ChunkRecord.AREA];
+        previous.extra[0] = 74;
+        previous.biomes[0] = 11;
+        ChunkRecord incoming = new ChunkRecord();
+        incoming.colors[1] = 0xffabcdef;
+        incoming.extra[1] = 91;
+        incoming.fillGaps(previous);
+        check(incoming.colors[0] == previous.colors[0] && incoming.extra[0] == 74 && incoming.biomes[0] == 11);
+        check(incoming.colors[1] == 0xffabcdef && incoming.extra[1] == 91 && previous.colors[1] == 0xff123456);
+
         ChunkRecord chunk = new ChunkRecord();
         chunk.biomes = new byte[ChunkRecord.AREA];
         Random random = new Random(41);

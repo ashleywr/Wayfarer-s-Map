@@ -114,8 +114,14 @@ public final class StorageChecks {
         Files.write(dim.resolve("r.0.0.png"), new byte[11]);
         Files.write(columns.resolve("r.0.0.dat"), new byte[13]);
         check(Arrays.equals(MapCleaner.sizes(dim.toFile()), new long[] { 11, 13, 7 }));
+        File localMap = world.resolve("map-id.txt")
+            .toFile();
+        UUID previous = WorldIdentity.readOrCreate(localMap);
         check(cleaner.deleteAll(world.toFile(), false) == 11 && Files.isDirectory(columns));
+        UUID next = WorldIdentity.readOrCreate(localMap);
+        check(next != null && !next.equals(previous));
         check(cleaner.deleteAll(world.toFile(), true) == 13 && !Files.exists(columns));
+        check(next.equals(WorldIdentity.readOrCreate(localMap)));
         check(cleaner.failures() == 0 && Files.exists(info) && Files.exists(outside));
         try {
             Files.createSymbolicLink(dim.resolve("link"), world);

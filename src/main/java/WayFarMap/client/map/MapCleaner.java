@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Files;
 
 import WayFarMap.Log;
+import WayFarMap.io.WorldIdentity;
 
 /**
  * Deletes saved map data: the logs, the flat (2D) or 3D map of all dimensions of a world or of one, or a dimension's
@@ -81,6 +82,8 @@ public final class MapCleaner {
         }
         if (iso) {
             freed += delete(new File(worldDirectory, SPRITES));
+        } else if (!WorldIdentity.resetLocalMap(worldDirectory)) {
+            failed(new File(worldDirectory, "map-id.txt"));
         }
         return freed;
     }

@@ -20,8 +20,8 @@ public final class WorldIdentity {
 
     private WorldIdentity() {}
 
-    public static UUID readOrCreate(File file) {
-        SafeFile.Loaded<UUID> read = SafeFile.load(file, in -> {
+    private static SafeFile.Loaded<UUID> readId(File file) {
+        return SafeFile.load(file, in -> {
             byte[] data = new byte[40];
             int length = 0;
             while (length < data.length) {
@@ -37,7 +37,22 @@ public final class WorldIdentity {
                 throw new SafeFile.Damaged("Invalid map identity");
             }
         });
+    }
+
+    public static UUID readOrCreate(File file) {
+        SafeFile.Loaded<UUID> read = readId(file);
         if (read.value != null || !read.writable()) return read.value;
+        return create(file);
+    }
+
+    /** The next connection must catch up from scratch after a whole flat map was cleared. */
+    public static boolean resetLocalMap(File directory) {
+        File file = new File(directory, "map-id.txt");
+        SafeFile.Loaded<UUID> old = readId(file);
+        return old.writable() && (old.value == null || create(file) != null);
+    }
+
+    private static UUID create(File file) {
         UUID id = UUID.randomUUID();
         try {
             SafeFile.replace(

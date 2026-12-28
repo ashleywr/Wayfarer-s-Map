@@ -110,7 +110,7 @@ With the mod on the **server** together with **ServerUtilities**, every team sha
 
 With ServerUtilities installed, set `shareMapWithEveryone=true` in `server.cfg` and restart to share the map with all players. Shared waypoints remain private to the team. By default, `mergeTeamMapsIntoShared` copies existing team maps into the common map and keeps the originals. Disable it before the first restart to start the common map empty.
 
-When both sides support protocol 6, the server identifies the world with `<world>/wayfarmap/world-id.txt`. A changed server address can reuse your map, and a fresh world at the same address gets a separate folder. The client keeps the folder index in `wayfarmap/multiplayer/worlds.json`. Each local account folder has a separate download history. The server advances it after the client confirms the files were saved.
+When both sides support protocol 6, the server identifies the world with `<world>/wayfarmap/world-id.txt`. A changed server address can reuse your map, and a fresh world at the same address gets a separate folder. The client keeps the folder index in `wayfarmap/multiplayer/worlds.json`. Each local account folder has a separate download history. The server advances it after the client confirms the files were saved. Deleting the 2D map of all dimensions gives it a new local ID. On the next connection with sharing enabled the server offers the shared map again. Clearing a selection, a single dimension or only the 3D cache preserves the current ID.
 
 ### `/wf chunkload`
 

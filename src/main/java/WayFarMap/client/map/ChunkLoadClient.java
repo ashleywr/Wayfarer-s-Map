@@ -253,7 +253,7 @@ public final class ChunkLoadClient {
                 mappedCount++;
                 scanned = true;
             }
-            if (chunk != null && ChunkLoadView.withCaves(cx, cz)) {
+            if (chunk != null && ChunkLoadView.withCaves(b.dimension, cx, cz)) {
                 // Picked with Shift: every cave layer too, as many per tick as the time allows.
                 int layers = MapManager.caveLayersOf(chunk);
                 while (caveAt < layers) {

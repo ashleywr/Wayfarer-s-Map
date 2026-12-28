@@ -51,13 +51,21 @@ public final class ChunkLoadView {
      */
     private static final double MIN_CELL = 3;
 
-    /**
-     * Picked chunks loaded for the 3D map too (blocks recorded): red until the loading has both, not as soon as the
-     * flat map has them.
-     */
-    private static final Set<Long> WITH_3D = new java.util.HashSet<>();
-    /** Picked chunks whose cave layers are mapped too: red until the loading has mapped them all. */
-    private static final Set<Long> WITH_CAVES = new java.util.HashSet<>();
+    /** All chunks in one pick share the same immutable options. */
+    private static final class Pick {
+
+        final long time;
+        final int seq;
+        final boolean with3d, caves;
+
+        Pick(long time, int seq, boolean with3d, boolean caves) {
+            this.time = time;
+            this.seq = seq;
+            this.with3d = with3d;
+            this.caves = caves;
+        }
+    }
+
     private static final int CAVES_BORDER = 0x58A6FF;
     /** Border of the chunks of a drag deleting them from the map. */
     private static final int DELETE_BORDER = 0xF85149;
@@ -91,9 +99,7 @@ public final class ChunkLoadView {
     private static boolean regionsMode;
 
     /** Picked chunks of each dimension, with when they were sent: red until mapped after that. */
-    private static final Map<Integer, Map<Long, Long>> PENDING_CHUNKS = new HashMap<>();
-    /** The pick each queued chunk came with ({@link ShareNetwork.LoadChunks#seq}), to know which ended with it. */
-    private static final Map<Long, Integer> PENDING_SEQ = new HashMap<>();
+    private static final Map<Integer, Map<Long, Pick>> PENDING_CHUNKS = new HashMap<>();
     /**
      * Number of the last pick sent. Started from the clock in seconds so it keeps growing across games: the server
      * tells back the picks a loading took when it ends.
@@ -133,32 +139,16 @@ public final class ChunkLoadView {
         if (chunks.isEmpty()) {
             return;
         }
-        Map<Long, Long> pending = PENDING_CHUNKS.computeIfAbsent(dimension, d -> new HashMap<>());
+        Map<Long, Pick> pending = PENDING_CHUNKS.computeIfAbsent(dimension, d -> new HashMap<>());
         long now = System.currentTimeMillis();
         seq = Math.max(seq + 1, (int) (now / 1000));
         boolean with3d = Config.chunkload3d;
         // The far view shows the change at once.
         REGION_STATES.clear();
+        Pick pick = new Pick(now, seq, with3d, caves);
         for (long chunk : chunks) {
-            if (remove) {
-                pending.remove(chunk);
-                PENDING_SEQ.remove(chunk);
-                WITH_3D.remove(chunk);
-                WITH_CAVES.remove(chunk);
-            } else {
-                pending.put(chunk, now);
-                PENDING_SEQ.put(chunk, seq);
-                if (with3d) {
-                    WITH_3D.add(chunk);
-                } else {
-                    WITH_3D.remove(chunk);
-                }
-                if (caves) {
-                    WITH_CAVES.add(chunk);
-                } else {
-                    WITH_CAVES.remove(chunk);
-                }
-            }
+            if (remove) pending.remove(chunk);
+            else pending.put(chunk, pick);
         }
         long[] all = new long[chunks.size()];
         int n = 0;
@@ -194,7 +184,7 @@ public final class ChunkLoadView {
         double cell = 16 * scale;
         double pixel = 1.0 / ScaledScreen.currentFactor();
         double border = Math.max(pixel, Math.min(3, cell / 12));
-        Map<Long, Long> pending = PENDING_CHUNKS.computeIfAbsent(dimension, d -> new HashMap<>());
+        Map<Long, Pick> pending = PENDING_CHUNKS.computeIfAbsent(dimension, d -> new HashMap<>());
         if (regions) {
             askSaved(dimension, minX >> 5, maxX >> 5, minZ >> 5, maxZ >> 5);
         }
@@ -395,9 +385,6 @@ public final class ChunkLoadView {
         SAVED_CHUNKS.clear();
         ASKED.clear();
         PENDING_CHUNKS.clear();
-        PENDING_SEQ.clear();
-        WITH_3D.clear();
-        WITH_CAVES.clear();
     }
 
     /** How often the far view looks at a region's chunks again. */
@@ -405,7 +392,7 @@ public final class ChunkLoadView {
     private static final int MAX_CACHED_REGIONS = 4096;
 
     /** The 32 x 32 chunk states of a region (row by row), kept for {@link #REGION_REFRESH_MS}. */
-    private static byte[] regionStates(MapDimension surface, Map<Long, Long> pending, int dimension, int rx, int rz,
+    private static byte[] regionStates(MapDimension surface, Map<Long, Pick> pending, int dimension, int rx, int rz,
         long now) {
         long key = ((long) rx << 32) ^ (rz & 0xFFFFFFFFL) ^ ((long) dimension << 52);
         Object[] kept = REGION_STATES.get(key);
@@ -436,7 +423,7 @@ public final class ChunkLoadView {
 
     private static final byte[] EMPTY = new byte[32 * 32];
 
-    private static boolean hasPending(Map<Long, Long> pending, int rx, int rz) {
+    private static boolean hasPending(Map<Long, Pick> pending, int rx, int rz) {
         for (long chunk : pending.keySet()) {
             if (unpackX(chunk) >> 5 == rx && unpackZ(chunk) >> 5 == rz) {
                 return true;
@@ -449,18 +436,16 @@ public final class ChunkLoadView {
      * NONE, SAVED, one of the MAPPED states or one of the PENDING ones; a picked chunk mapped since it was picked stops
      * being picked.
      */
-    private static int state(MapDimension surface, Map<Long, Long> pending, int dimension, int chunkX, int chunkZ) {
+    private static int state(MapDimension surface, Map<Long, Pick> pending, int dimension, int chunkX, int chunkZ) {
         long time = surface.chunkTimeInMemory(chunkX, chunkZ);
         if (!pending.isEmpty()) {
-            Long picked = pending.get(pack(chunkX, chunkZ));
+            Pick picked = pending.get(pack(chunkX, chunkZ));
             if (picked != null) {
                 long key = pack(chunkX, chunkZ);
-                boolean with3d = WITH_3D.contains(key);
-                if (time > picked && !with3d && !WITH_CAVES.contains(key)) {
+                if (time > picked.time && !picked.with3d && !picked.caves) {
                     pending.remove(key);
-                    PENDING_SEQ.remove(key);
                 } else {
-                    return with3d ? PENDING_3D : PENDING;
+                    return picked.with3d ? PENDING_3D : PENDING;
                 }
             }
         }
@@ -520,7 +505,7 @@ public final class ChunkLoadView {
 
     /** Whether the chunk is queued to be loaded. */
     public static boolean isQueued(int dimension, int chunkX, int chunkZ) {
-        Map<Long, Long> pending = PENDING_CHUNKS.get(dimension);
+        Map<Long, Pick> pending = PENDING_CHUNKS.get(dimension);
         return pending != null && pending.containsKey(pack(chunkX, chunkZ));
     }
 
@@ -591,14 +576,11 @@ public final class ChunkLoadView {
      * done, even if it looks the same as before (its time stays then).
      */
     public static void mapped(int dimension, int chunkX, int chunkZ) {
-        Map<Long, Long> pending = PENDING_CHUNKS.get(dimension);
+        Map<Long, Pick> pending = PENDING_CHUNKS.get(dimension);
         if (pending != null && pending.remove(pack(chunkX, chunkZ)) != null) {
             // The far view shows it green at once.
             REGION_STATES.clear();
         }
-        PENDING_SEQ.remove(pack(chunkX, chunkZ));
-        WITH_3D.remove(pack(chunkX, chunkZ));
-        WITH_CAVES.remove(pack(chunkX, chunkZ));
     }
 
     /**
@@ -606,26 +588,17 @@ public final class ChunkLoadView {
      * are no longer waited for, in every dimension. Chunks picked since (on their way to the server) stay.
      */
     public static void ended(int upTo) {
-        for (Map<Long, Long> pending : PENDING_CHUNKS.values()) {
-            java.util.Iterator<Long> it = pending.keySet()
-                .iterator();
-            while (it.hasNext()) {
-                long chunk = it.next();
-                Integer picked = PENDING_SEQ.get(chunk);
-                if (picked == null || picked <= upTo) {
-                    it.remove();
-                    PENDING_SEQ.remove(chunk);
-                    WITH_3D.remove(chunk);
-                    WITH_CAVES.remove(chunk);
-                }
-            }
+        for (Map<Long, Pick> pending : PENDING_CHUNKS.values()) {
+            pending.values().removeIf(pick -> pick.seq <= upTo);
         }
         REGION_STATES.clear();
     }
 
     /** Whether the chunk was picked with its cave layers (they are mapped along with the surface). */
-    public static boolean withCaves(int chunkX, int chunkZ) {
-        return WITH_CAVES.contains(pack(chunkX, chunkZ));
+    public static boolean withCaves(int dimension, int chunkX, int chunkZ) {
+        Map<Long, Pick> pending = PENDING_CHUNKS.get(dimension);
+        Pick pick = pending == null ? null : pending.get(pack(chunkX, chunkZ));
+        return pick != null && pick.caves;
     }
 
     /**
@@ -633,21 +606,13 @@ public final class ChunkLoadView {
      * the place of the one they were in.
      */
     public static void clearPending(int dimension) {
-        Map<Long, Long> pending = PENDING_CHUNKS.get(dimension);
-        if (pending != null) {
-            for (long chunk : pending.keySet()) {
-                PENDING_SEQ.remove(chunk);
-                WITH_3D.remove(chunk);
-                WITH_CAVES.remove(chunk);
-            }
-            pending.clear();
-        }
+        PENDING_CHUNKS.remove(dimension);
         REGION_STATES.clear();
     }
 
     /** Whether any of the chunks is queued to be loaded. */
     public static boolean anyPending(int dimension, Set<Long> chunks) {
-        Map<Long, Long> pending = PENDING_CHUNKS.get(dimension);
+        Map<Long, Pick> pending = PENDING_CHUNKS.get(dimension);
         if (pending == null || pending.isEmpty()) {
             return false;
         }
@@ -661,7 +626,7 @@ public final class ChunkLoadView {
 
     /** How many of the chunks are queued to be loaded. */
     public static int countPending(int dimension, Set<Long> chunks) {
-        Map<Long, Long> pending = PENDING_CHUNKS.get(dimension);
+        Map<Long, Pick> pending = PENDING_CHUNKS.get(dimension);
         if (pending == null || pending.isEmpty()) {
             return 0;
         }
@@ -695,14 +660,14 @@ public final class ChunkLoadView {
 
     /** Picked chunks still waiting, for the footer and the toolbar. */
     public static int pendingCount(int dimension) {
-        Map<Long, Long> pending = PENDING_CHUNKS.get(dimension);
+        Map<Long, Pick> pending = PENDING_CHUNKS.get(dimension);
         return pending == null ? 0 : pending.size();
     }
 
     /** Picked chunks still waiting in any dimension (the Stop button is offered while there are). */
     public static int pendingCountAll() {
         int count = 0;
-        for (Map<Long, Long> pending : PENDING_CHUNKS.values()) {
+        for (Map<Long, Pick> pending : PENDING_CHUNKS.values()) {
             count += pending.size();
         }
         return count;

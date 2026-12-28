@@ -16,6 +16,7 @@ import WayFarMap.client.map.export.TilePyramid;
 import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.client.waypoint.WaypointChecks;
 import WayFarMap.io.AsyncLog;
+import WayFarMap.io.FileQueue;
 import WayFarMap.io.SafeFile;
 import WayFarMap.io.WorldIdentity;
 import WayFarMap.io.WorldWrites;
@@ -36,6 +37,7 @@ public final class StorageChecks {
             CameraChecks.run();
             transfers(root);
             replacement(root);
+            layerSnapshots(root);
             diagnostics(root);
             flatExport(root, worker);
             PreviewChecks.run(root);
@@ -57,6 +59,19 @@ public final class StorageChecks {
                 }
             }
         }
+    }
+
+    private static void layerSnapshots(Path root) throws IOException {
+        FileQueue queue = FileQueue.LAYERS;
+        com.google.gson.Gson gson = new com.google.gson.Gson();
+        Path file = Files.createDirectory(root.resolve("layers.json"));
+        queue.write(file.toFile(), gson, new int[] { 1 });
+        check(!queue.finish(50));
+        for (int i = 2; i <= 50; i++) queue.write(file.toFile(), gson, new int[] { i });
+        check(queue.read(file.toFile(), gson, int[].class).value[0] == 50);
+        Files.delete(file);
+        check(queue.finish(10000));
+        check(queue.read(file.toFile(), gson, int[].class).value[0] == 50);
     }
 
     private static void transfers(Path root) throws IOException {
@@ -124,7 +139,10 @@ public final class StorageChecks {
         MapDimension map = new MapDimension(0, directory, worker);
         MapRegion region = map.getRegion(0, 0, true);
         region.setPixel(1, 2, 0xffabcdef, 70);
+        region.setChunkTime(0, 0, 123);
         for (Future<?> job : map.save(worker, true)) job.get();
+        java.util.BitSet mapped = MapRegion.mappedChunks(MapRegion.getFile(directory, 0, 0), 0, 0);
+        check(mapped != null && mapped.cardinality() == 1 && mapped.get(0));
         File broken = MapRegion.getFile(directory, 1, 0);
         Files.write(broken.toPath(), new byte[] { 1, 2, 3 });
         FlatExport source = new FlatExport(map, 1);

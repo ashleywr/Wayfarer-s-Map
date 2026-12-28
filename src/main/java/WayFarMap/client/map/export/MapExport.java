@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.event.ClickEvent;
@@ -203,7 +205,11 @@ public final class MapExport {
         try {
             for (int i = 0; i < requests.size() && !current.cancelled; i++) {
                 Request request = requests.get(i);
-                File folder = new File(folder(), safe(request.name) + "_" + date + (site ? "" : ".png"));
+                String base = safe(request.name) + "_" + date;
+                File folder = new File(folder(), base + (site ? "" : ".png"));
+                for (int n = 2; folder.exists(); n++) {
+                    folder = new File(folder(), base + "-" + n + (site ? "" : ".png"));
+                }
                 Job job = new Job(folder, site, request.label);
                 current.index = i;
                 current.job = job;
@@ -290,9 +296,14 @@ public final class MapExport {
         mc.thePlayer.addChatMessage(message);
     }
 
+    private static final Pattern DETAIL = Pattern.compile("_(?:2d|bare|topo|biomes|caves_[0-9]+-[0-9]+|3d)_[0-9]+px(?:_night)?$");
+
     /** A file name from any text. */
     private static String safe(String name) {
         String s = name.replaceAll("[^\\p{L}\\p{N}._-]+", "_");
-        return s.isEmpty() ? "map" : s.length() > 60 ? s.substring(0, 60) : s;
+        Matcher suffix = DETAIL.matcher(s);
+        int end = suffix.find() ? suffix.start() : s.length();
+        String prefix = s.substring(0, Math.min(end, 60));
+        return (prefix.isEmpty() ? "map" : prefix) + s.substring(end);
     }
 }

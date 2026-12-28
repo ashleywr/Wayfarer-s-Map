@@ -1353,7 +1353,7 @@ public class GuiWorldMap extends ScaledScreen {
             what = Config.showPlants ? "2d" : "bare";
         }
         File world = MapManager.INSTANCE.getWorldDirectory();
-        String name = (world == null ? "map" : world.getName()) + "_" + MapManager.INSTANCE.getViewedDimensionName();
+        String name = (world == null || world.getParentFile() == null ? "map" : world.getParentFile().getName()) + "_" + MapManager.INSTANCE.getViewedDimensionName();
         mc.displayGuiScreen(
             new GuiMapPictures(
                 this,

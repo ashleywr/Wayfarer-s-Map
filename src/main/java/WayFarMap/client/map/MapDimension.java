@@ -9,7 +9,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -330,7 +332,10 @@ public class MapDimension {
         LodTile old = lods.remove(key);
         if (old != null) old.deleteTexture();
         Future<Loaded<LodTile>> reduced = lodLoading.remove(key);
-        if (reduced != null) reduced.cancel(false);
+        if (reduced != null) {
+            reduced.cancel(false);
+            FlatLog.picked(label, rx, rz, false, "cleared");
+        }
         java.util.BitSet bits = clearing.computeIfAbsent(key, k -> new java.util.BitSet(1024));
         for (long chunk : chunks) bits.set((int) (chunk >> 32) & 31 | ((int) chunk & 31) << 5);
         MapRegion region = regions.get(key);
@@ -359,18 +364,28 @@ public class MapDimension {
         return !clearing.isEmpty();
     }
 
+    private <T> Future<T> submitRead(Callable<T> read) {
+        FutureTask<T> task = new FutureTask<T>(read) {
+            @Override
+            protected void done() {
+                READS_QUEUED.decrementAndGet();
+            }
+        };
+        READS_QUEUED.incrementAndGet();
+        try {
+            loadExecutor.execute(task);
+        } catch (RuntimeException rejected) {
+            task.cancel(false);
+            throw rejected;
+        }
+        return task;
+    }
+
     private void startRead(long key, int rx, int rz, String why) {
         final File dir = directory, fallback = fallbackDirectory;
         final String name = label;
         final long asked = System.nanoTime();
-        READS_QUEUED.incrementAndGet();
-        loading.put(key, loadExecutor.submit(() -> {
-            try {
-                return readFile(dir, fallback, rx, rz, name, why, asked);
-            } finally {
-                READS_QUEUED.decrementAndGet();
-            }
-        }));
+        loading.put(key, submitRead(() -> readFile(dir, fallback, rx, rz, name, why, asked)));
         FlatLog.readAsked(label, rx, rz, why, loading.size() + lodLoading.size());
     }
 
@@ -410,9 +425,7 @@ public class MapDimension {
             final File dir = directory, fallback = fallbackDirectory;
             final String name = label;
             final long asked = System.nanoTime();
-            READS_QUEUED.incrementAndGet();
-            lodLoading.put(key, loadExecutor.submit(() -> {
-                try {
+            lodLoading.put(key, submitRead(() -> {
                     Loaded<MapRegion> result = readFile(dir, fallback, rx, rz, name, "reduced", asked);
                     MapRegion read = result.value;
                     if (read == null) return new Loaded<LodTile>(result.state, null);
@@ -420,9 +433,6 @@ public class MapDimension {
                     LodTile built = LodTile.of(read.pixelArray(), read.extraArray(), read.lightArray());
                     FlatLog.lod(name, rx, rz, "file", System.nanoTime() - start);
                     return new Loaded<>(State.OK, built);
-                } finally {
-                    READS_QUEUED.decrementAndGet();
-                }
             }));
             FlatLog.readAsked(label, rx, rz, "reduced", loading.size() + lodLoading.size());
             return null;
@@ -465,6 +475,7 @@ public class MapDimension {
         loading.remove(key);
         Loaded<MapRegion> result = await(read, region.rx, region.rz);
         accept(key, result);
+        FlatLog.picked(label, region.rx, region.rz, result.value != null, "retry");
         if (result.writable()) {
             region.recover(result.value);
             missing.remove(key);
@@ -660,6 +671,7 @@ public class MapDimension {
         if (lodRead != null) {
             lodRead.cancel(false);
         }
+        if (read != null || lodRead != null) FlatLog.picked(label, rx, rz, false, "deleted");
         failed.remove(key);
         MapRegion.deleteFiles(directory, rx, rz);
         missing.add(key);
@@ -723,7 +735,7 @@ public class MapDimension {
     }
 
     /** Cancels background reads outside the filter; a read already running just finishes and is dropped. */
-    private static <T> void dropPending(Map<Long, Future<T>> pending, RegionFilter filter) {
+    private <T> void dropPending(Map<Long, Future<T>> pending, RegionFilter filter) {
         Iterator<Map.Entry<Long, Future<T>>> it = pending.entrySet()
             .iterator();
         while (it.hasNext()) {
@@ -731,6 +743,7 @@ public class MapDimension {
             if (!filter.keep(rx(entry.getKey()), rz(entry.getKey()))) {
                 entry.getValue()
                     .cancel(false);
+                FlatLog.picked(label, rx(entry.getKey()), rz(entry.getKey()), false, "cancelled");
                 it.remove();
             }
         }

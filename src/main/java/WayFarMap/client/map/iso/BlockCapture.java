@@ -170,6 +170,7 @@ final class BlockCapture {
                     }
                     if (highest < 0) {
                         highest = yy;
+                        if (whole) break;
                     }
                     if (hidesBelow(block)) {
                         floor = underOverhang(chunk, x, z, yy);
@@ -188,7 +189,7 @@ final class BlockCapture {
         // A void world (nothing at the bottom, like personal worlds or the End): there is no ground under the
         // floors, platforms hang over empty space. The whole chunk down to the bottom of the world is kept, so what is
         // under the platforms is seen as it is (empty) instead of the solid ground assumed below the stored blocks.
-        boolean openBelow = false;
+        boolean openBelow = whole;
         for (int z = 0; z < 16 && !openBelow; z++) {
             for (int x = 0; x < 16; x++) {
                 if (chunk.getBlock(x, 0, z)
@@ -202,7 +203,7 @@ final class BlockCapture {
             yMin = 0;
         }
         // Cliffs at the chunk's edge are seen from lower ground next door: keep the blocks down to that ground.
-        int neighbourFloor = neighbourFloor(world, chunk, noSky);
+        int neighbourFloor = yMin == 0 ? 0 : neighbourFloor(world, chunk, noSky);
         if (neighbourFloor < yMin) {
             yMin = Math.max(neighbourFloor, yMin - MAX_EXTRA_DEPTH);
         }

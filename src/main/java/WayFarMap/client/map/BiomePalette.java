@@ -1,18 +1,18 @@
 package WayFarMap.client.map;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 
 import net.minecraft.world.biome.BiomeGenBase;
 
 import WayFarMap.WayFarMap;
+import WayFarMap.io.SafeFile;
 
 /**
  * Which biome each value of a biome map's extra byte stands for. The byte holds 1-255 (0 = unknown), so a biome with
@@ -34,7 +34,8 @@ public final class BiomePalette {
     private final BiomeGenBase[] byValue = new BiomeGenBase[256];
     private final boolean[] taken = new boolean[256];
     private final Map<BiomeGenBase, Integer> values = new IdentityHashMap<>();
-    private boolean loaded;
+    private boolean loaded, readOnly;
+    private final StringBuilder text = new StringBuilder();
 
     private BiomePalette(File directory) {
         this.file = new File(directory, FILE);
@@ -65,8 +66,8 @@ public final class BiomePalette {
         BiomeGenBase[] biomes = BiomeGenBase.getBiomeGenArray();
         for (int v = 255; v >= 1; v--) {
             if (!taken[v] && (v - 1 >= biomes.length || biomes[v - 1] == null)) {
+                if (readOnly || !append(v, biome)) return 0;
                 take(v, biome);
-                append(v, biome);
                 return v;
             }
         }
@@ -106,30 +107,29 @@ public final class BiomePalette {
             return;
         }
         loaded = true;
-        if (!file.isFile()) {
-            return;
-        }
-        try {
-            List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        SafeFile.Loaded<Boolean> result = SafeFile.load(file, stream -> {
+            BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             BiomeGenBase[] biomes = BiomeGenBase.getBiomeGenArray();
-            for (String line : lines) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                text.append(line).append('\n');
                 line = line.trim();
                 if (line.isEmpty() || line.startsWith("#")) {
                     continue;
                 }
                 String[] parts = line.split(" ", 3);
                 if (parts.length < 3) {
-                    continue;
+                    throw new SafeFile.Damaged("Bad biome palette line");
                 }
                 int value, id;
                 try {
                     value = Integer.parseInt(parts[0]);
                     id = Integer.parseInt(parts[1]);
                 } catch (NumberFormatException e) {
-                    continue;
+                    throw new SafeFile.Damaged(e);
                 }
-                if (value < 1 || value > 255) {
-                    continue;
+                if (value < 1 || value > 255 || taken[value]) {
+                    throw new SafeFile.Damaged("Invalid biome palette index");
                 }
                 String name = parts[2];
                 BiomeGenBase biome = id >= 0 && id < biomes.length ? biomes[id] : null;
@@ -144,35 +144,22 @@ public final class BiomePalette {
                 }
                 take(value, biome);
             }
-        } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not read the biome palette {}: {}", file, e.toString());
-        }
+            return true;
+        });
+        readOnly = !result.writable() || result.state == SafeFile.State.DAMAGED;
     }
 
-    private void append(int value, BiomeGenBase biome) {
+    private boolean append(int value, BiomeGenBase biome) {
+        int length = text.length();
         try {
-            File dir = file.getParentFile();
-            if (dir != null && !dir.isDirectory()) {
-                dir.mkdirs();
-            }
-            StringBuilder text = new StringBuilder();
-            if (!file.isFile()) {
-                text.append("# Biomes with ids above 254 and the value the biome map stores for them: value id name\n");
-            }
-            text.append(value)
-                .append(' ')
-                .append(biome.biomeID)
-                .append(' ')
-                .append(biome.biomeName)
-                .append('\n');
-            Files.write(
-                file.toPath(),
-                text.toString()
-                    .getBytes(StandardCharsets.UTF_8),
-                StandardOpenOption.CREATE,
-                StandardOpenOption.APPEND);
+            if (length == 0) text.append("# Biomes: value id name\n");
+            text.append(value).append(' ').append(biome.biomeID).append(' ').append(biome.biomeName).append('\n');
+            SafeFile.replace(file, out -> out.write(text.toString().getBytes(StandardCharsets.UTF_8)));
+            return true;
         } catch (IOException e) {
+            text.setLength(length);
             WayFarMap.LOG.warn("Could not write the biome palette {}: {}", file, e.toString());
+            return false;
         }
     }
 }

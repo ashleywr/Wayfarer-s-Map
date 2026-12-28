@@ -2,14 +2,16 @@
 
 The review used `ee0a175`. Changes were made on top of `e5c7dab`. The table follows section 15 of `wayfarers-map-plan1.md`. A check mark records a code change for the reported fault. Each hash points to a representative commit. Use `git log --oneline --grep='A3-2:'` to find related commits for an ID.
 
+Of 101 primary entries, 93 have an implementation for the reported fault, 7 have partial fixes and 1 optimization awaits profiling. The smaller items include additional work beyond these entries. Several changes needed follow-up commits for tests, migration and integration. The history does not have a one-to-one mapping between findings and commits.
+
 **Release status** — pending full build and game tests. The index tracks implementation separately from validation. The smaller items and design goals are tracked by stage below the index.
 
 ## Validation
 
-- The isolated Java 8 harness ran all 22 JUnit checks in `StorageChecks` with zero skips or failures, including a repeat with Gradle's configuration cache. It uses selected production classes with stand-ins for unavailable game and mod APIs. These checks cover damaged files, failed writes, old formats, queue ordering, waypoint migration, bounded messages, receipt gaps, selection cancellation and image output.
+- The isolated Java 8 harness ran all 25 JUnit checks in `StorageChecks` with zero skips or failures, including a repeat with Gradle's configuration cache. It uses selected production classes with stand-ins for unavailable game and mod APIs. These checks cover damaged files, failed writes, old formats, queue ordering, waypoint migration, bounded messages, receipt gaps, selection cancellation, background gallery scans, concurrent cache reservations and image output.
 - Separate smoke checks passed on Java 8, 17, 21 and 25. The configuration comparison preserved 195 entries. Java 8 syntax checks passed across the source tree. Standalone Checkstyle, Spotless import checks and the Eclipse 4.19 formatter passed on changed Java files.
 - The full build stopped before compilation. The repository for `com.gtnewhorizons.gtnhsettingsconvention:2.0.20` returned HTTP 403. The standalone full Spotless run also failed while serializing its formatter. Run `./gradlew build storageChecks checkstyleMain spotlessCheck` with GTNH repository access before merging.
-- Test old and new clients against both server generations, including a player changing teams, a fresh client, an interrupted upload and a world reset at the same address. Protocol 6 negotiates extensions. The server announces its world identity before the client confirms the local map ID.
+- Test old and new clients against both server generations, including a player changing teams, a fresh client, an interrupted upload and a world reset at the same address. Protocol 6 negotiates extensions. The server announces its world identity before the client confirms the local map ID. Clearing all flat dimensions rotates this ID for the next connection. Clearing a single dimension or a selection leaves the ID intact.
 - Test the End exit, mod render failures, simultaneous 3D export and dimension changes, graphics and heap peaks, and Windows file locking in real installations. No game session or live dedicated server was available for these checks.
 
 **Save compatibility** — The 3D reader accepts legacy regions and chunk versions 1 to 4. Migration writes WFB2 with version 5 chunks and keeps the original WFB1 region in a `.v1.bak` file. Older builds cannot read WFB2. Keep a complete backup before upgrading. See [3D storage and rendering](docs/3d-map.md).
@@ -30,7 +32,7 @@ The review used `ee0a175`. Changes were made on top of `e5c7dab`. The table foll
 | A2-6 | High | A server is known only by its address | 7 | ✓ `2c085e8` |
 | A3-2 | High | GregTech ores look wrong in 3D | 9 | ✓ `380cb07` |
 | A3-3 | High | One unreadable chunk blocks distant 3D tiles | 2 | ✓ `9f6cb2b` |
-| A3-4 | High | The 3D memory limit is exceeded while unpacking | 9 | Partial `4e3828c` |
+| A3-4 | High | The 3D memory limit is exceeded while unpacking | 9 | Partial `75916a6` |
 | A4-1 | High | A failing block renderer can crash the next drawing | 2 | ✓ `42a3a55` |
 | A4-2 | High | Two dimensions in 3D reset each other | 2 | ✓ `c836724` |
 | A5-1 | High | A selection grows when another screen opens over the map | 1 | ✓ `c375113` |
@@ -54,7 +56,7 @@ The review used `ee0a175`. Changes were made on top of `e5c7dab`. The table foll
 | A2-7 | Medium | A wrong clock breaks "newest wins" | 7 | ✓ `3fa8079` |
 | A2-8 | Medium | Old biome numbers after deleting the 2D map | 2 | ✓ `a96d990` |
 | A2-9 | Medium | New tunnels appear late on the cave map | 2 | ✓ `654d33d` |
-| A2-10 | Medium | Deleting chunks is slow | 6 | Partial `ee5be20` |
+| A2-10 | Medium | Deleting chunks is slow | 6 | ✓ `167a61e` |
 | A2-11 | Medium | The JourneyMap import can take another world's map | 6 | Partial `1276bbf` |
 | A2-12 | Medium | Changing dimension waits for all saves | 6 | ✓ `19f16d9` |
 | A2-18 | Medium | Block colors survive a world change | 2 | ✓ `4c08b70` |
@@ -74,7 +76,7 @@ The review used `ee0a175`. Changes were made on top of `e5c7dab`. The table foll
 | A4-6 | Medium | Unfinished 3D pictures are saved silently | 9 | Partial `e181ddc` |
 | A5-2 | Medium | Pictures replace each other | 2 | ✓ `84c9d1f` |
 | A5-3 | Medium | Very large pictures can't be shown | 8 | ✓ `9eceed5` |
-| A5-4 and A4-7 | Medium | The picture screen freezes | 8 | Partial `68bca07` |
+| A5-4 and A4-7 | Medium | The picture screen freezes | 8 | ✓ `31522b3` |
 | A5-5 | Medium | Stopped exports leave files behind | 8 | ✓ `e292a17` |
 | A5-6 | Medium | The dimension list doesn't scroll | 8 | ✓ `588d198` |
 | A5-7 | Medium | Delete confirmation can hit the wrong picture | 2 | ✓ `70d1f14` |
@@ -92,7 +94,7 @@ The review used `ee0a175`. Changes were made on top of `e5c7dab`. The table foll
 | A8-6 | Medium | Layer files, presets and team waypoints are saved unsafely | 1 | ✓ `122544f` |
 | A1-15 | Low | Chunk radii, server cleanup, machine range, waypoint quotas, byte limits and team tick errors | 3 | ✓ `9d93da7` |
 | A2-13 | Low | A bad server can crash or hang the client with invalid batch bounds | 3 | ✓ `cd303f6` |
-| A2-14 | Low | Your own chunks can be marked as a teammate's and left out after changing teams | 7 | Partial `01a0ad0` |
+| A2-14 | Low | Your own chunks can be marked as a teammate's and left out after changing teams | 7 | ✓ `e4b9315` |
 | A2-15 | Low | If an old world's folder can't be moved aside, the new world maps into it | 6 | ✓ `33d5ae1` |
 | A2-17 | Low | Unbounded logs on disk and after write failures | 4 | ✓ `f28ff11` |
 | A3-12 | Low | Block IDs from the previous world are kept | 2 | ✓ `d630522` |
@@ -117,22 +119,19 @@ The review used `ee0a175`. Changes were made on top of `e5c7dab`. The table foll
 | A6-11 | Low | A large manual interface scale can make the settings almost unusable | 8 | ✓ `edeb539` |
 | A7-5 | Low | Drawing mobs for the map can trigger the boss bar | 2 | ✓ `a722416` |
 | A7-6 | Low | One diorama failure hides unrelated players until restart | 8 | ✓ `9faed36` |
-| A7-7 | Low | The diorama rebuilds its whole mesh for every block walked | 10 | Deferred |
+| A7-7 | Low | The diorama rebuilds its whole mesh for every block walked | 10 | Deferred `d6cbd79` |
 | A7-8 | Low | Developer dump commands are open to everyone and freeze the client | 10 | ✓ `28aac75` |
 
 ## Remaining work on findings
 
 - **A1-10** — The optional trace still needs a flight through the boundary of a running job to confirm the cause.
-- **A2-10** — Dormant cave layers load in the background. The active layer still clears on the game thread and the UI has no deletion progress indicator.
 - **A2-11** — The importer declines ambiguous world names and retries failed imports on a later join. It has no interactive world chooser or per-file retry screen.
-- **A2-14** — Local scans clear the teammate flag even for identical pixels. The format still lacks a separate team ID per origin.
-- **A3-4** — Decoded data is counted and evicted, but pinned regions can exceed the target during builds.
+- **A3-4** — Builders reserve decoded cache space atomically. Temporary decoded values and pinned compressed regions still need peak heap measurements in game.
 - **A3-5** — The loader protects urgent columns and batches tiles. Progress under extreme pressure still needs a dense-world test.
 - **A4-5** — Both scenes have a share of the budget and full detail adapts to visible mesh cost. A strict peak VRAM limit has not been demonstrated.
 - **A4-6** — The exporter reports coordinates and fails on a stall. Retrying just the missing fragments is still open.
-- **A5-4 and A4-7** — The picture library and 3D estimates use workers. Initial flat dimension discovery still touches disk in the UI.
 - **A8-4** — The drawing and tooltip registry and guards cover common operations. Some search, menu and integration paths remain separate.
-- **A7-7** — Profile the diorama in game before changing its mesh update strategy.
+- **A7-7** — The diorama now records rebuild time in the performance log. Compare stationary and walking measurements in game before changing its mesh update strategy.
 
 ## Smaller items and design goals by stage
 
@@ -141,12 +140,12 @@ The notes record the work covered and outstanding examples. A stage can include 
 | Stage | Review IDs | Progress |
 |---|---|---|
 | 1 | A1-m7, A2-m11, A2-m15, A1-q1, A8-q9 | Implemented shared safe replacements, pending Anvil saves, the missing-area picker guard and palette validation. |
-| 2 | A1-m5, A2-m2, A5-m6, A5-m11, A6-m1, A7-m4 | Partial. Fixed End height, invalid views, export deletion safeguards and the roof check. |
+| 2 | A1-m5, A2-m2, A5-m6, A5-m11, A6-m1, A7-m4 | Implemented teleport feedback, End height, view validation, export deletion safeguards, color pasting and the roof check. |
 | 3 | A1-m2, m3, A1-m4, A1-m6, A1-m8, m9, A1-m11, A1-m13, A1-q2, A1-q3, q17 | Partial. Added job checkpoints, permission checks, fairness, buffered records and region bitmaps. Test actual load and contention on a server. |
 | 4 | A3-m11–m13, A1-q16, A2-q11, A3-q8, A7-q1, area 4 design, A2-q16, A3-q3, q4, A1-q10, A4-q2, q4, A7-q2, A1-q4, q5, A2-q10, A3-q9, A2-q2, A8-q1, q2, A1-q6, A1-q11–q13, q15, A2-q12, q13, q20 | Partial. Added shared logging, coordinate keys, typed queues, dispatch and render guards. Further dependency and queue consolidation remains. |
 | 5 | A8-m1, A8-m2, A8-m3–m5, A8-m6, m12, m13, A8-m7, m8, A8-m9–m11, A8-m14, m15, A5-q1, A8 design, A8-q7, q8, A6-q1, A8-q3–q6, q10 | Partial. Shared machine persistence, request paging, overlay order, tooltip routing and settings debounce are in place. Complete the remaining integration-specific paths. |
 | 6 | A2-m3–m5, A2-m6, A2-m16, m17, A3-m14, A2-q7, q8 | Partial. WorldSession tracks connections and dimensions. Dedicated stores still own several queues and caches. |
 | 7 | A2-m7, m8, A2-m12–m14, A1-q7, q8, A1-q14 | Partial. Added optional data fields, safer backfill and targeted machine responses. Exercise mixed versions and interrupted transfers. |
-| 8 | A2-m18, m19, A5-m1–m5, A5-m7, m8, A5-m9, m18, m19, A5-m10, m16, A5-m12–m14, A5-m15, m17, A5-m20–m22, A6-m2, A6-m3–m5, A6-m6, m12, m13, A6-m7, m8, m20, A6-m9, m10, A6-m11, m14, A7-m1, A7-m2, m3, A5-q9, q11, A6-q9, q10, A2-q3, q4, A5-q4, q7, A5-q2, q3, A6-q4, q6, A2-q9, q19, A5-q5, q6, A5-q8, A6-q8, q11, A7-q4, A5-q10 | Partial. Extracted the map camera, selection tool and picture library. GuiWorldMap remains above the 1,000-line goal. Popup, search and event logic still need separation. |
+| 8 | A2-m18, m19, A5-m1–m5, A5-m7, m8, A5-m9, m18, m19, A5-m10, m16, A5-m12–m14, A5-m15, m17, A5-m20–m22, A6-m2, A6-m3–m5, A6-m6, m12, m13, A6-m7, m8, m20, A6-m9, m10, A6-m11, m14, A7-m1, A7-m2, m3, A5-q9, q11, A6-q9, q10, A2-q3, q4, A5-q4, q7, A5-q2, q3, A6-q4, q6, A2-q9, q19, A5-q5, q6, A5-q8, A6-q8, q11, A7-q4, A5-q10 | Partial. Extracted the map camera, selection tool and picture library. GuiWorldMap still has 4,683 lines against the 1,000-line goal. Popup, search and event logic still need separation. |
 | 9 | A2-m1, A3-m15–m20, A4-m1–m4, A4-m5–m8, A4-m9–m14, A3-q1, q2, A3-q6, q7, q10–q14, q16, A3-q5, A4-q1, q3, q6–q8, A4-q5, A3-q15 | Partial. Added scene isolation, memory accounting, palette migration and capture invalidation. Further work needs frame and memory profiles. |
 | 10 | A1-m12, A1-m10, m14–m18, A1-m19–m21, A1-m22, m23, A2-m9, m10, A2-m20, m21, A2-m22–m24, A3-m1–m10, A3-m21–m23, A6-m15–m17, m19, A6-m18, A7-m5, m6, A7-m7–m10, A1-q9, A7-q8, A2-q5, q6, A2-q14, q17, q18, A6-q7, q12, q13, A7-q3, A7-q5–q7, q9, A2-q1, A2-q15, A6-q2, q3, A6-q5 | Partial. Added typed options, a batched item picker, theme validation, border sampling, developer source isolation and current documentation. Defer A2-q1 until stage 1 ships as specified. |

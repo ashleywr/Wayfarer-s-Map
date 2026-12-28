@@ -91,7 +91,8 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
             fromServer = message.points;
             linked.clear();
             for (WirelessPoint p : fromServer) {
-                linked.computeIfAbsent(p.dimension, id -> new HashSet<>()).add(pack(p.x, p.y, p.z));
+                linked.computeIfAbsent(p.dimension, id -> new HashSet<>())
+                    .add(pack(p.x, p.y, p.z));
             }
             infinite = message.infinite;
         }

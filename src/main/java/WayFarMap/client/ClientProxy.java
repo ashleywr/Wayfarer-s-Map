@@ -76,7 +76,8 @@ public class ClientProxy extends CommonProxy {
                 .registerReloadListener(reloaded -> MinimapRenderer.onResourcesReloaded());
             // Resource packs can change the mod's translations.
             ((IReloadableResourceManager) resourceManager).registerReloadListener(reloaded -> Lang.reload());
-            ((IReloadableResourceManager) resourceManager).registerReloadListener(reloaded -> GuiItemPicker.resetItems());
+            ((IReloadableResourceManager) resourceManager)
+                .registerReloadListener(reloaded -> GuiItemPicker.resetItems());
             // Resource packs can add themes and change the built-in ones (their colors and pictures); the
             // CustomThemes folder is read with them.
             ((IReloadableResourceManager) resourceManager).registerReloadListener(reloaded -> Theme.reload());

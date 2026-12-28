@@ -22,7 +22,6 @@ import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
-
 import WayFarMap.Log;
 import WayFarMap.client.DesktopLinks;
 

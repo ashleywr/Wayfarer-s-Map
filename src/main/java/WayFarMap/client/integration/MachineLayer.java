@@ -27,11 +27,16 @@ abstract class MachineLayer<T> implements MachineScanner.Layer {
     boolean inWorld, serverAnswers;
     private final MachineRequests requests = new MachineRequests();
 
-    final void request(Minecraft mc, int layer, Map<Integer, ? extends Map<Long, ? extends MachineRequests.Site>> seen) {
+    final void request(Minecraft mc, int layer,
+        Map<Integer, ? extends Map<Long, ? extends MachineRequests.Site>> seen) {
         if (!serverAnswers || mc.theWorld == null || mc.thePlayer == null) return;
         int dimension = mc.theWorld.provider.dimensionId;
         Map<Long, ? extends MachineRequests.Site> known = seen.get(dimension);
-        List<int[]> page = requests.next(dimension, mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ,
+        List<int[]> page = requests.next(
+            dimension,
+            mc.thePlayer.posX,
+            mc.thePlayer.posY,
+            mc.thePlayer.posZ,
             known == null ? null : known.values());
         if (page != null) ShareNetwork.sendToServer(new ShareNetwork.MachineAsk(layer, page));
     }

@@ -22,8 +22,10 @@ public final class MachineRequestChecks {
         Collections.reverse(known);
         List<int[]> far = requests.next(-1, 0, 65, 0, known);
         if (far.size() != 45 || far.get(44)[1] != 150) throw new AssertionError();
-        if (requests.next(-1, 0, 65, 0, known).size() != 256) throw new AssertionError();
-        if (!requests.next(1, 0, 65, 0, null).isEmpty()) throw new AssertionError();
+        if (requests.next(-1, 0, 65, 0, known)
+            .size() != 256) throw new AssertionError();
+        if (!requests.next(1, 0, 65, 0, null)
+            .isEmpty()) throw new AssertionError();
         if (requests.next(1, 0, 65, 0, null) != null) throw new AssertionError();
     }
 }

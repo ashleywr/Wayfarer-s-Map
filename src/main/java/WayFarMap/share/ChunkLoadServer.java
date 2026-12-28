@@ -629,6 +629,7 @@ public final class ChunkLoadServer {
     private static final int SCAN_PER_TICK = 16;
 
     private static final class Scan {
+
         final int dimension, total;
         final ArrayDeque<int[]> remaining;
 
@@ -728,6 +729,7 @@ public final class ChunkLoadServer {
     }
 
     private static final class Permissions {
+
         final EntityPlayerMP player;
         final boolean load, teleport;
 

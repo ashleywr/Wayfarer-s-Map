@@ -55,15 +55,18 @@ final class MachineRequests {
         List<Site> nearby = new ArrayList<>();
         if (known != null) {
             for (Site site : known) {
-                if (site.queryServer() && site.y >= 0 && site.y < 256 && Math.abs(site.x - x) <= 256
+                if (site.queryServer() && site.y >= 0
+                    && site.y < 256
+                    && Math.abs(site.x - x) <= 256
                     && Math.abs(site.z - z) <= 256) nearby.add(site);
             }
         }
         if (nearby.size() > ShareNetwork.MachineAsk.MAX) {
-            nearby.sort(Comparator.comparingDouble((Site site) -> site.distance(x, y, z))
-                .thenComparingInt(site -> site.x)
-                .thenComparingInt(site -> site.z)
-                .thenComparingInt(site -> site.y));
+            nearby.sort(
+                Comparator.comparingDouble((Site site) -> site.distance(x, y, z))
+                    .thenComparingInt(site -> site.x)
+                    .thenComparingInt(site -> site.z)
+                    .thenComparingInt(site -> site.y));
         }
         if (offset >= nearby.size() || nearby.size() <= ShareNetwork.MachineAsk.MAX) offset = 0;
         int end = Math.min(nearby.size(), offset + ShareNetwork.MachineAsk.MAX);

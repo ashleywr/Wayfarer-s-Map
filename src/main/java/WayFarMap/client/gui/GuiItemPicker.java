@@ -96,7 +96,8 @@ public class GuiItemPicker extends ScaledScreen {
         String current = mc.gameSettings.language + "/" + Lang.code();
         if (current.equals(language)) return false;
         resetItems();
-        registry = GameData.getItemRegistry().iterator();
+        registry = GameData.getItemRegistry()
+            .iterator();
         language = current;
         return true;
     }
@@ -104,7 +105,9 @@ public class GuiItemPicker extends ScaledScreen {
     /** Even a single mod item may supply thousands of variants. Resume inside that list as well. */
     private void indexItems() {
         if (registry == null) return;
-        String query = search.getText().trim().toLowerCase(Locale.ROOT);
+        String query = search.getText()
+            .trim()
+            .toLowerCase(Locale.ROOT);
         for (int i = 0; i < ITEMS_PER_TICK; i++) {
             if (nextVariant >= variants.size()) {
                 variants.clear();
@@ -124,7 +127,9 @@ public class GuiItemPicker extends ScaledScreen {
             }
             ItemStack stack = variants.get(nextVariant++);
             if (stack == null || stack.getItem() == null || ItemSprites.isUndrawable(stack)) continue;
-            String id = String.valueOf(GameData.getItemRegistry().getNameForObject(stack.getItem()));
+            String id = String.valueOf(
+                GameData.getItemRegistry()
+                    .getNameForObject(stack.getItem()));
             String name;
             try {
                 name = stack.getDisplayName();

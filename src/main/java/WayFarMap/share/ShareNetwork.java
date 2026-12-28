@@ -63,9 +63,7 @@ public final class ShareNetwork {
         });
         client(1, Hello.class, message -> WayFarMap.proxy.receiveTeamMap(message));
         server(2, Chunks.class, m -> Kind.UPLOAD, TeamMapServer::receive);
-        client(3, Chunks.class, message -> {
-            if (message.unpack()) WayFarMap.proxy.receiveTeamMap(message);
-        });
+        client(3, Chunks.class, message -> { if (message.unpack()) WayFarMap.proxy.receiveTeamMap(message); });
         // ID 4 remains reserved for compatibility.
         client(5, Teammates.class, message -> WayFarMap.proxy.receiveTeamMap(message));
         client(6, LoadBatch.class, message -> {
@@ -76,24 +74,38 @@ public final class ShareNetwork {
         server(8, LoadChunks.class, m -> Kind.LOAD_CHUNKS, (player, m) -> {
             if (m.chunks.length > 0) ChunkLoadServer.INSTANCE.receive(player, m);
         });
-        server(9, SavedRequest.class, m -> Kind.SAVED_REQUEST, (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
+        server(
+            9,
+            SavedRequest.class,
+            m -> Kind.SAVED_REQUEST,
+            (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
         client(10, SavedChunks.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
         client(11, LoadAllowed.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
         client(12, LoadEnded.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
         server(13, Waypoints.class, m -> Kind.WAYPOINTS, TeamMapServer::receive);
         client(14, Waypoints.class, message -> WayFarMap.proxy.receiveTeamMap(message));
-        server(15, TeleportRequest.class, m -> Kind.TELEPORT, (player, m) -> TeleportServer.INSTANCE.receive(player, m));
+        server(
+            15,
+            TeleportRequest.class,
+            m -> Kind.TELEPORT,
+            (player, m) -> TeleportServer.INSTANCE.receive(player, m));
         client(16, Wireless.class, message -> WayFarMap.proxy.receiveWireless(message));
         client(17, MachineList.class, message -> WayFarMap.proxy.receiveMachines(message));
-        server(18, MachineAsk.class, m -> m.layer == MachineList.POLLUTION ? Kind.POLLUTION : Kind.MACHINE,
+        server(
+            18,
+            MachineAsk.class,
+            m -> m.layer == MachineList.POLLUTION ? Kind.POLLUTION : Kind.MACHINE,
             (player, m) -> {
                 if (m.layer >= 0 && m.layer < MachineList.LAYERS) MachineServer.INSTANCE.receive(player, m);
             });
         server(19, SavedScan.class, m -> Kind.SAVED_SCAN, (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
         client(20, SavedScan.class, message -> WayFarMap.proxy.receiveChunkLoad(message));
         client(21, PollutionData.class, message -> WayFarMap.proxy.receiveMachines(message));
-        server(22, MapTransfer.class, m -> m.kind == MapTransfer.READY ? Kind.MAP_READY
-            : m.kind == MapTransfer.STORED ? Kind.STORED : null, TeamMapServer::receive);
+        server(
+            22,
+            MapTransfer.class,
+            m -> m.kind == MapTransfer.READY ? Kind.MAP_READY : m.kind == MapTransfer.STORED ? Kind.STORED : null,
+            TeamMapServer::receive);
         client(23, MapTransfer.class, m -> {
             if (m.kind == MapTransfer.READY || m.kind == MapTransfer.CHECKPOINT || m.kind == MapTransfer.UPLOAD_RESULT)
                 WayFarMap.proxy.receiveTeamMap(m);

@@ -114,6 +114,10 @@ public final class SafeFile {
         try {
             InputStream raw;
             try {
+                if (!Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes.class,
+                    java.nio.file.LinkOption.NOFOLLOW_LINKS).isRegularFile()) {
+                    throw new IOException("Not a regular save file: " + file);
+                }
                 raw = Files.newInputStream(file.toPath());
             } catch (NoSuchFileException missing) {
                 if (Files.notExists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {

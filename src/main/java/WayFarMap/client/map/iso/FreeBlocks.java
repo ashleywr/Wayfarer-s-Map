@@ -226,7 +226,7 @@ final class FreeBlocks {
         return atlas != null;
     }
 
-    static void clearColors() {
+    static synchronized void clearColors() {
         atlas = null;
         atlasMap = null;
         AVERAGES.clear();
@@ -292,7 +292,7 @@ final class FreeBlocks {
             atlasWidth = 1;
             atlasHeight = 1;
             atlasShift = 31;
-            atlas = new int[] { 0xFF808080 };
+            atlas = null;
         } finally {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
         }
@@ -335,7 +335,11 @@ final class FreeBlocks {
         } else if (pixels != null) {
             value = pixels[0];
         }
-        AVERAGES.put(icon, value);
+        if (pixels != null && atlasShift < 31) {
+            synchronized (FreeBlocks.class) {
+                if (atlas == pixels) AVERAGES.put(icon, value);
+            }
+        }
         return value;
     }
 

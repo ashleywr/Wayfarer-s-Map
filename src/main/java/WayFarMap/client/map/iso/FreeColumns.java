@@ -88,7 +88,7 @@ final class FreeColumns {
         int ox = cx << 4, oz = cz << 4;
         // Per block (id, meta), the key from afar its models gave: blocks deep inside have no model of their own.
         java.util.HashMap<Integer, Integer> modelKeys = null;
-        boolean exact = true;
+        boolean exact = FreeBlocks.colorsReady();
         for (int column = 0; column < 256; column++) {
             start[column] = (short) count;
             int x = column & 15, z = column >> 4;
@@ -362,7 +362,7 @@ final class FreeColumns {
                 value = work(index, side);
                 synchronized (Palette.class) {
                     int[] now = side == 1 ? tops : sides;
-                    if (index < now.length) {
+                    if (colors == now && index < now.length && FreeBlocks.colorsReady()) {
                         now[index] = value;
                     }
                 }

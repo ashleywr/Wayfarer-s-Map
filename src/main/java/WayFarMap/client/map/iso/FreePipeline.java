@@ -264,6 +264,7 @@ final class FreePipeline {
         }
 
         void put(long key, FreeColumns c) {
+            if (closed || !FreeBlocks.colorsReady()) return;
             lock();
             try {
                 FreeColumns old = map.put(key, c);

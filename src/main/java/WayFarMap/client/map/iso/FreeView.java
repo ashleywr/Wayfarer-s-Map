@@ -2061,6 +2061,7 @@ public final class FreeView {
             return;
         }
         int x = job.x, z = job.z;
+        if (!FreeBlocks.colorsReady()) throw new FreeAccess.NotReady(x, z);
         if (job.kind == JOB_NEAR) {
             // The regions in memory not yet as the store has them (it was recorded again): put off, not built from
             // the old blocks (the plan would ask for it again and again, a huge chunk held up for a second each).
@@ -2098,9 +2099,6 @@ public final class FreeView {
             }
             results.add(new Object[] { job, result });
         } else if (job.kind == JOB_TILE) {
-            if (!FreeBlocks.colorsReady()) {
-                throw new FreeAccess.NotReady(x, z);
-            }
             FreeLod.Result result = worker.lod
                 .build(job.level, x, z, (cx, cz) -> tileColumns(p, worker, cx, cz), job.hash);
             result.generation = jobGeneration;

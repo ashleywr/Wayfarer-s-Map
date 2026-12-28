@@ -94,6 +94,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     private OtherDimension viewed;
 
     private final ScanTracker surfaceTracker = new ScanTracker(true);
+    private final Set<MapDimension> clearingCaves = new HashSet<>();
     private final Set<Long> caveChanged = new HashSet<>();
     private final ScanTracker caveTracker = new ScanTracker(false);
     private int tick;
@@ -795,6 +796,17 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         }
         long isoNanos = System.nanoTime() - isoStart;
         Perf.add(Perf.Part.CAPTURE_3D, isoNanos);
+        if (!clearingCaves.isEmpty()) {
+            long until = System.nanoTime() + 2_000_000L;
+            Iterator<MapDimension> clearing = clearingCaves.iterator();
+            while (clearing.hasNext() && System.nanoTime() < until) {
+                MapDimension map = clearing.next();
+                if (!map.clearNext(false)) {
+                    map.save(saveExecutor);
+                    clearing.remove();
+                }
+            }
+        }
         MapExport.tick();
         updateCaveMode(world, mc.thePlayer);
 
@@ -1126,6 +1138,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 if (map == null) {
                     continue;
                 }
+                if (map.cave) {
+                    map.clearWhenLoaded(rx, rz, entry.getValue());
+                    clearingCaves.add(map);
+                    continue;
+                }
                 MapRegion region = map.getRegion(rx, rz, false);
                 if (region == null) {
                     continue;
@@ -1281,6 +1298,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         Topography.clear();
         viewed = null;
         others.clear();
+        clearingCaves.clear();
         surface = null;
         biomes = null;
         caveLayers.clear();

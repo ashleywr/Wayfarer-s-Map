@@ -34,6 +34,7 @@ public class MapDimension {
     private final ExecutorService loadExecutor;
     private final Map<Long, MapRegion> regions = new HashMap<>();
     /** Regions being read from disk in the background. */
+    private final Map<Long, java.util.BitSet> clearing = new java.util.LinkedHashMap<>();
     private final Map<Long, Future<Loaded<MapRegion>>> loading = new HashMap<>();
     /** Regions known to have no file on disk, so we don't probe the file system every frame. */
     private final Map<Long, Long> failed = new HashMap<>();
@@ -251,6 +252,7 @@ public class MapDimension {
                 FlatLog.blockingRead(label, rx, rz, System.nanoTime() - start, false, caller());
             }
         }
+        clearPending(key, region);
         if (region == null) {
             if (!failed.containsKey(key)) missing.add(key);
             if (!create) {
@@ -286,6 +288,7 @@ public class MapDimension {
         }
         loading.remove(key);
         region = accept(key, await(pending, rx, rz));
+        clearPending(key, region);
         FlatLog.picked(label, rx, rz, region != null, "draw");
         if (region != null) regions.put(key, region);
         return region;
@@ -309,6 +312,40 @@ public class MapDimension {
         }
         // A finished read is picked up by getRegion without waiting.
         return pending.isDone() && plantlessReady;
+    }
+
+    /** Hide the reduced tile and clear the selected chunks before a full read reaches the scanner. */
+    void clearWhenLoaded(int rx, int rz, List<Long> chunks) {
+        long key = key(rx, rz);
+        if (missing.contains(key) || blocked(key)) return;
+        LodTile old = lods.remove(key);
+        if (old != null) old.deleteTexture();
+        Future<Loaded<LodTile>> reduced = lodLoading.remove(key);
+        if (reduced != null) reduced.cancel(false);
+        java.util.BitSet bits = clearing.computeIfAbsent(key, k -> new java.util.BitSet(1024));
+        for (long chunk : chunks) bits.set((int) (chunk >> 32) & 31 | ((int) chunk & 31) << 5);
+        MapRegion region = regions.get(key);
+        if (region != null) clearPending(key, region);
+    }
+
+    private void clearPending(long key, MapRegion region) {
+        java.util.BitSet bits = clearing.remove(key);
+        if (bits == null || region == null) return;
+        for (int i = bits.nextSetBit(0); i >= 0; i = bits.nextSetBit(i + 1)) {
+            region.clearChunk(i & 31, i >> 5);
+        }
+    }
+
+    boolean clearNext(boolean flush) {
+        if (clearing.isEmpty()) return false;
+        long key = clearing.keySet().iterator().next();
+        if (flush) {
+            clearPending(key, getRegion(rx(key), rz(key), false));
+        } else {
+            MapRegion region = requestRegion(rx(key), rz(key));
+            if (region != null || blocked(key) || missing.contains(key)) clearPending(key, region);
+        }
+        return !clearing.isEmpty();
     }
 
     private void startRead(long key, int rx, int rz, String why) {
@@ -336,6 +373,7 @@ public class MapDimension {
      */
     public LodTile requestLod(int rx, int rz) {
         long key = key(rx, rz);
+        if (clearing.containsKey(key)) return null;
         LodTile tile = lods.get(key);
         MapRegion region = regions.get(key);
         if (region != null) {
@@ -481,6 +519,11 @@ public class MapDimension {
     }
 
     List<Future<?>> save(ExecutorService executor, boolean flush) {
+        if (flush) {
+            while (clearNext(true)) {
+                // A close or explicit export needs all outstanding deletions applied.
+            }
+        }
         List<Future<?>> futures = new ArrayList<>();
         long copyTotal = 0;
         final String name = label;
@@ -576,6 +619,7 @@ public class MapDimension {
      */
     public void deleteRegion(int rx, int rz) {
         long key = key(rx, rz);
+        clearing.remove(key);
         MapRegion region = regions.remove(key);
         if (region != null) {
             region.deleteTexture();
@@ -656,7 +700,7 @@ public class MapDimension {
                 lodsFreed++;
             }
         }
-        dropPending(loading, filter);
+        dropPending(loading, (x, z) -> clearing.containsKey(key(x, z)) || filter.keep(x, z));
         dropPending(lodLoading, filter);
         // Regions known to have no file, outside too: one for every region the map was moved over, all game long.
         missing.removeIf(key -> !filter.keep(rx(key), rz(key)));

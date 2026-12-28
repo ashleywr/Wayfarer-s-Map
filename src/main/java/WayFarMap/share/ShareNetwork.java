@@ -294,9 +294,19 @@ public final class ShareNetwork {
          * finished), not to be put on the map.
          */
         public long[] picked;
+        private boolean valid;
+        private static final java.util.concurrent.atomic.AtomicBoolean WARNED = new java.util.concurrent.atomic.AtomicBoolean();
+
+        private boolean validBounds() {
+            return outerX0 >= -1875000 && outerX1 < 1875000 && outerZ0 >= -1875000 && outerZ1 < 1875000
+                && outerX0 <= innerX0 && innerX0 <= innerX1 && innerX1 <= outerX1
+                && outerZ0 <= innerZ0 && innerZ0 <= innerZ1 && innerZ1 <= outerZ1
+                && outerX1 - outerX0 < 64 && outerZ1 - outerZ0 < 64;
+        }
 
         @Override
         public void fromBytes(ByteBuf buf) {
+            if (buf.readableBytes() < 85) return;
             job = buf.readInt();
             index = buf.readInt();
             dimension = buf.readInt();
@@ -318,8 +328,12 @@ public final class ShareNetwork {
             serverMs = buf.readInt();
             workMs = buf.readInt();
             int words = buf.readInt();
+            if (!validBounds() || words < 0 || words > 64 || words * 8 > buf.readableBytes()) return;
+            int bits = (innerX1 - innerX0 + 1) * (innerZ1 - innerZ0 + 1);
+            if (words > 0 && words * 64 < bits) return;
+            valid = true;
             if (words > 0) {
-                picked = new long[Math.min(words, 1024)];
+                picked = new long[words];
                 for (int i = 0; i < picked.length; i++) {
                     picked[i] = buf.readLong();
                 }
@@ -683,7 +697,11 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(LoadBatch message, MessageContext context) {
-            WayFarMap.proxy.receiveChunkLoad(message);
+            if (message.valid) {
+                WayFarMap.proxy.receiveChunkLoad(message);
+            } else if (LoadBatch.WARNED.compareAndSet(false, true)) {
+                WayFarMap.LOG.warn("Ignored invalid map chunk batch");
+            }
             return null;
         }
     }

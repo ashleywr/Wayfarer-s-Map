@@ -1,6 +1,7 @@
 package WayFarMap.client.map;
 
 import java.io.File;
+import java.nio.file.Files;
 
 /**
  * Deletes saved map data: the logs, the flat (2D) or 3D map of all dimensions of a world or of one, or a dimension's
@@ -69,7 +70,7 @@ public final class MapCleaner {
     /** The {@code dim<id>} folders of a world, also of players' own maps of it. */
     public static File[] dimensions(File worldDirectory) {
         File[] found = worldDirectory.listFiles(
-            f -> f.isDirectory() && f.getName()
+            f -> !Files.isSymbolicLink(f.toPath()) && f.isDirectory() && f.getName()
                 .matches("dim-?\\d+"));
         return found == null ? new File[0] : found;
     }
@@ -86,6 +87,7 @@ public final class MapCleaner {
 
     /** Size of a file or of a folder with everything in it. */
     public static long size(File file) {
+        if (Files.isSymbolicLink(file.toPath())) return 0;
         if (!file.isDirectory()) {
             return file.length();
         }
@@ -99,28 +101,18 @@ public final class MapCleaner {
         return sum;
     }
 
-    /** Size of a dimension's flat map, as {@link #delete2d} would delete it. */
-    public static long size2d(File dimensionDirectory) {
-        long sum = 0;
-        File[] files = dimensionDirectory.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (!isIso(file) && !file.getName()
-                    .equals(INFO)) {
-                    sum += size(file);
-                }
+    /** Flat map, recorded 3D data, and dimension metadata. Visit each child exactly once. */
+    public static long[] sizes(File dimension) {
+        long[] bytes = new long[3];
+        if (Files.isSymbolicLink(dimension.toPath())) return bytes;
+        File[] children = dimension.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                int index = isIso(child) ? 1 : INFO.equals(child.getName()) ? 2 : 0;
+                bytes[index] += size(child);
             }
         }
-        return sum;
-    }
-
-    /** Size of a dimension's 3D map, as {@link #delete3d} would delete it. */
-    public static long size3d(File dimensionDirectory) {
-        long sum = 0;
-        for (String part : ISO_PARTS) {
-            sum += size(new File(dimensionDirectory, part));
-        }
-        return sum;
+        return bytes;
     }
 
     /** Deletes a file or a folder with everything in it; returns the bytes deleted. */

@@ -373,10 +373,11 @@ public class GuiMapData extends ScaledScreen {
         }
         File root = new File(mc.mcDataDir, "wayfarmap");
         Thread thread = new Thread(() -> {
-            Data data = count(root, worldDirectory);
-            if (counting == Thread.currentThread()) {
-                last = data;
-                counting = null;
+            try {
+                Data data = count(root, worldDirectory);
+                if (counting == Thread.currentThread()) last = data;
+            } finally {
+                if (counting == Thread.currentThread()) counting = null;
             }
         }, "Wayfarer's Map data");
         thread.setDaemon(true);
@@ -391,7 +392,7 @@ public class GuiMapData extends ScaledScreen {
                 int id = Integer.parseInt(
                     dimension.getName()
                         .substring(3));
-                data.dimensions.put(id, new long[] { MapCleaner.size2d(dimension), MapCleaner.size3d(dimension) });
+                data.dimensions.put(id, MapCleaner.sizes(dimension));
             } catch (NumberFormatException e) {
                 // Not a dimension folder.
             }
@@ -433,15 +434,15 @@ public class GuiMapData extends ScaledScreen {
 
     /** Adds a world's (or one account's) map files to {2D, 3D, other}. */
     private static void addWorld(File directory, long[] sizes) {
+        if (java.nio.file.Files.isSymbolicLink(directory.toPath())) return;
         File[] files = directory.listFiles();
         if (files == null) {
             return;
         }
         for (File file : files) {
             if (dimensionOf(file) != Integer.MIN_VALUE) {
-                sizes[0] += MapCleaner.size2d(file);
-                sizes[1] += MapCleaner.size3d(file);
-                sizes[2] += MapCleaner.size(file) - MapCleaner.size2d(file) - MapCleaner.size3d(file);
+                long[] parts = MapCleaner.sizes(file);
+                for (int i = 0; i < parts.length; i++) sizes[i] += parts[i];
             } else if (file.isDirectory() && file.getName()
                 .startsWith("player-")) {
                     // Each account's map of the world.

@@ -1,7 +1,5 @@
 package WayFarMap.client.integration;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,8 +11,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.tileentity.TileEntity;
@@ -22,16 +18,9 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.EmptyChunk;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-
 import WayFarMap.Config;
-import WayFarMap.Log;
-import WayFarMap.io.JsonFile;
-import WayFarMap.io.SafeFile;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
-import WayFarMap.client.map.MapManager;
 import WayFarMap.share.Chargers;
 import WayFarMap.share.GtMeta;
 import WayFarMap.share.MachinePoint;
@@ -49,27 +38,20 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * world's map folder. Everything about a torch is known to the client. A repellator's energy isn't: until a server
  * with this mod tells it ({@code share.MachineServer}), its circle is the range it has without power, grayed.
  */
-public final class GuardsLayer implements MachineScanner.Layer {
+public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
 
     public static final GuardsLayer INSTANCE = new GuardsLayer();
 
     private static final int REPELLATOR_COLOR = 0x76FF03, TORCH_COLOR = 0xFF6D00, CHANDELIER_COLOR = 0xFFEA00;
     private static final int INACTIVE_COLOR = 0xFF3030;
     private static final int UNKNOWN_COLOR = 0xB0BEC5;
-    private static final long SAVE_DELAY_MS = 5000;
     /** How long the server's word about a repellator stands over what the client sees. */
     private static final long SERVER_FRESH_MS = 5000;
     private static final String FILE_NAME = "guards.json";
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
-        .create();
 
-    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "WayFarMap mob protection saver");
-        thread.setDaemon(true);
-        return thread;
-    });
-
-    private GuardsLayer() {}
+    private GuardsLayer() {
+        super(FILE_NAME, Saved.class);
+    }
 
     /**
      * A guard the client saw. A repellator: its tier, switched on ({@code active}) and powered (-1 not known, 0 or
@@ -97,10 +79,6 @@ public final class GuardsLayer implements MachineScanner.Layer {
     private boolean serverAnswers;
     private String asked;
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
-    private File worldDirectory;
-    private boolean readOnly;
-    private boolean inWorld, dirty;
-    private long dirtySince;
 
     /** From the network thread. */
     public void receive(ShareNetwork.MachineList message) {
@@ -111,29 +89,9 @@ public final class GuardsLayer implements MachineScanner.Layer {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !Mods.isGuardsAvailable()) {
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            if (inWorld) {
-                inWorld = false;
-                saveNow();
-                seen.clear();
-                serverAnswers = false;
-                asked = null;
-                worldDirectory = null;
-                inbox.clear();
-            }
-            return;
-        }
-        inWorld = true;
-        File directory = MapManager.INSTANCE.getWorldDirectory();
-        if (directory != null && !directory.equals(worldDirectory)) {
-            saveNow();
-            worldDirectory = directory;
-            load();
-        }
+        if (!enter(mc) || !Mods.isGuardsAvailable()) return;
         try {
             ShareNetwork.MachineList message;
             while ((message = inbox.poll()) != null) {
@@ -142,9 +100,7 @@ public final class GuardsLayer implements MachineScanner.Layer {
         } catch (Throwable t) {
             Mods.fail(Mods.Addon.GUARDS, t);
         }
-        if (dirty && System.currentTimeMillis() - dirtySince > SAVE_DELAY_MS) {
-            saveNow();
-        }
+        saveIfDue();
     }
 
     // ---------------------------------------------------------------- MachineScanner
@@ -314,18 +270,19 @@ public final class GuardsLayer implements MachineScanner.Layer {
 
     // ---------------------------------------------------------------- storage
 
-    private void markDirty() {
-        if (!dirty) {
-            dirty = true;
-            dirtySince = System.currentTimeMillis();
-        }
+    @Override
+    void clearSession() {
+        seen.clear();
+        serverAnswers = false;
+        asked = null;
+        inbox.clear();
     }
 
     /**
      * The file: {@code {"guards": [{kind, dimension, x, y, z, tier, powered, active, horizontal, vertical}, ...]}},
      * kind "repellator", "magnum_torch" or "chandelier", powered -1 not known.
      */
-    private static final class Saved {
+    static final class Saved {
 
         List<Entry> guards = new ArrayList<>();
 
@@ -344,12 +301,9 @@ public final class GuardsLayer implements MachineScanner.Layer {
             : kind == MobGuards.KIND_CHANDELIER ? "chandelier" : "repellator";
     }
 
-    private void load() {
+    @Override
+    void restore(Saved saved) {
         seen.clear();
-        File file = new File(worldDirectory, FILE_NAME);
-        SafeFile.Loaded<Saved> loaded = JsonFile.load(file, GSON, Saved.class);
-        readOnly = !loaded.writable();
-        Saved saved = loaded.value;
         if (saved != null && saved.guards != null) {
             for (Saved.Entry e : saved.guards) {
                 if (e == null) {
@@ -365,14 +319,10 @@ public final class GuardsLayer implements MachineScanner.Layer {
                 point.vertical = Math.max(0, e.vertical);
             }
         }
-        dirty = false;
     }
 
-    private void saveNow() {
-        if (!dirty || readOnly || worldDirectory == null) {
-            return;
-        }
-        dirty = false;
+    @Override
+    Saved snapshot() {
         Saved saved = new Saved();
         for (Map.Entry<Integer, Map<Long, Seen>> dimension : seen.entrySet()) {
             for (Seen p : dimension.getValue()
@@ -391,15 +341,7 @@ public final class GuardsLayer implements MachineScanner.Layer {
                 saved.guards.add(e);
             }
         }
-        File file = new File(worldDirectory, FILE_NAME);
-        String content = GSON.toJson(saved);
-        WRITER.execute(() -> {
-            try {
-                JsonFile.write(file, content);
-            } catch (IOException e) {
-                Log.LOGGER.warn("Could not write " + file, e);
-            }
-        });
+        return saved;
     }
 
     // ---------------------------------------------------------------- what is shown

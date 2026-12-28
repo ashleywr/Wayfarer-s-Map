@@ -183,6 +183,7 @@ Every option is available in game from the **gear button** on the world map, gro
 ```
 .minecraft/wayfarmap/<singleplayer|multiplayer>/<world or server>/player-<UUID>/
 ├── waypoints.json         # personal waypoints, groups and pending shared deletions
+├── waypoints.json.bak     # previous readable personal file for recovery
 ├── team-waypoints.json    # local copy of teammates’ waypoints
 ├── map-id.txt             # local map identity for protocol 6
 ├── ae2_wireless.json      # AE2 wireless access points seen without the mod on the server
@@ -198,6 +199,8 @@ Every option is available in game from the **gear button** on the world map, gro
 ```
 
 Each account has its own map and waypoints, so several accounts on one PC never see each other's exploration. The team map is kept on the server in `<world>/wayfarmap/teams/<team>/`.
+
+When upgrading a 3D region, the mod keeps its original `WFB1` file with a `.v1.bak` suffix. Older releases cannot open the new `WFB2` header. See [3D storage and rendering](docs/3d-map.md) before downgrading.
 
 The **Stats** and **Bin** buttons on the world map show disk usage and clean up old maps.
 
@@ -215,7 +218,7 @@ cd Wayfarer-s-Map
 
 The jar is written to `build/libs/`. Run `./gradlew spotlessApply` before committing to format the code.
 
-Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups and packet formats without starting Minecraft. The developer tools live in `src/dev` and are excluded from the release JAR. Use `./gradlew devClasses` to compile them, or `./gradlew -PwayfarerDev=true -Dwayfarmap.devStress=true runClient` to run with the stress and dump commands. The 3D benchmark uses `-Dwayfarmap.bench3d=true` and F9.
+Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups and packet formats without starting Minecraft. The normal `check` task includes these checks. The developer tools live in `src/dev` and are excluded from the release JAR. Use `./gradlew devClasses` to compile them, or `./gradlew -PwayfarerDev=true -Dwayfarmap.devStress=true runClient` to run with the stress and dump commands. The 3D benchmark uses `-Dwayfarmap.bench3d=true` and F9.
 
 To gather textures for more map icons in a development run, use `/wfmobtexturesmissing [mod/name filter]` in game. It saves a ZIP in `wayfarmap/dumps/` for mobs without a ready-made icon. Use `/wfmobtextures` for the full texture dump.
 

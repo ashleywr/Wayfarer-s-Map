@@ -318,6 +318,11 @@ public final class ChunkBlocks {
         return metas != null ? metas[index] & 0xFFFF : meta(cells[index]);
     }
 
+    /** Full state for comparison and model caches. Distant-view keys reserve their high bits for colors. */
+    int state(int index) {
+        return blockId(cells[index]) | wholeMeta(index) << 16;
+    }
+
     public static int meta(int cell) {
         return (cell >>> 16) & 15;
     }

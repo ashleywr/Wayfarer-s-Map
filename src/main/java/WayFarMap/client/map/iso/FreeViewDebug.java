@@ -114,7 +114,8 @@ final class FreeViewDebug {
                         int id = ChunkBlocks.blockId(cell);
                         Block real = chunk.getBlock(lx, by, lz);
                         int realId = Block.getIdFromBlock(real);
-                        if (id == realId
+                        int meta = blocks.wholeMeta(ChunkBlocks.index(lx, by, lz, blocks.yMin));
+                        if (id == realId && meta == (chunk.getBlockMetadata(lx, by, lz) & 0xFFFF)
                             || (id == 0 && real.getMaterial() == net.minecraft.block.material.Material.air)) {
                             continue;
                         }
@@ -127,7 +128,7 @@ final class FreeViewDebug {
                                 .append(' ')
                                 .append((cz << 4) + lz)
                                 .append(" map ")
-                                .append(id == 0 ? "air" : ViewLog.block(id | ChunkBlocks.meta(cell) << 16))
+                                .append(id == 0 ? "air" : ViewLog.block(Block.getBlockById(id), meta))
                                 .append(", game ")
                                 .append(ViewLog.block(real, chunk.getBlockMetadata(lx, by, lz)));
                         }

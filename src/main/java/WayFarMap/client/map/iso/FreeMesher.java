@@ -176,7 +176,7 @@ final class FreeMesher {
                         if ((key & 0xFFFF) == 0) {
                             continue;
                         }
-                        switch (FreeBlocks.draw(key)) {
+                        switch (FreeBlocks.draw(blocks, ChunkBlocks.index(x, y, z, blocks.yMin))) {
                             case FreeBlocks.DRAW_CUBE:
                                 cube(key, ox + x, y, oz + z);
                                 break;
@@ -482,7 +482,7 @@ final class FreeMesher {
             try {
                 icon = block.getIcon(access, x, y, z, side);
             } catch (Throwable t) {
-                icon = FreeBlocks.icon(key, side);
+                icon = FreeBlocks.icon(key, side, access.getBlockMetadata(x, y, z));
             }
             if (icon == null) {
                 continue;

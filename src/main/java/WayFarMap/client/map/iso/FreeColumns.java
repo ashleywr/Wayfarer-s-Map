@@ -95,7 +95,8 @@ final class FreeColumns {
             int runIndex = -1, runTop = -1, runTint = 0;
             for (int y = blocks.yMax; y >= blocks.yMin; y--) {
                 int key = FreeBlocks.key(blocks.cell(x, y, z));
-                if (FreeBlocks.draw(key) == FreeBlocks.DRAW_SPECIAL && blocks.modelCells.length > 0) {
+                int cell = ChunkBlocks.index(x, y, z, blocks.yMin);
+                if (blocks.modelCells.length > 0 && FreeBlocks.draw(blocks, cell) == FreeBlocks.DRAW_SPECIAL) {
                     // Drawn from its model: as the model looks (left out if small and thin).
                     int model = blocks.model(ChunkBlocks.index(x, y, z, blocks.yMin));
                     if (model >= 0) {
@@ -106,7 +107,7 @@ final class FreeColumns {
                             if (modelKeys == null) {
                                 modelKeys = new java.util.HashMap<>();
                             }
-                            modelKeys.putIfAbsent(key, lod);
+                            modelKeys.putIfAbsent(blocks.state(cell), lod);
                         }
                         if (lod < 0) {
                             exact = false;
@@ -117,7 +118,7 @@ final class FreeColumns {
                             key = lod;
                         }
                     } else if (modelKeys != null) {
-                        Integer like = modelKeys.get(key);
+                        Integer like = modelKeys.get(blocks.state(cell));
                         if (like != null) {
                             key = like;
                         }

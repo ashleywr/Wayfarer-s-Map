@@ -457,7 +457,7 @@ final class BlockModels {
                     for (int i = 0; i < cells.length; i++) {
                         int cell = cells[i];
                         if (ChunkBlocks.blockId(cell) == 0
-                            || FreeBlocks.draw(FreeBlocks.key(cell)) != FreeBlocks.DRAW_SPECIAL) {
+                            || FreeBlocks.draw(blocks, i) != FreeBlocks.DRAW_SPECIAL) {
                             continue;
                         }
                         if (ChunkBlocks.deep(cells, i)) {
@@ -478,7 +478,7 @@ final class BlockModels {
             long ints = 0;
             for (int n = 0; n < total; n++) {
                 int i = order[n];
-                int look = FreeBlocks.key(cells[i]);
+                int look = blocks.state(i);
                 int lx = i & 15, lz = i >> 4 & 15, y = blocks.yMin + (i >> 8);
                 int place = y << 8 | lz << 4 | lx;
                 Model model = made.get(place);
@@ -738,7 +738,7 @@ final class BlockModels {
             for (int n = 0; n < stored.modelCells.length; n++) {
                 int i = stored.modelCells[n];
                 int place = (stored.yMin + (i >> 8)) << 8 | i & 255;
-                int look = FreeBlocks.key(stored.cells[i]);
+                int look = stored.state(i);
                 Model have = made.get(place);
                 if (have != null && have.lookKey == look && (dirty == null || !dirty.get(place))) {
                     continue;

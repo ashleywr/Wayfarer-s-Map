@@ -107,9 +107,17 @@ final class FreeBlocks {
         return (kind(key) >> 9 & 1) != 0;
     }
 
+    static int draw(ChunkBlocks blocks, int index) {
+        return stateKind(blocks.state(index)) & 15;
+    }
+
     private static int kind(int key) {
-        int id = key & 0xFFFF, meta = key >>> 16 & 15;
-        if (id < 4096) {
+        return stateKind(key & 0xFFFFF);
+    }
+
+    private static int stateKind(int key) {
+        int id = key & 0xFFFF, meta = key >>> 16;
+        if (id < 4096 && meta < 16) {
             int i = id << 4 | meta;
             int d = FAST_DRAW[i];
             if (d != 0) {
@@ -204,9 +212,13 @@ final class FreeBlocks {
 
     /** A block's icon for a side by its metadata, null if it has none. Any thread. */
     static IIcon icon(int key, int side) {
+        return icon(key, side, key >>> 16 & 15);
+    }
+
+    static IIcon icon(int key, int side, int meta) {
         try {
             Block block = Block.getBlockById(key & 0xFFFF);
-            return block == null ? null : block.getIcon(side, key >>> 16 & 15);
+            return block == null ? null : block.getIcon(side, meta);
         } catch (Throwable t) {
             return null;
         }

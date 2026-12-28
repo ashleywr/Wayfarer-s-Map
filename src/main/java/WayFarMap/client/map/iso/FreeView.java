@@ -2728,7 +2728,7 @@ public final class FreeView {
         boolean inPass;
         try {
             inPass = block.canRenderInPass(pass);
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             inPass = pass == 0;
         }
         if (!inPass) {
@@ -2737,8 +2737,11 @@ public final class FreeView {
         if (!broken.contains(block)) {
             try {
                 int type = block.getRenderType();
-                if (type >= 0 && renderBlocks.renderBlockByRenderType(block, x, y, z)) {
-                    return true;
+                if (type >= 0) {
+                    boolean drew = type > 41
+                        ? ForeignRender.run(block, () -> renderBlocks.renderBlockByRenderType(block, x, y, z))
+                        : renderBlocks.renderBlockByRenderType(block, x, y, z);
+                    if (drew) return true;
                 }
                 // Nothing drawn: on purpose, or the block is drawn by its tile entity, which the map doesn't have.
                 boolean byTileEntity = type == 22 || type < 0 || type > 41;

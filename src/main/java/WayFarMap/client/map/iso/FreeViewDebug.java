@@ -99,7 +99,7 @@ final class FreeViewDebug {
             .append(blocks.modelsPending ? " (more to make)" : "");
         ViewLog.log("PICK", r.toString());
         for (int dy = 1; dy >= -1; dy--) {
-            describe(blocks, world, loaded, x, y + dy, z, dy == 0 ? "  here" : dy > 0 ? "  above" : "  below");
+            describe(blocks, world, loaded, x, y + dy, z, dy == 0 ? "  here" : dy > 0 ? "  above" : "  below", broken);
         }
         logQuads(blocks, x, y, z);
         if (loaded) {
@@ -217,7 +217,7 @@ final class FreeViewDebug {
     }
 
     private static void describe(ChunkBlocks blocks, net.minecraft.world.World world, boolean loaded, int x, int y, int z,
-        String what) {
+        String what, java.util.Set<Block> broken) {
         StringBuilder r = new StringBuilder(what).append(' ')
             .append(y)
             .append(": ");

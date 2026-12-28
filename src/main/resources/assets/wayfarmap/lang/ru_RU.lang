@@ -1292,3 +1292,6 @@ wayfarmap.test.auto.on=Авто: сам запускается и закрыва
 wayfarmap.test.n.mods=модов: %d
 wayfarmap.test.n.blocks=блоков: %d
 wayfarmap.test.n.kinds=видов: %d
+wayfarmap.files.damaged=Повреждённый файл %s сохранён с суффиксом .bad-.
+wayfarmap.files.newer=Файл %s создан более новой версией. Запись отключена.
+wayfarmap.files.unavailable=Не удалось прочитать %s. Изменения могут не сохраниться.

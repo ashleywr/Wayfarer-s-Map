@@ -11,6 +11,7 @@ import WayFarMap.client.integration.ProspectingLayer;
 import WayFarMap.client.map.ChunkLoadView;
 import WayFarMap.client.waypoint.ItemSprites;
 import WayFarMap.client.waypoint.WaypointManager;
+import WayFarMap.io.SafeFile;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -34,8 +35,17 @@ public final class WorldCleanup {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
-        World world = Minecraft.getMinecraft().theWorld;
-        if (world == last.get()) {
+        Minecraft mc = Minecraft.getMinecraft();
+        World world = mc.theWorld;
+        if (world != null && mc.thePlayer != null) {
+            SafeFile.Notice notice = SafeFile.pollNotice();
+            if (notice != null) {
+                String key = notice.state == SafeFile.State.DAMAGED ? "damaged"
+                    : notice.state == SafeFile.State.NEWER ? "newer" : "unavailable";
+                mc.thePlayer.addChatMessage(Lang.chat("wayfarmap.files." + key, notice.name));
+            }
+        }
+        if (world == last.get() && inWorld == (world != null)) {
             return;
         }
         if (inWorld) {
@@ -54,6 +64,7 @@ public final class WorldCleanup {
                 }
                 ChunkLoadView.reset();
                 WaypointManager.INSTANCE.unload();
+                SafeFile.endSession();
             }
         }
         last = new WeakReference<>(world);

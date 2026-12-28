@@ -1,5 +1,6 @@
 package WayFarMap.share;
 
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -9,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -190,13 +192,17 @@ public final class ShareNetwork {
             byte[] data = encoded;
             if (data == null) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                try (DataOutputStream out = new DataOutputStream(new DeflaterOutputStream(bytes))) {
+                Deflater compressor = new Deflater(Deflater.BEST_SPEED);
+                try (DataOutputStream out = new DataOutputStream(
+                    new BufferedOutputStream(new DeflaterOutputStream(bytes, compressor, 8192)))) {
                     out.writeShort(records.size());
                     for (ChunkRecord record : records) {
                         record.write(out);
                     }
                 } catch (IOException e) {
                     throw new IllegalStateException(e);
+                } finally {
+                    compressor.end();
                 }
                 data = bytes.toByteArray();
                 encoded = data;

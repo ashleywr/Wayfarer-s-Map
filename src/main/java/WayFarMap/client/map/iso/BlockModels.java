@@ -995,7 +995,7 @@ final class BlockModels {
                 tag.removeTag("x");
                 tag.removeTag("y");
                 tag.removeTag("z");
-                return tag.hashCode();
+                return ModelDataHash.of(tag);
             }
             io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
             packet.writePacketData(new net.minecraft.network.PacketBuffer(buffer));
@@ -1043,7 +1043,7 @@ final class BlockModels {
         tag.removeTag("x");
         tag.removeTag("y");
         tag.removeTag("z");
-        long hash = (long) tag.hashCode() * 31 + te.getClass()
+        long hash = ModelDataHash.of(tag) * 31 + te.getClass()
             .getName()
             .hashCode();
         // What the client was sent of it: the state a renderer draws from, which its saved data may not hold (a

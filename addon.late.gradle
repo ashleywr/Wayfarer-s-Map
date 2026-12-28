@@ -235,3 +235,8 @@ if (providers.gradleProperty('wayfarerDev').map { it.toBoolean() }.getOrElse(fal
         }
     }
 }
+
+// Exercise the platform-independent regression suite during the normal verification lifecycle.
+tasks.named('check') {
+    dependsOn tasks.named('storageChecks')
+}

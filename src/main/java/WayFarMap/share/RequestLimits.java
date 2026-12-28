@@ -72,14 +72,19 @@ final class RequestLimits {
 
     /** Count by player across reconnects, and expire all counters at midnight UTC. */
     static synchronized boolean backfill(UUID id, int limit, long now) {
+        return backfill(id, limit, now, 1);
+    }
+
+    static synchronized boolean backfill(UUID id, int limit, long now, int amount) {
+        if (amount <= 0 || amount > limit) return false;
         long today = now / 86400000L;
         if (today != day) {
             BACKFILL.clear();
             day = today;
         }
         int count = BACKFILL.getOrDefault(id, 0);
-        if (count >= limit) return false;
-        BACKFILL.put(id, count + 1);
+        if (count > limit - amount) return false;
+        BACKFILL.put(id, count + amount);
         return true;
     }
 

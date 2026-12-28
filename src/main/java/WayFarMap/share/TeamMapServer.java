@@ -109,6 +109,7 @@ public final class TeamMapServer {
     private UUID worldId;
     private final Set<UUID> modern = new HashSet<>();
     private final Map<UUID, UUID> maps = new HashMap<>();
+    private final Map<UUID, MapTransfer> lastUpload = new HashMap<>();
     private long serial;
     private long lastSave;
     private int tick;
@@ -215,6 +216,7 @@ public final class TeamMapServer {
         finishSync(id);
         modern.remove(id);
         maps.remove(id);
+        lastUpload.remove(id);
         capable.remove(id);
         waypointCapable.remove(id);
         uploadBudget.remove(id);
@@ -245,6 +247,7 @@ public final class TeamMapServer {
         worldId = null;
         modern.clear();
         maps.clear();
+        lastUpload.clear();
         capable.clear();
         waypointCapable.clear();
         knownTeams.clear();
@@ -395,6 +398,7 @@ public final class TeamMapServer {
             String old = knownTeams.get(id);
             if (!current.equals(old)) {
                 knownTeams.put(id, current);
+                lastUpload.remove(id);
                 finishSync(id);
                 if (old != null && !old.isEmpty()) {
                     // What the player shared stays with the player, not with the team left.
@@ -428,20 +432,38 @@ public final class TeamMapServer {
         return all;
     }
 
+    private void uploadResult(EntityPlayerMP player, ShareNetwork.Chunks message, int accepted, long retry) {
+        if (!message.extended || !message.backfill) return;
+        MapTransfer result = new MapTransfer(MapTransfer.UPLOAD_RESULT, message.dimension, message.serial, retry, accepted);
+        if (accepted > 0) lastUpload.put(player.getUniqueID(), result);
+        ShareNetwork.sendTo(result, player);
+    }
+
     private void onUpload(EntityPlayerMP player, ShareNetwork.Chunks message) {
         UUID id = player.getUniqueID();
-        if (!capable.contains(id) || !isActive()) return;
+        if (!capable.contains(id) || !isActive() || message.extended != modern.contains(id)) return;
+        if (message.extended && !maps.containsKey(id)) return;
         String teamId = mapGroup(player);
         // Chunks just mapped must be in the player's dimension; the map a player already had can be anywhere.
         if (teamId == null || !message.backfill && message.dimension != player.dimension) {
             return;
         }
         if (message.backfill && !net.minecraftforge.common.DimensionManager.isDimensionRegistered(message.dimension)) {
+            uploadResult(player, message, 0, -1);
             return;
         }
         int[] budget = uploadBudget.computeIfAbsent(id, k -> new int[1]);
         RequestLimits limits = RequestLimits.forConnection(player.playerNetServerHandler);
-        if (budget[0] >= MAX_UPLOADS_PER_SECOND || !limits.allowUpload(message.packedSize())) return;
+        if (!limits.allowUpload(message.packedSize())) {
+            uploadResult(player, message, 0, 1000);
+            return;
+        }
+        MapTransfer previous = lastUpload.get(id);
+        if (message.backfill && previous != null && previous.serial == message.serial
+            && previous.dimension == message.dimension) {
+            ShareNetwork.sendTo(previous, player);
+            return;
+        }
         if (!message.unpack(ChunkCodec.MAX_BYTES)) {
             if (limits.badUpload()) {
                 Log.LOGGER.warn("Ignoring malformed team map uploads from {} until reconnect", id);
@@ -450,14 +472,33 @@ public final class TeamMapServer {
         }
         int playerChunkX = (int) Math.floor(player.posX) >> 4, playerChunkZ = (int) Math.floor(player.posZ) >> 4;
         long now = System.currentTimeMillis();
+        int size = message.records.size();
+        if (size > MAX_UPLOADS_PER_SECOND - budget[0]) {
+            uploadResult(player, message, 0, 1000);
+            return;
+        }
+        budget[0] += size;
+        for (ChunkRecord record : message.records) {
+            if (!RequestLimits.withinBorder(record.chunkX, record.chunkZ)) {
+                uploadResult(player, message, 0, -1);
+                return;
+            }
+        }
+        if (message.backfill && !RequestLimits.backfill(id, Config.dailyBackfillChunks, now, size)) {
+            uploadResult(player, message, 0, 60000);
+            return;
+        }
         TeamStore store = store(teamId);
+        if (message.backfill && message.extended) {
+            for (ChunkRecord record : message.records) {
+                if (!store.canStore(message.dimension, record)) {
+                    uploadResult(player, message, 0, -1);
+                    return;
+                }
+            }
+        }
         List<ChunkRecord> accepted = new ArrayList<>();
         for (ChunkRecord record : message.records) {
-            if (budget[0]++ >= MAX_UPLOADS_PER_SECOND) {
-                break;
-            }
-            if (!RequestLimits.withinBorder(record.chunkX, record.chunkZ)) continue;
-            if (message.backfill && !RequestLimits.backfill(id, Config.dailyBackfillChunks, now)) break;
             if (!message.backfill && (Math.abs(record.chunkX - playerChunkX) > MAX_UPLOAD_DISTANCE
                 || Math.abs(record.chunkZ - playerChunkZ) > MAX_UPLOAD_DISTANCE)) {
                 continue;
@@ -468,6 +509,7 @@ public final class TeamMapServer {
                 accepted.add(record);
             }
         }
+        uploadResult(player, message, size, 0);
         if (accepted.isEmpty()) {
             return;
         }
@@ -858,6 +900,11 @@ public final class TeamMapServer {
             return new File(
                 new File(new File(dir, "dim" + key.dimension), key.layerFolder()),
                 "r." + key.rx + "." + key.rz + ".bin");
+        }
+
+        boolean canStore(int dimension, ChunkRecord record) {
+            return !region(new RegionKey(dimension, record.layer, record.chunkX >> REGION_SHIFT,
+                record.chunkZ >> REGION_SHIFT), true).noSave;
         }
 
         /** Keeps the chunk if it is newer than the team's version; returns whether it did. */

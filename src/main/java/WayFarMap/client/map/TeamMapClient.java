@@ -153,6 +153,7 @@ public final class TeamMapClient {
             } else if (message instanceof MapTransfer && modern && isActive()) {
                 MapTransfer transfer = (MapTransfer) message;
                 if (transfer.kind == MapTransfer.READY && transfer.mapId.equals(mapId)) ready = true;
+                if (transfer.kind == MapTransfer.UPLOAD_RESULT && backfill != null) backfill.result(transfer);
                 if (transfer.kind == MapTransfer.CHECKPOINT && receipt != null && receipt.serial == transfer.serial
                     && receipt.dimension == transfer.dimension) receipt.finish(transfer.count, transfer.stamp);
             } else if (message instanceof ShareNetwork.Chunks && isActive()) {
@@ -277,7 +278,7 @@ public final class TeamMapClient {
             return;
         }
         // What was mapped so far may still be only in memory: saved first, and the upload reads the files after.
-        backfill = new Backfill(worldDirectory, team, MapManager.INSTANCE.saveAll());
+        backfill = new Backfill(worldDirectory, team, modern, System.currentTimeMillis(), MapManager.INSTANCE.saveAll());
         Thread thread = new Thread(backfill, "WayFarMap team map upload");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
@@ -367,12 +368,21 @@ public final class TeamMapClient {
         private final File progressFile;
         private final List<Future<?>> saves;
         private final BlockingQueue<Object[]> ready = new ArrayBlockingQueue<>(256);
+        private final boolean confirm;
+        private final long cutoff;
+        private long serial = java.util.concurrent.ThreadLocalRandom.current().nextLong(Long.MAX_VALUE / 2);
+        private ShareNetwork.Chunks inFlight;
+        private long retryAt;
+        private volatile boolean skipped;
         volatile boolean cancelled;
 
-        Backfill(File worldDirectory, String team, List<Future<?>> saves) {
+        Backfill(File worldDirectory, String team, boolean confirm, long cutoff, List<Future<?>> saves) {
             this.worldDirectory = worldDirectory;
-            // "v2": the first version could skip chunks that weren't saved yet, so everything is sent once more.
-            this.progressFile = new File(worldDirectory, "team-" + team.replaceAll("[^a-zA-Z0-9_-]", "_") + ".v2.dat");
+            this.confirm = confirm;
+            this.cutoff = cutoff;
+            // Older clients advanced before acknowledgement, so start a fresh progress file.
+            this.progressFile = new File(worldDirectory, "team-" + team.replaceAll("[^a-zA-Z0-9_-]", "_")
+                + (confirm ? ".v3.dat" : ".v2.dat"));
             this.saves = saves;
         }
 
@@ -384,7 +394,7 @@ public final class TeamMapClient {
                 try {
                     save.get();
                 } catch (Exception e) {
-                    // A failed save is logged by the saver; its chunks go with the next upload.
+                    if (confirm) return;
                 }
             }
             Log.LOGGER.info("Team map: uploading the existing map from {}", worldDirectory);
@@ -432,7 +442,8 @@ public final class TeamMapClient {
         private int upload(Properties progress, int dimensionId, int layer, File dir, File biomeDir) {
             String key = "dim" + dimensionId + (layer < 0 ? ".surface" : ".cave" + layer);
             long since = parseLong(progress.getProperty(key));
-            long started = System.currentTimeMillis();
+            long started = confirm ? cutoff : System.currentTimeMillis();
+            skipped = false;
             File[] files = dir.listFiles(
                 file -> file.getName()
                     .startsWith("r.")
@@ -515,7 +526,7 @@ public final class TeamMapClient {
                 }
             }
             synchronized (this) {
-                if (!complete || cancelled) return count;
+                if (!complete || cancelled || skipped) return count;
                 progress.setProperty(key, String.valueOf(started));
                 try {
                     SafeFile.replace(progressFile, out ->
@@ -535,8 +546,44 @@ public final class TeamMapClient {
             }
         }
 
+        void result(MapTransfer reply) {
+            if (inFlight == null || reply.serial != inFlight.serial || reply.dimension != inFlight.dimension) return;
+            int sent = inFlight.records.size();
+            if (reply.count > sent) return;
+            if (reply.count == 0 && reply.stamp >= 0) {
+                retryAt = System.currentTimeMillis() + Math.min(60000, Math.max(100, reply.stamp));
+                return;
+            }
+            // Unregistered dimensions or read-only regions must not block other layers or advance this one.
+            if (reply.stamp < 0) skipped = true;
+            int remove = reply.stamp < 0 ? sent : reply.count;
+            for (int i = 0; i < remove; i++) ready.poll();
+            inFlight = null;
+        }
+
         /** Game thread: sends a few of the prepared chunks, one dimension per message. */
         void sendSome(int max) {
+            if (max <= 0) return;
+            if (confirm) {
+                long now = System.currentTimeMillis();
+                if (inFlight == null) {
+                    List<ChunkRecord> batch = new ArrayList<>();
+                    int dimension = 0;
+                    for (Object[] next : ready) {
+                        if (batch.size() >= max || !batch.isEmpty() && (Integer) next[0] != dimension) break;
+                        dimension = (Integer) next[0];
+                        batch.add((ChunkRecord) next[1]);
+                    }
+                    if (batch.isEmpty()) return;
+                    inFlight = new ShareNetwork.Chunks(dimension, batch, true).transfer(++serial, 0, 0);
+                    retryAt = 0;
+                }
+                if (now >= retryAt) {
+                    ShareNetwork.sendToServer(inFlight);
+                    retryAt = now + 10000;
+                }
+                return;
+            }
             List<ChunkRecord> part = new ArrayList<>();
             int dimensionId = 0;
             while (part.size() < max) {

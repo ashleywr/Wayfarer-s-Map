@@ -18,18 +18,24 @@ final class ChunkCodec {
 
     static final int MAX_PACKED = 64 * 1024;
     static final int MAX_RECORDS = 32;
+    static final int EXTENDED_RECORDS = 20;
+    static final int EXTENDED_BYTES = 2 + EXTENDED_RECORDS * (19 + 11 * ChunkRecord.AREA);
     static final int MAX_BYTES = 2 + MAX_RECORDS * (18 + 6 * ChunkRecord.AREA);
 
     private ChunkCodec() {}
 
     static byte[] encode(List<ChunkRecord> records) {
+        return encode(records, false);
+    }
+
+    static byte[] encode(List<ChunkRecord> records, boolean extended) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         Deflater compressor = new Deflater(Deflater.BEST_SPEED);
         try (DataOutputStream out = new DataOutputStream(
             new BufferedOutputStream(new DeflaterOutputStream(bytes, compressor, 8192)))) {
             out.writeShort(records.size());
             for (ChunkRecord record : records) {
-                record.write(out);
+                record.write(out, extended);
             }
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -41,8 +47,12 @@ final class ChunkCodec {
 
     /** No partial delivery. One extra byte distinguishes an exact fit from an oversized payload. */
     static List<ChunkRecord> decode(byte[] packed, int maxBytes) {
+        return decode(packed, maxBytes, false);
+    }
+
+    static List<ChunkRecord> decode(byte[] packed, int maxBytes, boolean extended) {
         if (packed == null || packed.length == 0 || packed.length > MAX_PACKED || maxBytes < 2) return null;
-        int limit = Math.min(maxBytes, MAX_BYTES);
+        int limit = Math.min(maxBytes, extended ? EXTENDED_BYTES : MAX_BYTES);
         byte[] raw = new byte[limit + 1];
         Inflater inflater = new Inflater();
         try {
@@ -57,10 +67,10 @@ final class ChunkCodec {
             if (inflater.getRemaining() != 0) return null;
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(raw, 0, size));
             int count = in.readUnsignedShort();
-            if (count < 1 || count > MAX_RECORDS) return null;
+            if (count < 1 || count > (extended ? EXTENDED_RECORDS : MAX_RECORDS)) return null;
             List<ChunkRecord> records = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
-                records.add(ChunkRecord.read(in));
+                records.add(ChunkRecord.read(in, extended));
             }
             return in.available() == 0 ? records : null;
         } catch (IOException | DataFormatException e) {

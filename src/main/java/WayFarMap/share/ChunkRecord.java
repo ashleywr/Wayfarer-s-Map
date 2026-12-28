@@ -21,6 +21,8 @@ public final class ChunkRecord {
     public final byte[] extra = new byte[AREA];
     /** Biome id + 1 per column (0 = unknown); null for cave layers. */
     public byte[] biomes;
+    public byte[] light;
+    public int[] bare;
 
     /** Treat a missing or nonsensical clock as uncalibrated. Bound shifts before adding untrusted times. */
     public static long clockOffset(long local, long remote) {
@@ -38,6 +40,14 @@ public final class ChunkRecord {
             if ((colors[i] >>> 24) != 0 || (previous.colors[i] >>> 24) == 0) continue;
             colors[i] = previous.colors[i];
             extra[i] = previous.extra[i];
+            if (previous.light != null) {
+                if (light == null) light = new byte[AREA];
+                light[i] = previous.light[i];
+            }
+            if (previous.bare != null) {
+                if (bare == null) bare = new int[AREA];
+                bare[i] = previous.bare[i];
+            }
             if (previous.biomes != null) {
                 if (biomes == null) biomes = new byte[AREA];
                 biomes[i] = previous.biomes[i];
@@ -46,6 +56,10 @@ public final class ChunkRecord {
     }
 
     public void write(DataOutput out) throws IOException {
+        write(out, false);
+    }
+
+    void write(DataOutput out, boolean extended) throws IOException {
         out.writeInt(chunkX);
         out.writeInt(chunkZ);
         out.writeByte(layer);
@@ -58,9 +72,18 @@ public final class ChunkRecord {
         if (biomes != null) {
             out.write(biomes);
         }
+        if (extended) {
+            out.writeByte((light == null ? 0 : 1) | (bare == null ? 0 : 2));
+            if (light != null) out.write(light);
+            if (bare != null) for (int color : bare) out.writeInt(color);
+        }
     }
 
     public static ChunkRecord read(DataInput in) throws IOException {
+        return read(in, false);
+    }
+
+    static ChunkRecord read(DataInput in, boolean extended) throws IOException {
         ChunkRecord record = new ChunkRecord();
         record.chunkX = in.readInt();
         record.chunkZ = in.readInt();
@@ -74,6 +97,18 @@ public final class ChunkRecord {
             record.biomes = new byte[AREA];
             in.readFully(record.biomes);
         }
+        if (extended) {
+            int flags = in.readUnsignedByte();
+            if ((flags & ~3) != 0) throw new IOException("Unknown map record flags");
+            if ((flags & 1) != 0) {
+                record.light = new byte[AREA];
+                in.readFully(record.light);
+            }
+            if ((flags & 2) != 0) {
+                record.bare = new int[AREA];
+                for (int i = 0; i < AREA; i++) record.bare[i] = in.readInt();
+            }
+        }
         if (record.layer < -1 || record.layer > 15) {
             throw new IOException("Bad map layer " + record.layer);
         }
@@ -84,6 +119,8 @@ public final class ChunkRecord {
     public int contentHash() {
         int hash = Arrays.hashCode(colors);
         hash = hash * 31 + Arrays.hashCode(extra);
+        hash = hash * 31 + Arrays.hashCode(light);
+        hash = hash * 31 + Arrays.hashCode(bare);
         return hash * 31 + (biomes != null ? Arrays.hashCode(biomes) : 0);
     }
 

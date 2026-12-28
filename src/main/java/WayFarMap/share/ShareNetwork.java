@@ -222,8 +222,9 @@ public final class ShareNetwork {
             return encoded == null ? 0 : encoded.length;
         }
 
-        boolean unpack(int maxBytes) {
-            List<ChunkRecord> decoded = ChunkCodec.decode(encoded, maxBytes);
+        boolean unpack() {
+            List<ChunkRecord> decoded = ChunkCodec.decode(encoded,
+                extended ? ChunkCodec.EXTENDED_BYTES : ChunkCodec.MAX_BYTES, extended);
             if (decoded == null) return false;
             records.clear();
             records.addAll(decoded);
@@ -232,7 +233,7 @@ public final class ShareNetwork {
 
         @Override
         public void toBytes(ByteBuf buf) {
-            if (encoded == null) encoded = ChunkCodec.encode(records);
+            if (encoded == null) encoded = ChunkCodec.encode(records, extended);
             byte[] data = encoded;
             buf.writeInt(dimension);
             buf.writeBoolean(backfill);
@@ -1133,7 +1134,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(Chunks message, MessageContext context) {
-            if (message.unpack(ChunkCodec.MAX_BYTES)) WayFarMap.proxy.receiveTeamMap(message);
+            if (message.unpack()) WayFarMap.proxy.receiveTeamMap(message);
             return null;
         }
     }

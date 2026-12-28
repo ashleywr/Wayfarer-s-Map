@@ -626,8 +626,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             return false;
         }
         MapRegion region = map.getRegion(rx, rz, true);
-        // Teammates send the surface as they see it, with grass and flowers: the map without them gets it only where
-        // it has nothing.
+        // Older senders have only one surface view. Use that as a fallback for missing plantless pixels.
         MapRegion plantlessRegion = map.plantless() != null ? map.plantless()
             .getRegion(rx, rz, true) : null;
         int localX = record.chunkX & (MapRegion.CHUNKS - 1), localZ = record.chunkZ & (MapRegion.CHUNKS - 1);
@@ -656,18 +655,18 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                     // The teammate hasn't seen this column: keep ours.
                     continue;
                 }
-                if (record.layer < 0) {
-                    region.setPixel(baseX + lx, baseZ + lz, color, record.extra[i] & 0xFF);
-                    if (plantlessRegion != null && (plantlessRegion.getPixel(baseX + lx, baseZ + lz) >>> 24) == 0) {
-                        // Only where we have nothing: the team's colors have the plants in them, and the
-                        // server's copy of our own chunks (newer by its time) would cover the plants up again.
-                        plantlessRegion.setPixel(baseX + lx, baseZ + lz, color, record.extra[i] & 0xFF);
+                int x = baseX + lx, z = baseZ + lz;
+                if (record.layer < 0) region.setPixel(x, z, color, record.extra[i] & 0xFF);
+                else region.setPixel(x, z, color);
+                if (record.light != null) region.setLight(x, z, record.light[i] & 0xFF);
+                if (plantlessRegion != null) {
+                    int bare = record.bare == null ? 0 : record.bare[i];
+                    if ((bare >>> 24) != 0 || (plantlessRegion.getPixel(x, z) >>> 24) == 0) {
+                        if ((bare >>> 24) == 0) bare = color;
+                        if (record.layer < 0) plantlessRegion.setPixel(x, z, bare, record.extra[i] & 0xFF);
+                        else plantlessRegion.setPixel(x, z, bare);
                     }
-                } else {
-                    region.setPixel(baseX + lx, baseZ + lz, color);
-                    if (plantlessRegion != null && (plantlessRegion.getPixel(baseX + lx, baseZ + lz) >>> 24) == 0) {
-                        plantlessRegion.setPixel(baseX + lx, baseZ + lz, color);
-                    }
+                    if (record.light != null) plantlessRegion.setLight(x, z, record.light[i] & 0xFF);
                 }
                 if (biomeRegion != null) {
                     // Teammates send the biome's id + 1 (0 for unknown); stored as this map's palette value.

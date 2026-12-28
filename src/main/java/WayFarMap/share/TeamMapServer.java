@@ -63,7 +63,7 @@ public final class TeamMapServer {
 
     private static final int REGION_SHIFT = 5;
     private static final int FILE_MAGIC = 0x57464D54;
-    private static final int FILE_VERSION = 2;
+    private static final int FILE_VERSION = 3;
     /** Upload sanity limits: chunks must be near the uploader, and not too many per second. */
     private static final int MAX_UPLOAD_DISTANCE = 96;
     private static final int MAX_UPLOADS_PER_SECOND = 400;
@@ -467,7 +467,7 @@ public final class TeamMapServer {
             ShareNetwork.sendTo(previous, player);
             return;
         }
-        if (!message.unpack(ChunkCodec.MAX_BYTES)) {
+        if (!message.unpack()) {
             if (limits.badUpload()) {
                 Log.LOGGER.warn("Ignoring malformed team map uploads from {} until reconnect", id);
             }
@@ -476,6 +476,7 @@ public final class TeamMapServer {
         int playerChunkX = (int) Math.floor(player.posX) >> 4, playerChunkZ = (int) Math.floor(player.posZ) >> 4;
         long now = System.currentTimeMillis();
         int size = message.records.size();
+        if (size > ShareNetwork.MAX_UPLOAD_RECORDS) return;
         if (size > MAX_UPLOADS_PER_SECOND - budget[0]) {
             uploadResult(player, message, 0, 1000);
             return;
@@ -518,28 +519,18 @@ public final class TeamMapServer {
         }
         // Teammates get it right away, wherever they are: their client files it under its dimension. The messages
         // are made once for all of them (each is compressed only once).
-        List<ShareNetwork.Chunks> parts = null;
+        ShareNetwork.Chunks legacy = null, extended = null;
         for (EntityPlayerMP mate : mapSharers(player)) {
-            if (mate != player && capable.contains(mate.getUniqueID())) {
-                if (parts == null) {
-                    parts = messages(message.dimension, accepted);
-                }
-                for (ShareNetwork.Chunks part : parts) {
-                    ShareNetwork.sendTo(part, mate);
-                }
+            if (mate == player || !capable.contains(mate.getUniqueID())) continue;
+            if (modern.contains(mate.getUniqueID())) {
+                if (!maps.containsKey(mate.getUniqueID())) continue;
+                if (extended == null) extended = new ShareNetwork.Chunks(message.dimension, accepted).transfer(0, 0, 0);
+                ShareNetwork.sendTo(extended, mate);
+            } else {
+                if (legacy == null) legacy = new ShareNetwork.Chunks(message.dimension, accepted);
+                ShareNetwork.sendTo(legacy, mate);
             }
         }
-    }
-
-    private static List<ShareNetwork.Chunks> messages(int dimension, List<ChunkRecord> records) {
-        List<ShareNetwork.Chunks> parts = new ArrayList<>();
-        for (int i = 0; i < records.size(); i += ShareNetwork.MAX_RECORDS) {
-            parts.add(
-                new ShareNetwork.Chunks(
-                    dimension,
-                    records.subList(i, Math.min(records.size(), i + ShareNetwork.MAX_RECORDS))));
-        }
-        return parts;
     }
 
     // ---------------------------------------------------------------- catching up
@@ -704,7 +695,7 @@ public final class TeamMapServer {
             }
             for (int i = 0; i < SYNC_MESSAGES_PER_TICK && !pending.isEmpty(); i++) {
                 List<ChunkRecord> part = new ArrayList<>();
-                while (part.size() < ShareNetwork.MAX_RECORDS && !pending.isEmpty()) {
+                while (part.size() < (confirm ? ChunkCodec.EXTENDED_RECORDS : ShareNetwork.MAX_RECORDS) && !pending.isEmpty()) {
                     part.add(pending.poll());
                 }
                 ShareNetwork.Chunks message = new ShareNetwork.Chunks(dimension, part);
@@ -1137,7 +1128,7 @@ public final class TeamMapServer {
                         out.writeLong(chunk.author.getMostSignificantBits());
                         out.writeLong(chunk.author.getLeastSignificantBits());
                         out.writeLong(chunk.received);
-                        chunk.record.write(out);
+                        chunk.record.write(out, true);
                     }
                 }
             });
@@ -1161,7 +1152,7 @@ public final class TeamMapServer {
                     for (int i = 0; i < count; i++) {
                         UUID author = new UUID(in.readLong(), in.readLong());
                         long received = version >= 2 ? in.readLong() : 0;
-                        ChunkRecord record = ChunkRecord.read(in);
+                        ChunkRecord record = ChunkRecord.read(in, version >= 3);
                         long now = System.currentTimeMillis();
                         if (record.time > now + 300000L) record.time = now;
                         region.chunks.put(

@@ -229,10 +229,10 @@ public final class TeamMapClient {
                 nextSave = now + 2000;
             }
         }
-        int budget = UPLOADS_PER_TICK;
+        int budget = modern ? 10 : UPLOADS_PER_TICK;
         if (!outgoing.isEmpty()) {
             List<ChunkRecord> part = new ArrayList<>();
-            while (part.size() < UPLOADS_PER_TICK && !outgoing.isEmpty()) {
+            while (part.size() < budget && !outgoing.isEmpty()) {
                 part.add(outgoing.poll());
             }
             ShareNetwork.Chunks upload = new ShareNetwork.Chunks(dimension, part);
@@ -317,6 +317,7 @@ public final class TeamMapClient {
         if (record == null) {
             return;
         }
+        if (modern) addDetails(record, region, map.plantless() == null ? null : map.plantless().getLoadedRegion(rx, rz));
         record.time = modern ? region.getChunkTime(chunkX & 31, chunkZ & 31) : System.currentTimeMillis();
         if (modern && (record.time <= 0 || backfill != null && backfill.confirmed(dimension, layer, record.time))) return;
         long key = ((long) chunkX << 36) ^ ((long) (chunkZ & 0xFFFFFFFL) << 4) ^ (layer + 1);
@@ -330,6 +331,17 @@ public final class TeamMapClient {
             outgoing.poll();
         }
         outgoing.add(record);
+    }
+
+    private static void addDetails(ChunkRecord record, MapRegion region, MapRegion bare) {
+        record.light = new byte[ChunkRecord.AREA];
+        if (bare != null) record.bare = new int[ChunkRecord.AREA];
+        int x = (record.chunkX & 31) << 4, z = (record.chunkZ & 31) << 4;
+        for (int i = 0; i < ChunkRecord.AREA; i++) {
+            int px = x + (i & 15), pz = z + (i >> 4);
+            record.light[i] = (byte) region.getLight(px, pz);
+            if (bare != null) record.bare[i] = bare.getPixel(px, pz);
+        }
     }
 
     /** The chunk of a region as a record (time not set), or null if nothing of it is explored. */
@@ -484,9 +496,13 @@ public final class TeamMapClient {
                 } catch (Exception e) {
                     continue;
                 }
-                MapRegion region, biomeRegion = null;
+                MapRegion region, biomeRegion = null, bare = null;
                 try {
                     region = MapRegion.read(file, rx, rz);
+                    if (confirm) {
+                        File bareFile = MapRegion.getFile(new File(dir, MapDimension.PLANTLESS_FOLDER), rx, rz);
+                        if (bareFile.isFile()) bare = MapRegion.read(bareFile, rx, rz);
+                    }
                     File biomeFile = biomeDir != null ? MapRegion.getFile(biomeDir, rx, rz) : null;
                     if (biomeFile != null && biomeFile.isFile()) {
                         biomeRegion = MapRegion.read(biomeFile, rx, rz);
@@ -513,6 +529,7 @@ public final class TeamMapClient {
                         if (record == null) {
                             continue;
                         }
+                        if (confirm) addDetails(record, region, bare);
                         record.time = time;
                         try {
                             while (!ready.offer(new Object[] { dimensionId, record }, 1, TimeUnit.SECONDS)) {

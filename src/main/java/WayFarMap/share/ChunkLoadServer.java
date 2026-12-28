@@ -107,6 +107,8 @@ public final class ChunkLoadServer {
         final Map<Long, EntityPlayerMP> watched = new HashMap<>();
         /** Chunks the mods were only told the player watches (it couldn't be made a watcher): told it stops after. */
         final Map<Long, EntityPlayerMP> told = new HashMap<>();
+        final Set<Class<?>> failedTiles = new HashSet<>();
+        int packetErrors;
         /**
          * Chunks picked on the world map ({@link #pack}), or null: then only they are mapped, and loaded with the
          * ring of chunks around them that the game needs to finish them (trees, ores).
@@ -1146,7 +1148,10 @@ public final class ChunkLoadServer {
                         player.playerNetServerHandler.sendPacket(packet);
                     }
                 } catch (RuntimeException e) {
-                    // A tile entity that can't describe itself: drawn as its block.
+                    job.packetErrors++;
+                    if (job.failedTiles.add(tileEntity.getClass())) {
+                        WayFarMap.LOG.warn("Chunkload could not send " + tileEntity.getClass().getName(), e);
+                    }
                 }
             }
             tellWatched(world, player, chunk);
@@ -1217,6 +1222,9 @@ public final class ChunkLoadServer {
             unwatchAll(job);
             save();
             EntityPlayerMP player = online(job.player);
+            if (job.packetErrors > 0) {
+                WayFarMap.LOG.warn("Chunkload {} skipped {} tile packets", job.id, job.packetErrors);
+            }
             long seconds = (System.currentTimeMillis() - job.started) / 1000;
             // Chunks that could not be loaded stay queued on the map otherwise.
             ended(player, job.seq, true);

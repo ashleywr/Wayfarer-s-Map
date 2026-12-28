@@ -72,10 +72,11 @@ public final class ChunkLoadServer {
     private static final class Job {
 
         final UUID player;
-        final int dimension, centerX, centerZ, radius;
-        final boolean with3d;
+        final int dimension, centerX, centerZ;
+        int radius, pickDelay, added;
+        boolean with3d;
         /** {@code /wf regionload}: only chunks saved in the world's region files, none generated. */
-        final boolean savedOnly;
+        boolean savedOnly;
         final int id;
         /** Chunks per side of a batch (mapped); a ring of one more is sent around it for their neighbours. */
         final int batch;
@@ -137,9 +138,7 @@ public final class ChunkLoadServer {
             this.started = started;
             this.batch = Math.max(2, batch);
             this.selected = selected;
-            if (selected != null) {
-                selectionOrder();
-            } else if (!full) {
+            if (selected == null && !full) {
                 this.order = spiral((radius + this.batch - 1) / this.batch, radius, this.batch);
                 long side = 2L * radius + 1;
                 this.total = side * side;
@@ -184,6 +183,7 @@ public final class ChunkLoadServer {
 
         /** A picked chunks job's batches: those holding a picked chunk, nearest first. */
         void selectionOrder() {
+            radius = selected.radius(centerX, centerZ);
             java.util.Set<Long> cells = new java.util.HashSet<>();
             selected.forEach(chunk -> {
                 int i = Math.floorDiv(unpackX(chunk) - centerX + batch / 2, batch);
@@ -207,11 +207,11 @@ public final class ChunkLoadServer {
         }
 
         /** Picked chunks in the batch. */
-        int selectedIn(int[] inner) {
+        int finishSelection(int[] inner) {
             int count = 0;
             for (int x = inner[0]; x <= inner[2]; x++) {
                 for (int z = inner[1]; z <= inner[3]; z++) {
-                    if (selected.contains(pack(x, z))) {
+                    if (selected.remove(pack(x, z))) {
                         count++;
                     }
                 }
@@ -260,7 +260,10 @@ public final class ChunkLoadServer {
     /** The last pick number each player's map sent ({@link ShareNetwork.LoadChunks#seq}). */
     private final Map<UUID, Integer> lastSeq = new HashMap<>();
     /** Progress is saved this often while jobs run, so they go on after a restart. */
-    private static final long SAVE_MS = 5000;
+    private static final long SAVE_MS = 30000;
+    private boolean savePending;
+    private boolean readOnly;
+    private CompletableFuture<Boolean> writing;
     private long lastSave;
     private int nextJob;
     private final Queue<Object[]> inbox = new ConcurrentLinkedQueue<>();
@@ -787,6 +790,11 @@ public final class ChunkLoadServer {
         if (!scans.isEmpty()) {
             continueScans();
         }
+        if (writing != null && writing.isDone()) {
+            if (!writing.getNow(false)) savePending = true;
+            writing = null;
+        }
+        if (savePending && System.currentTimeMillis() - lastSave >= SAVE_MS) save();
         if (jobs.isEmpty() && inbox.isEmpty()) {
             return;
         }
@@ -834,6 +842,7 @@ public final class ChunkLoadServer {
     private void pick(EntityPlayerMP player, ShareNetwork.LoadChunks message) {
         if (!mayLoad(player)) {
             player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.not_allowed"));
+            ended(player, message.seq, false);
             return;
         }
         Job old = jobs.get(player.getUniqueID());
@@ -844,68 +853,43 @@ public final class ChunkLoadServer {
             return;
         }
         lastSeq.put(player.getUniqueID(), Math.max(seqOf(player), message.seq));
-        ChunkSet chunks = new ChunkSet();
-        if (old != null && old.selected != null && old.dimension == player.dimension && old.order != null) {
-            // What the old job hasn't mapped yet: the batch being done and those after it.
-            for (int n = old.index; n < old.batches(); n++) {
-                int[] inner = old.inner(n);
-                for (int x = inner[0]; x <= inner[2]; x++) {
-                    for (int z = inner[1]; z <= inner[3]; z++) {
-                        if (old.selected.contains(pack(x, z))) {
-                            chunks.add(pack(x, z));
-                        }
-                    }
-                }
-            }
+        Job job = old;
+        if (job == null || job.pickDelay == 0) {
+            if (old != null) pause(old);
+            job = new Job(
+                player.getUniqueID(),
+                player.dimension,
+                (int) Math.floor(player.posX) >> 4,
+                (int) Math.floor(player.posZ) >> 4,
+                1,
+                old != null && old.with3d,
+                (int) (System.nanoTime() & 0x7FFFFFFF),
+                System.currentTimeMillis(),
+                Config.chunkloadBatch,
+                old == null || old.savedOnly,
+                false,
+                old == null ? new ChunkSet() : old.selected);
+            job.ownerName = player.getCommandSenderName();
+            jobs.put(job.player, job);
+        }
+        job.seq = message.seq;
+        job.pickDelay = 10;
+        if (!message.remove) {
+            job.with3d |= message.with3d;
+            job.savedOnly &= message.savedOnly;
         }
         for (long chunk : message.chunks) {
+            int x = unpackX(chunk), z = unpackZ(chunk);
+            if (!RequestLimits.withinBorder(x - 1, z - 1) || !RequestLimits.withinBorder(x + 1, z + 1)) continue;
             if (message.remove) {
-                chunks.remove(chunk);
+                job.selected.remove(chunk);
             } else {
-                chunks.add(chunk);
+                job.selected.add(chunk);
+                job.added++;
             }
         }
-        if (old != null) {
-            jobs.remove(old.player);
-            release(old, old.previousOuter, null);
-            release(old, old.loading, null);
-            unwatchAll(old);
-        }
-        if (chunks.isEmpty()) {
-            save();
-            ended(player, message.seq, false);
-            if (old != null && old.selected != null) {
-                player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.picked_none"));
-            }
-            return;
-        }
-        // For the 3D map too if these chunks or those still waiting were asked for it.
-        boolean with3d = message.with3d || old != null && old.selected != null && old.with3d;
-        // Nothing generated if these picks and those still waiting are all from the world's saved chunks.
-        boolean savedOnly = message.savedOnly && (old == null || old.selected == null || old.savedOnly);
-        int cx = (int) Math.floor(player.posX) >> 4, cz = (int) Math.floor(player.posZ) >> 4;
-        int radius = chunks.radius(cx, cz);
-        Job job = new Job(
-            player.getUniqueID(),
-            player.dimension,
-            cx,
-            cz,
-            radius,
-            with3d,
-            (int) (System.nanoTime() & 0x7FFFFFFF),
-            System.currentTimeMillis(),
-            Config.chunkloadBatch,
-            savedOnly,
-            false,
-            chunks);
-        job.seq = message.seq;
-        job.ownerName = player.getCommandSenderName();
-        jobs.put(job.player, job);
-        save();
-        if (!message.remove) {
-            player.addChatMessage(
-                new ChatComponentTranslation("wayfarmap.chunkload.picked", message.chunks.length, chunks.size()));
-        }
+        job.total = job.selected.size();
+        savePending = true;
     }
 
     /** The last pick number the player's map sent, 0 if none. */
@@ -938,6 +922,19 @@ public final class ChunkLoadServer {
 
     private void work(Job job, long end) {
         EntityPlayerMP player = online(job.player);
+        if (job.pickDelay > 0) {
+            if (--job.pickDelay > 0) return;
+            if (job.selected.isEmpty()) {
+                jobs.remove(job.player);
+                ended(player, job.seq, false);
+                if (player != null) player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.picked_none"));
+                return;
+            }
+            job.selectionOrder();
+            if (player != null && job.added > 0) {
+                player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.picked", job.added, job.total));
+            }
+        }
         if (player == null) {
             // Goes on when the player is back (the batch is sent again: the client lost it).
             job.waiting = false;
@@ -1188,13 +1185,14 @@ public final class ChunkLoadServer {
     private void batchDone(Job job) {
         job.waiting = false;
         int[] inner = job.inner(job.index);
-        job.done += job.selected != null ? job.selectedIn(inner)
+        job.done += job.selected != null ? job.finishSelection(inner)
             : (long) (inner[2] - inner[0] + 1) * (inner[3] - inner[1] + 1);
         // The batch before is let go (this one stays: the next one needs its ring).
         release(job, job.previousOuter, job.loading);
         job.previousOuter = job.loading;
         job.loading = null;
         job.index++;
+        savePending = true;
         // Now and then, not every few batches: /wf regionload passes many empty ones a tick.
         if (System.currentTimeMillis() - lastSave >= SAVE_MS) {
             save();
@@ -1525,6 +1523,9 @@ public final class ChunkLoadServer {
     // ---------------------------------------------------------------- saved between server starts
 
     public void start() {
+        readOnly = false;
+        savePending = false;
+        lastSave = System.currentTimeMillis();
         jobs.clear();
         HEADERS.clear();
         touched.clear();
@@ -1533,7 +1534,7 @@ public final class ChunkLoadServer {
         scans.clear();
         inbox.clear();
         File file = file();
-        if (file == null || !file.isFile()) {
+        if (file == null || java.nio.file.Files.notExists(file.toPath())) {
             return;
         }
         try (InputStream in = new FileInputStream(file)) {
@@ -1558,17 +1559,33 @@ public final class ChunkLoadServer {
                 job.ownerName = tag.getString("ownerName");
                 job.index = tag.getInteger("index");
                 job.done = tag.getLong("done");
+                if (job.selected != null) {
+                    if (job.selected.isEmpty()) continue;
+                    job.selectionOrder();
+                    if (tag.hasKey("pickedRegions")) {
+                        // Only the remaining chunks were saved. Their order starts at zero.
+                        job.index = 0;
+                        job.total += job.done;
+                    } else {
+                        // Legacy jobs included the chunks already processed.
+                        for (int i = 0; i < Math.min(job.index, job.batches()); i++) job.finishSelection(job.inner(i));
+                    }
+                }
                 if (job.full || job.index < job.batches()) {
                     jobs.put(job.player, job);
                 }
             }
         } catch (IOException | RuntimeException e) {
+            readOnly = true;
             WayFarMap.LOG.warn("Could not read " + file, e);
         }
     }
 
     public void stop() {
+        lastSave = 0;
         save();
+        if (writing != null) writing.join();
+        writing = null;
         jobs.values()
             .forEach(ChunkLoadServer::unwatchAll);
         jobs.clear();
@@ -1585,7 +1602,14 @@ public final class ChunkLoadServer {
     }
 
     private void save() {
-        lastSave = System.currentTimeMillis();
+        if (readOnly) return;
+        long now = System.currentTimeMillis();
+        if (now - lastSave < SAVE_MS) {
+            savePending = true;
+            return;
+        }
+        lastSave = now;
+        savePending = false;
         File file = file();
         if (file == null) {
             return;
@@ -1607,6 +1631,7 @@ public final class ChunkLoadServer {
             tag.setBoolean("savedOnly", job.savedOnly);
             tag.setBoolean("full", job.full);
             if (job.selected != null) {
+                if (job.selected.isEmpty()) continue;
                 tag.setIntArray("pickedRegions", job.selected.snapshot());
             }
             tag.setInteger("index", job.index);
@@ -1615,11 +1640,15 @@ public final class ChunkLoadServer {
         }
         NBTTagCompound root = new NBTTagCompound();
         root.setTag("jobs", list);
-        try {
-            SafeFile.replace(file, out -> CompressedStreamTools.writeCompressed(root, out));
-        } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not save " + file, e);
-        }
+        writing = CompletableFuture.supplyAsync(() -> {
+            try {
+                SafeFile.replace(file, out -> CompressedStreamTools.writeCompressed(root, out));
+                return true;
+            } catch (IOException | RuntimeException e) {
+                WayFarMap.LOG.warn("Could not save " + file, e);
+                return false;
+            }
+        }, TeamMapServer.WRITER);
     }
 
     private static File file() {

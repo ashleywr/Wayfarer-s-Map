@@ -75,7 +75,7 @@ public final class TeamMapServer {
      * Region files are written here, not on the server thread: a save of many changed regions (a teammate uploading
      * a big map) would otherwise lag the server. One thread, so writes of the same file never overlap.
      */
-    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(r -> {
+    static final ExecutorService WRITER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "WayFarMap team map saver");
         thread.setDaemon(true);
         return thread;

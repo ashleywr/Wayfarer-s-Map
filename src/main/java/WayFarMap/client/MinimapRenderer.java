@@ -75,12 +75,12 @@ public class MinimapRenderer {
     /** Left of the minimap on a screen this wide (GUI pixels of the HUD). */
     public static int left(int screenWidth) {
         return MARGIN
-            + (int) Math.round(Config.minimapX * Math.max(0, screenWidth - 2 * MARGIN - Config.minimapSize.get()));
+            + (int) Math.round(Config.minimapPosition.x() * Math.max(0, screenWidth - 2 * MARGIN - Config.minimapSize.get()));
     }
 
     /** Top of the minimap on a screen this high. */
     public static int top(int screenHeight) {
-        return MARGIN + (int) Math.round(Config.minimapY * Math.max(0, screenHeight - 2 * MARGIN - boxHeight()));
+        return MARGIN + (int) Math.round(Config.minimapPosition.y() * Math.max(0, screenHeight - 2 * MARGIN - boxHeight()));
     }
 
     /**

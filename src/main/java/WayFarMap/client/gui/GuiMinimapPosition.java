@@ -74,7 +74,7 @@ public class GuiMinimapPosition extends GuiScreen {
             centeredX = freeX > 0 && dx * 2 == freeX;
             centeredY = freeY > 0 && dy * 2 == freeY;
         }
-        Config.PositionOption.set(freeX > 0 ? dx / (double) freeX : 0, freeY > 0 ? dy / (double) freeY : 0);
+        Config.minimapPosition.set(freeX > 0 ? dx / (double) freeX : 0, freeY > 0 ? dy / (double) freeY : 0);
     }
 
     /** The offset pulled onto 0, the end of the room or its middle when it is near one of them. */
@@ -94,11 +94,7 @@ public class GuiMinimapPosition extends GuiScreen {
     @Override
     protected void actionPerformed(GuiButton button) {
         if (button.id == ID_RESET) {
-            for (Config.Option option : Config.OPTIONS) {
-                if (option instanceof Config.PositionOption) {
-                    option.reset();
-                }
-            }
+            Config.minimapPosition.reset();
         } else if (button.id == ID_DONE) {
             mc.displayGuiScreen(parent);
         }

@@ -93,7 +93,7 @@ public class Config {
      * Where the minimap is: 0 puts it at the left (top) edge of the screen, 1 at the right (bottom) one, in between
      * anywhere on the way. Kept as a share of the free room, so it stays on screen at any window size.
      */
-    public static double minimapX = 1.0, minimapY = 0.0;
+    public static final PositionOption minimapPosition;
     public static final ChoiceOption minimapZoom;
     public static final BoolOption minimapShowCoordinates;
     public static final BoolOption minimapShowBiome;
@@ -405,7 +405,7 @@ public class Config {
         parent(null);
         minimapEnabled = bool(c, "enabled", "Show the minimap on the HUD.", true);
         parent(minimapEnabled);
-        add(new PositionOption(c, "position", 1.0, 0.0));
+        minimapPosition = add(new PositionOption(c, "position", 1.0, 0.0));
         minimapSize = integer(c, "size", "Minimap size in GUI pixels.", 100, 48, 256, 4);
         group("mapView");
         parent(minimapEnabled);
@@ -1957,16 +1957,6 @@ public class Config {
         }
     }
 
-    private static void takeOver(BoolOption group) {
-        if (group.get()) return;
-        for (Option option : OPTIONS) {
-            if (!(option instanceof BoolOption)) continue;
-            BoolOption world = (BoolOption) option;
-            if (world.own == group) world.minimapValue.set(world.get());
-        }
-        group.set(true);
-    }
-
     /** The grid button and key: turns the chunk borders on and off. */
     public static void toggleChunkGrid() {
         chunkGrid.toggle();
@@ -2085,10 +2075,14 @@ public class Config {
         private boolean value;
         private BoolOption exclusive;
         private BoolOption own, minimapValue;
+        private final Runnable onToggle;
+        private List<BoolOption> members;
 
         private void onMinimap(BoolOption own, BoolOption minimapValue) {
             this.own = own;
             this.minimapValue = minimapValue;
+            if (own.members == null) own.members = new ArrayList<>();
+            own.members.add(this);
         }
 
         private boolean forMap(boolean minimap) {
@@ -2100,8 +2094,9 @@ public class Config {
             other.exclusive = this;
         }
 
-        BoolOption(String category, String key, String comment, boolean defaultValue) {
+        BoolOption(String category, String key, String comment, boolean defaultValue, Runnable onToggle) {
             super(category, key, comment);
+            this.onToggle = onToggle;
             this.defaultValue = defaultValue;
             this.value = defaultValue;
         }
@@ -2113,14 +2108,17 @@ public class Config {
         /** On the first independent change, copy the group's current world map settings. */
         public boolean toggleMinimap() {
             if (own == null) throw new IllegalStateException(key + " has no minimap setting");
-            takeOver(own);
+            if (!own.get()) {
+                for (BoolOption world : own.members) world.minimapValue.set(world.get());
+                own.set(true);
+            }
             minimapValue.toggle();
             return minimapValue.get();
         }
 
         public void toggle() {
             set(!value);
-            Config.save();
+            onToggle.run();
         }
 
         public void set(boolean value) {
@@ -2350,22 +2348,32 @@ public class Config {
     }
 
     /**
-     * Where the minimap is on screen ({@link #minimapX}, {@link #minimapY}), saved as {@code <key>X} and
+     * Where the minimap is on screen in fractions of the available space, saved as {@code <key>X} and
      * {@code <key>Y}; the settings screen opens a screen to drag it around.
      */
     public static class PositionOption extends Option {
 
         public final double defaultX, defaultY;
+        private double x, y;
+
+        public double x() {
+            return x;
+        }
+
+        public double y() {
+            return y;
+        }
 
         PositionOption(String category, String key, double defaultX, double defaultY) {
             super(category, key, "Minimap position: 0 = left (top) edge of the screen, 1 = right (bottom) edge.");
             this.defaultX = defaultX;
             this.defaultY = defaultY;
+            reset();
         }
 
-        public static void set(double x, double y) {
-            minimapX = Math.max(0, Math.min(1, x));
-            minimapY = Math.max(0, Math.min(1, y));
+        public void set(double x, double y) {
+            this.x = Math.max(0, Math.min(1, x));
+            this.y = Math.max(0, Math.min(1, y));
         }
 
         @Override
@@ -2379,8 +2387,8 @@ public class Config {
 
         @Override
         void save(Configuration configuration) {
-            setIfChanged(configuration.get(category, key + "X", defaultX, comment, 0, 1), minimapX);
-            setIfChanged(configuration.get(category, key + "Y", defaultY, comment, 0, 1), minimapY);
+            setIfChanged(configuration.get(category, key + "X", defaultX, comment, 0, 1), this.x);
+            setIfChanged(configuration.get(category, key + "Y", defaultY, comment, 0, 1), this.y);
         }
 
         @Override
@@ -2390,7 +2398,7 @@ public class Config {
 
         @Override
         public boolean isDefault() {
-            return Math.abs(minimapX - defaultX) < 1e-4 && Math.abs(minimapY - defaultY) < 1e-4;
+            return Math.abs(this.x - defaultX) < 1e-4 && Math.abs(this.y - defaultY) < 1e-4;
         }
     }
 
@@ -2466,7 +2474,7 @@ public class Config {
     }
 
     private static BoolOption bool(String category, String key, String comment, boolean def) {
-        return add(new BoolOption(category, key, comment, def));
+        return add(new BoolOption(category, key, comment, def, Config::save));
     }
 
     private static IntOption integer(String category, String key, String comment, int def, int min, int max, int step) {

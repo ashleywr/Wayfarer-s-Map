@@ -8,10 +8,13 @@ import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import net.minecraft.command.CommandBase;
@@ -29,8 +32,8 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.storage.RegionFileCache;
 import net.minecraft.world.gen.ChunkProviderServer;
+import net.minecraft.world.storage.ThreadedFileIOBase;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkWatchEvent;
@@ -100,8 +103,6 @@ public final class ChunkLoadServer {
         final Map<Long, EntityPlayerMP> watched = new HashMap<>();
         /** Chunks the mods were only told the player watches (it couldn't be made a watcher): told it stops after. */
         final Map<Long, EntityPlayerMP> told = new HashMap<>();
-        /** {@link #savedOnly}: which region files are there, by region key (looked at once each). */
-        final Map<Long, Boolean> regionFiles = new HashMap<>();
         /**
          * Chunks picked on the world map ({@link #pack}), or null: then only they are mapped, and loaded with the
          * ring of chunks around them that the game needs to finish them (trees, ores).
@@ -536,7 +537,38 @@ public final class ChunkLoadServer {
         inbox.add(new Object[] { player.getUniqueID(), message });
     }
 
-    /** Region files per tick a scan answers ({@link ShareNetwork.SavedScan}): the region cache holds 256 files. */
+    private static final RegionHeaders HEADERS = new RegionHeaders();
+    private final Set<File> touched = new HashSet<>();
+    private final Set<File> thisTick = new HashSet<>();
+    private CompletableFuture<Void> draining;
+
+    /** Each load can open an Anvil file. Leave headroom for normal play and wait off the tick thread. */
+    private boolean allowLoad(WorldServer world, int x, int z) {
+        if (draining != null) {
+            if (!draining.isDone()) return false;
+            if (!draining.isCompletedExceptionally()) touched.clear();
+            draining = null;
+        }
+        File region = new File(world.getChunkSaveLocation(), (x >> 5) + "." + (z >> 5));
+        if (thisTick.contains(region)) return true;
+        if (thisTick.size() >= 4) return false;
+        if (!touched.contains(region) && touched.size() >= 200) {
+            draining = CompletableFuture.runAsync(() -> {
+                try {
+                    ThreadedFileIOBase.threadedIOInstance.waitForFinish();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new java.util.concurrent.CompletionException(e);
+                }
+            });
+            return false;
+        }
+        thisTick.add(region);
+        touched.add(region);
+        return true;
+    }
+
+    /** Region files per tick a scan answers. */
     private static final int SCAN_PER_TICK = 16;
 
     /** Scans of all region files going on, by player: {dimension, regions left, region count}. */
@@ -605,21 +637,11 @@ public final class ChunkLoadServer {
         answer.dimension = dimension;
         answer.regionX = rx;
         answer.regionZ = rz;
-        File file = new File(new File(folder, "region"), "r." + rx + "." + rz + ".mca");
-        // Region files that aren't there are not made (the region cache would create them).
-        net.minecraft.world.chunk.storage.RegionFile region = file.isFile() && file.length() > 0
-            ? RegionFileCache.createOrLoadRegionFile(folder, rx * 32, rz * 32)
-            : null;
+        RegionHeaders.Header region = HEADERS.read(folder, rx, rz);
         for (int lz = 0; lz < 32; lz++) {
             for (int lx = 0; lx < 32; lx++) {
                 boolean saved = world.theChunkProviderServer.chunkExists(rx * 32 + lx, rz * 32 + lz);
-                if (!saved && region != null) {
-                    try {
-                        saved = region.isChunkSaved(lx, lz);
-                    } catch (RuntimeException e) {
-                        saved = false;
-                    }
-                }
+                if (!saved && region != null) saved = region.contains(lx, lz);
                 if (saved) {
                     int bit = lz * 32 + lx;
                     answer.bits[bit >> 6] |= 1L << (bit & 63);
@@ -707,6 +729,7 @@ public final class ChunkLoadServer {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
+        thisTick.clear();
         tellAllowed();
         if (!scans.isEmpty()) {
             continueScans();
@@ -936,11 +959,12 @@ public final class ChunkLoadServer {
         int width = outer[2] - outer[0] + 1, count = width * (outer[3] - outer[1] + 1);
         while (job.loadingAt < count && System.nanoTime() < end) {
             int x = outer[0] + job.loadingAt % width, z = outer[1] + job.loadingAt / width;
-            if (job.savedOnly && !isSaved(job, world, x, z) || job.selected != null && !job.nearSelected(x, z)) {
+            if (job.savedOnly && !isSaved(world, x, z) || job.selected != null && !job.nearSelected(x, z)) {
                 // Never saved (nothing to map there, nothing is generated), or not near a picked chunk.
                 job.loadingAt++;
                 continue;
             }
+            if (!allowLoad(world, x, z)) break;
             try {
                 // Generated (and decorated once its neighbours are there) if it wasn't yet.
                 provider.loadChunk(x, z);
@@ -954,7 +978,7 @@ public final class ChunkLoadServer {
             return false;
         }
         send(job, player, world, outer);
-        return true;
+        return job.loading == null || job.waiting;
     }
 
     /** Sends the batch's chunks as the game sends them, their tile entities, then the batch itself. */
@@ -964,12 +988,13 @@ public final class ChunkLoadServer {
         long reloadStart = System.nanoTime();
         for (int z = outer[1]; z <= outer[3]; z++) {
             for (int x = outer[0]; x <= outer[2]; x++) {
-                if (job.savedOnly && !isSaved(job, world, x, z) || job.selected != null && !job.nearSelected(x, z)) {
+                if (job.savedOnly && !isSaved(world, x, z) || job.selected != null && !job.nearSelected(x, z)) {
                     continue;
                 }
                 if (!world.theChunkProviderServer.chunkExists(x, z)) {
                     // Loaded in an earlier tick and let go since (the server unloads chunks no player is near):
                     // loaded again (from disk now), or it would be missing on the map.
+                    if (!allowLoad(world, x, z)) return;
                     try {
                         world.theChunkProviderServer.loadChunk(x, z);
                         reloaded++;
@@ -1130,27 +1155,12 @@ public final class ChunkLoadServer {
      * Whether the chunk is in the world already: loaded, or saved in its region file. Region files that aren't there
      * are not made (the game's region cache would create them).
      */
-    private static boolean isSaved(Job job, WorldServer world, int x, int z) {
+    private static boolean isSaved(WorldServer world, int x, int z) {
         if (world.theChunkProviderServer.chunkExists(x, z)) {
             return true;
         }
-        File folder = world.getChunkSaveLocation();
-        long key = ((long) (x >> 5) << 32) | ((z >> 5) & 0xFFFFFFFFL);
-        Boolean there = job.regionFiles.get(key);
-        if (there == null) {
-            File file = new File(new File(folder, "region"), "r." + (x >> 5) + "." + (z >> 5) + ".mca");
-            there = file.isFile() && file.length() > 0;
-            job.regionFiles.put(key, there);
-        }
-        if (!there) {
-            return false;
-        }
-        try {
-            return RegionFileCache.createOrLoadRegionFile(folder, x, z)
-                .isChunkSaved(x & 31, z & 31);
-        } catch (RuntimeException e) {
-            return false;
-        }
+        RegionHeaders.Header header = HEADERS.read(world.getChunkSaveLocation(), x >> 5, z >> 5);
+        return header != null && header.contains(x, z);
     }
 
     /**
@@ -1435,6 +1445,11 @@ public final class ChunkLoadServer {
 
     public void start() {
         jobs.clear();
+        HEADERS.clear();
+        touched.clear();
+        thisTick.clear();
+        draining = null;
+        scans.clear();
         inbox.clear();
         File file = file();
         if (file == null || !file.isFile()) {
@@ -1474,6 +1489,11 @@ public final class ChunkLoadServer {
         jobs.values()
             .forEach(ChunkLoadServer::unwatchAll);
         jobs.clear();
+        HEADERS.clear();
+        touched.clear();
+        thisTick.clear();
+        draining = null;
+        scans.clear();
         inbox.clear();
         toldAllowed.clear();
         lastSeq.clear();

@@ -52,6 +52,8 @@ public final class WirelessServer {
     private WirelessServer() {}
 
     public void stop() {
+        tick = 0;
+        broken = false;
         inbox.clear();
         capable.clear();
         sent.clear();

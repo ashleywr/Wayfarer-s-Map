@@ -249,6 +249,7 @@ public class Config {
     public static int chunkloadServerMs = 20;
     /** Server: every player's map goes into one shared map, whatever their team. Waypoints stay per team. */
     public static boolean shareMapWithEveryone;
+    public static int maxChunkloadRadius = 512;
     public static int dailyBackfillChunks = 200000;
     /** Server: when the shared map is first used, the maps teams gathered before are copied into it. */
     public static boolean mergeTeamMapsIntoShared = true;
@@ -1944,6 +1945,16 @@ public class Config {
         parent(null);
         integer(
             c,
+            "maxChunkloadRadius",
+            "Server only: maximum numeric chunkload or regionload radius in chunks.",
+            512,
+            1,
+            2048,
+            1,
+            () -> maxChunkloadRadius,
+            v -> maxChunkloadRadius = v);
+        integer(
+            c,
             "dailyBackfillChunks",
             "Server only: maximum existing map chunks accepted per player per UTC day. Zero disables backfill.",
             200000,
@@ -2058,7 +2069,12 @@ public class Config {
             "showOtherEntities",
             "showPets");
         hideFromSettings(CATEGORY_COMMANDS, "chunkload3d", "chunkloadHints");
-        hideFromSettings(CATEGORY_SERVER, "dailyBackfillChunks", "shareMapWithEveryone", "mergeTeamMapsIntoShared");
+        hideFromSettings(
+            CATEGORY_SERVER,
+            "maxChunkloadRadius",
+            "dailyBackfillChunks",
+            "shareMapWithEveryone",
+            "mergeTeamMapsIntoShared");
     }
 
     /**

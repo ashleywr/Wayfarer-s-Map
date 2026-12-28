@@ -122,6 +122,8 @@ public final class TeamMapServer {
         long perf = Perf.start();
         try {
             serverTick(event);
+        } catch (Exception e) {
+            WayFarMap.LOG.warn("Team map tick failed", e);
         } finally {
             Perf.end(Perf.Part.TEAM_MAP, perf);
         }

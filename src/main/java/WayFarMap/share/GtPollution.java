@@ -26,6 +26,10 @@ final class GtPollution {
     private static Method byWorld, byCoords, byChunk;
     private static boolean failed;
 
+    static void reset() {
+        failed = false;
+    }
+
     private GtPollution() {}
 
     /** Whether GregTech is there, keeps pollution and is turned on. */

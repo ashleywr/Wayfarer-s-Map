@@ -130,7 +130,7 @@ public class GuiColorPicker extends ScaledScreen {
         for (int i = 0; i < fields.length; i++) {
             int w = i == F_HEX ? FIELD_WIDTH + 14 : FIELD_WIDTH;
             fields[i] = new FlatTextField(fontRendererObj, fieldsX(), fieldY(i), w, FIELD_HEIGHT);
-            fields[i].setMaxStringLength(i == F_HEX ? 6 : 3);
+            fields[i].setMaxStringLength(64);
         }
         updateFields(-1);
 
@@ -163,21 +163,17 @@ public class GuiColorPicker extends ScaledScreen {
     private void applyField(int field) {
         String text = fields[field].getText()
             .trim();
-        if (field == F_HEX) {
-            if (text.length() == 6) {
-                try {
-                    setRgb(Integer.parseInt(text, 16));
-                } catch (NumberFormatException ignored) {
-                    return;
-                }
-            } else {
-                return;
-            }
-        } else {
-            if (text.isEmpty()) {
-                return;
-            }
-            setNumber(field, Integer.parseInt(text));
+        boolean hex = field == F_HEX;
+        if (hex && text.startsWith("#")) text = text.substring(1);
+        text = text.replaceAll(hex ? "[^0-9a-fA-F]" : "[^0-9]", "");
+        text = text.substring(0, Math.min(text.length(), hex ? 6 : 3));
+        if (!text.equals(fields[field].getText())) fields[field].setText(text);
+        if (text.isEmpty() || (hex && text.length() != 6)) return;
+        try {
+            if (hex) setRgb(Integer.parseInt(text, 16));
+            else setNumber(field, Integer.parseInt(text));
+        } catch (NumberFormatException ignored) {
+            return;
         }
         updateFields(field);
     }

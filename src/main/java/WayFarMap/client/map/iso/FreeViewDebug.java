@@ -53,7 +53,7 @@ final class FreeViewDebug {
     }
 
     static void inspect(int dimensionId, int x, int y, int z, int dimension, BlockStore store, FreeAccess access,
-        FreePipeline pipeline, FreeView.Near near) {
+        FreePipeline pipeline, FreeView.Near near, java.util.Set<Block> broken) {
         if (dimensionId != dimension || access == null || store == null) {
             ViewLog.log("PICK", x + " " + y + " " + z + ": not the dimension shown");
             return;

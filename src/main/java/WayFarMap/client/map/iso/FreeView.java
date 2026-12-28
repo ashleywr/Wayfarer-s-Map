@@ -3798,7 +3798,7 @@ public final class FreeView {
      * their block. For finding blocks on the map that aren't in the world, or that are see-through.
      */
     public void inspect(int dimensionId, int x, int y, int z) {
-        FreeViewDebug.inspect(dimensionId, x, y, z, dimension, store, access, pipeline, nears.get(key(x >> 4, z >> 4)));
+        FreeViewDebug.inspect(dimensionId, x, y, z, dimension, store, access, pipeline, nears.get(key(x >> 4, z >> 4)), broken);
     }
 
     // ---------------------------------------------------------------- how it goes (for tests)

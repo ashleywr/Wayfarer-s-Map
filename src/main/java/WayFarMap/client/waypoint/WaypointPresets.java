@@ -1,13 +1,6 @@
 package WayFarMap.client.waypoint;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,6 +12,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import WayFarMap.WayFarMap;
+import WayFarMap.io.JsonFile;
+import WayFarMap.io.SafeFile;
 
 /**
  * Presets of quick waypoints: the look of a waypoint (name, icon, outline, beam, group) kept to put down again with a
@@ -33,6 +28,7 @@ public final class WaypointPresets {
         .create();
 
     private List<Waypoint> presets;
+    private boolean readOnly;
 
     private WaypointPresets() {}
 
@@ -45,21 +41,13 @@ public final class WaypointPresets {
         if (presets == null) {
             presets = new ArrayList<>();
             File file = file();
-            if (file.isFile()) {
-                try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-                    List<Waypoint> read = GSON.fromJson(reader, new TypeToken<List<Waypoint>>() {}.getType());
-                    if (read != null) {
-                        for (Waypoint preset : read) {
-                            if (preset != null) {
-                                if (preset.name == null) {
-                                    preset.name = "";
-                                }
-                                presets.add(preset);
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    WayFarMap.LOG.warn("Could not read waypoint presets from " + file, e);
+            SafeFile.Loaded<List<Waypoint>> result = JsonFile.load(file, GSON, new TypeToken<List<Waypoint>>() {}.getType());
+            readOnly = !result.writable();
+            if (result.value != null) {
+                for (Waypoint preset : result.value) {
+                    if (preset == null) continue;
+                    if (preset.name == null) preset.name = "";
+                    presets.add(preset);
                 }
             }
         }
@@ -84,20 +72,7 @@ public final class WaypointPresets {
     private void save() {
         File file = file();
         try {
-            File parent = file.getParentFile();
-            if (parent != null) {
-                parent.mkdirs();
-            }
-            File tmp = new File(file.getPath() + ".tmp");
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
-                GSON.toJson(presets, writer);
-            }
-            if (file.exists() && !file.delete()) {
-                WayFarMap.LOG.warn("Could not replace " + file);
-            }
-            if (!tmp.renameTo(file)) {
-                WayFarMap.LOG.warn("Could not rename " + tmp + " to " + file);
-            }
+            if (!readOnly) JsonFile.write(file, GSON.toJson(presets));
         } catch (Exception e) {
             WayFarMap.LOG.warn("Could not save waypoint presets to " + file, e);
         }

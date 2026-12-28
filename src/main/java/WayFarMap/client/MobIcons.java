@@ -233,7 +233,7 @@ public final class MobIcons {
 
     /**
      * The icon's pixels (ICON x ICON, top row first, see-through around), or null if the mob couldn't be drawn. With
-     * a {@code trace}, what was tried and why is put in it (for {@link MobIconDump}).
+     * a {@code trace}, what was tried and why is put in it (for the development icon dump).
      */
     static int[] make(EntityLivingBase entity, RendererLivingEntity render, Map<String, Object> trace) {
         if (!initReflection()) {

@@ -14,6 +14,9 @@ import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import cpw.mods.fml.common.registry.EntityRegistry;
 
 import WayFarMap.Log;
 
@@ -46,11 +49,11 @@ public final class MobMapIcons {
     }
 
     private static Optional<Icon> read(Class<?> kind) {
-        String key = MobIconDump.mobKey(kind);
+        String key = mobKey(kind);
         int slash = key.indexOf('/');
         // Registry IDs can contain spaces, colons and other characters that are unsafe in resource paths.
-        String mod = MobIconDump.safe(key.substring(0, slash));
-        String name = MobIconDump.safe(key.substring(slash + 1));
+        String mod = safe(key.substring(0, slash));
+        String name = safe(key.substring(slash + 1));
         if (".".equals(mod) || "..".equals(mod)) {
             return Optional.empty();
         }
@@ -74,6 +77,38 @@ public final class MobMapIcons {
     }
 
     /** Checking coverage for a dump reads the PNG without uploading it. */
+    /** The mod that added the mob: from Forge's list, else the "mod.Name" prefix of its name, else the game. */
+    @SuppressWarnings("unchecked")
+    private static String modOf(Class<?> kind, String name) {
+        try {
+            EntityRegistry.EntityRegistration registration = EntityRegistry.instance()
+                .lookupModSpawn((Class<? extends Entity>) kind, false);
+            if (registration != null) {
+                return registration.getContainer()
+                    .getModId();
+            }
+        } catch (Throwable ignored) {
+            // Not registered through Forge.
+        }
+        if (name != null && name.indexOf('.') > 0) {
+            return name.substring(0, name.indexOf('.'));
+        }
+        return kind.getName()
+            .startsWith("net.minecraft.") ? "minecraft" : "unknown";
+    }
+
+    /** Stable key shared by the map icons and the dumps. Use the concrete class, including for unnamed mobs. */
+    static String mobKey(Class<?> kind) {
+        Object registeredName = EntityList.classToStringMapping.get(kind);
+        String name = registeredName instanceof String ? (String) registeredName : null;
+        return modOf(kind, name) + "/" + (name == null ? kind.getSimpleName() : name);
+    }
+
+    /** A file name made of safe letters only. */
+    static String safe(String name) {
+        return name.replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+
     private static final class Icon {
 
         private final BufferedImage image;

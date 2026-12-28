@@ -68,7 +68,7 @@ import org.lwjgl.opengl.GL12;
 import com.google.gson.GsonBuilder;
 
 import WayFarMap.Log;
-import cpw.mods.fml.common.registry.EntityRegistry;
+
 
 /**
  * {@code /wfmobicons [filter]}: everything needed to see why a mob's icon on the map looks as it does, for every mob
@@ -214,10 +214,10 @@ public final class MobIconDump extends CommandBase {
                     done.add(mob);
                     for (int shot = 0; shot < SHOTS.length; shot++) {
                         if (mob.shots[shot] != null) {
-                            write(mob.shots[shot], new File(new File(folder, SHOTS[shot]), safe(mob.key) + ".png"));
+                            write(mob.shots[shot], new File(new File(folder, SHOTS[shot]), MobMapIcons.safe(mob.key) + ".png"));
                         }
                     }
-                    write(card(mob), new File(new File(folder, "cards"), safe(mob.key) + ".png"));
+                    write(card(mob), new File(new File(folder, "cards"), MobMapIcons.safe(mob.key) + ".png"));
                 }
             } finally {
                 if (framebuffer != null) {
@@ -632,7 +632,7 @@ public final class MobIconDump extends CommandBase {
 
         /** The skin: the file from the resource packs, else read back from the graphics card (horses). */
         private void writeSkin(ResourceLocation texture, Mob mob) {
-            File file = new File(new File(folder, "skin"), safe(mob.key) + ".png");
+            File file = new File(new File(folder, "skin"), MobMapIcons.safe(mob.key) + ".png");
             file.getParentFile()
                 .mkdirs();
             try (InputStream in = mc.getResourceManager()
@@ -995,26 +995,6 @@ public final class MobIconDump extends CommandBase {
             && !Modifier.isAbstract(kind.getModifiers());
     }
 
-    /** The mod that added the mob: from Forge's list, else the "mod.Name" prefix of its name, else the game. */
-    @SuppressWarnings("unchecked")
-    private static String modOf(Class<?> kind, String name) {
-        try {
-            EntityRegistry.EntityRegistration registration = EntityRegistry.instance()
-                .lookupModSpawn((Class<? extends Entity>) kind, false);
-            if (registration != null) {
-                return registration.getContainer()
-                    .getModId();
-            }
-        } catch (Throwable ignored) {
-            // Not registered through Forge.
-        }
-        if (name != null && name.indexOf('.') > 0) {
-            return name.substring(0, name.indexOf('.'));
-        }
-        return kind.getName()
-            .startsWith("net.minecraft.") ? "minecraft" : "unknown";
-    }
-
     /** A mob made for its pictures only (not put in the world). */
     static Entity create(Class<?> kind) throws ReflectiveOperationException {
         Constructor<?> constructor = kind.getDeclaredConstructor(World.class);
@@ -1075,13 +1055,6 @@ public final class MobIconDump extends CommandBase {
         }
     }
 
-    /** Stable key shared by the map icons and the dumps. Use the concrete class, including for unnamed mobs. */
-    static String mobKey(Class<?> kind) {
-        Object registeredName = EntityList.classToStringMapping.get(kind);
-        String name = registeredName instanceof String ? (String) registeredName : null;
-        return modOf(kind, name) + "/" + (name == null ? kind.getSimpleName() : name);
-    }
-
     /**
      * Living mobs by "mod/name": the named ones, then those with a renderer but no name. Not players; only those whose
      * "mod/name" contains the filter (lowercase) if there is one.
@@ -1092,13 +1065,13 @@ public final class MobIconDump extends CommandBase {
             if (entry.getKey() instanceof Class && entry.getValue() instanceof String
                 && isMob((Class<?>) entry.getKey())) {
                 Class<?> kind = (Class<?>) entry.getKey();
-                kinds.put(mobKey(kind), kind);
+                kinds.put(MobMapIcons.mobKey(kind), kind);
             }
         }
         for (Object key : ((Map<?, ?>) RenderManager.instance.entityRenderMap).keySet()) {
             if (key instanceof Class && isMob((Class<?>) key) && !kinds.containsValue(key)) {
                 Class<?> kind = (Class<?>) key;
-                kinds.put(mobKey(kind), kind);
+                kinds.put(MobMapIcons.mobKey(kind), kind);
             }
         }
         if (filter != null) {
@@ -1110,8 +1083,5 @@ public final class MobIconDump extends CommandBase {
         return kinds;
     }
 
-    /** A file name made of safe letters only. */
-    static String safe(String name) {
-        return name.replaceAll("[^A-Za-z0-9._-]", "_");
-    }
+
 }

@@ -320,7 +320,7 @@ public final class MobTextureDump extends CommandBase {
             } catch (Throwable notAFile) {
                 // Made by the game (a horse's coat with its markings): read it back.
             }
-            String generated = "generated/" + MobIconDump.safe(mobKey) + "_" + MobIconDump.safe(id) + ".png";
+            String generated = "generated/" + MobMapIcons.safe(mobKey) + "_" + MobMapIcons.safe(id) + ".png";
             BufferedImage image = readBack(location);
             if (image == null) {
                 written.put(id, "missing");

@@ -422,11 +422,13 @@ public final class ShareNetwork {
 
         @Override
         public void fromBytes(ByteBuf buf) {
+            if (buf.readableBytes() < 11) return;
             remove = buf.readBoolean();
             with3d = buf.readBoolean();
             savedOnly = buf.readBoolean();
             seq = buf.readInt();
-            int count = Math.min(MAX, buf.readInt());
+            int count = buf.readInt();
+            if (count < 1 || count > MAX || count * 8 > buf.readableBytes()) return;
             chunks = new long[count];
             for (int i = 0; i < count; i++) {
                 chunks[i] = buf.readLong();
@@ -707,7 +709,7 @@ public final class ShareNetwork {
         @Override
         public IMessage onMessage(LoadChunks message, MessageContext context) {
             if (!RequestLimits.allow(context.getServerHandler(), Kind.LOAD_CHUNKS)) return null;
-            ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
+            if (message.chunks.length > 0) ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
     }

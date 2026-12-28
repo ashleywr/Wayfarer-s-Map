@@ -15,7 +15,7 @@ final class RequestLimits {
         HELLO(1, 5),
         POLLUTION(1, 1),
         MACHINE(16, 1),
-        WAYPOINTS(32, 1),
+        WAYPOINTS(80, 1),
         TELEPORT(4, 1),
         UPLOAD(64, 1),
         LOAD_DONE(64, 1),

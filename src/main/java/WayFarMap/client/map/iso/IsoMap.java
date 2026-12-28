@@ -156,7 +156,8 @@ public final class IsoMap implements BlockStore.Listener {
     private static final long NO_SIGNATURE = 0;
     /** Chunks whose stored copy the writer is looking at; they come back to their queue when it is done. */
     private final Set<Long> checking = new HashSet<>();
-    private final Queue<Long> checked = new ConcurrentLinkedQueue<>();
+    private final Queue<long[]> checked = new ConcurrentLinkedQueue<>();
+    private long captureEpoch;
     /** Chunks being copied for {@code /wf chunkload}: they don't go into the queues (they are let go soon). */
     private final Set<Long> loading = new HashSet<>();
     /** Chunks copied anew for {@code /wf chunkload 3d}: copied and stored even if unchanged. */
@@ -255,6 +256,7 @@ public final class IsoMap implements BlockStore.Listener {
         checked.clear();
         loading.clear();
         inProgress = null;
+        captureEpoch++;
         lastCaptureDimension = Integer.MIN_VALUE;
         worldDirectory = null;
         IsoLog.close();
@@ -318,10 +320,17 @@ public final class IsoMap implements BlockStore.Listener {
     private boolean tickCapture(World world) {
         drainWriterResults();
         long tickStart = System.nanoTime();
-        Long done;
+        long[] done;
         while ((done = checked.poll()) != null) {
-            // Its stored copy was looked at: copied when its turn comes (it kept its place in the queue).
-            checking.remove(done);
+            if (done[0] != captureEpoch) continue;
+            long key = done[1];
+            checking.remove(key);
+            if (storedSignatures.size() > 100_000) {
+                storedSignatures.clear();
+                storedQuietSignatures.clear();
+            }
+            storedSignatures.put(key, done[2]);
+            if (done[2] != NO_SIGNATURE) storedQuietSignatures.put(key, done[3]);
         }
         if (world == null || writer == null
             || captureQueue.isEmpty() && freshQueue.isEmpty() && inProgress == null && parked.isEmpty()) {
@@ -414,7 +423,7 @@ public final class IsoMap implements BlockStore.Listener {
         long[] result;
         long now = System.currentTimeMillis();
         while ((result = writerResults.poll()) != null) {
-            if (result[0] != lastCaptureDimension) {
+            if (result[0] != captureEpoch) {
                 continue;
             }
             if (result[2] == STORED) {
@@ -735,6 +744,7 @@ public final class IsoMap implements BlockStore.Listener {
             checking.clear();
             checked.clear();
             inProgress = null;
+            captureEpoch++;
             lastCaptureDimension = dimensionId;
         }
         long key = ((long) chunk.xPosition << 32) | (chunk.zPosition & 0xFFFFFFFFL);
@@ -1091,7 +1101,7 @@ public final class IsoMap implements BlockStore.Listener {
      */
     private void submitStore(Dimension dimension, ChunkBlocks blocks, int cx, int cz, long key, boolean force,
         boolean mayBeNoise, boolean partial) {
-        int dimensionId = dimension.id;
+        long epoch = captureEpoch;
         IsoLog.Trace trace = IsoLog.submitted(cx, cz);
         writer.submit(() -> {
             IsoLog.writerStart(trace);
@@ -1127,14 +1137,14 @@ public final class IsoMap implements BlockStore.Listener {
                     // Fluids flowing or drawing back, leaves, light: the stored copy stays a while longer. Its
                     // signature goes back (the render thread took this copy's): the next copy alike isn't taken
                     // for stored, and is stored once the time is up.
-                    writerResults.add(new long[] { dimensionId, key, NOISE, before.signature() });
+                    writerResults.add(new long[] { epoch, key, NOISE, before.signature() });
                     IsoLog.noise(cx, cz, "writer", 0, NOISY_RECAPTURE_MS);
                     return;
                 }
                 int[] box = blocks.changedBox(before);
                 dimension.store.put(cx, cz, blocks, timing, box);
                 if (timing[5] != 0) {
-                    writerResults.add(new long[] { dimensionId, key, STORED, 0 });
+                    writerResults.add(new long[] { epoch, key, STORED, 0 });
                 }
                 if (timing[5] != 0 && before != null) {
                     IsoLog.chunkDiff(cx, cz, trace, before, blocks);
@@ -1154,24 +1164,19 @@ public final class IsoMap implements BlockStore.Listener {
      */
     private void checkStored(Dimension dimension, long key) {
         int cx = (int) (key >> 32), cz = (int) key;
+        long epoch = captureEpoch;
         writer.submit(() -> {
-            long signature = NO_SIGNATURE;
+            long signature = NO_SIGNATURE, quiet = 0;
             try {
                 ChunkBlocks stored = dimension.store.chunk(cx, cz);
                 if (stored != null && !stored.modelsPending) {
+                    quiet = stored.quietSignature();
                     signature = stored.signature();
-                    // Before the signature: the render thread reads both once the chunk is back in its queue.
-                    storedQuietSignatures.put(key, stored.quietSignature());
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | OutOfMemoryError e) {
                 Log.LOGGER.debug("Could not read the stored 3D map chunk", e);
             } finally {
-                if (storedSignatures.size() > 100_000) {
-                    storedSignatures.clear();
-                    storedQuietSignatures.clear();
-                }
-                storedSignatures.put(key, signature);
-                checked.add(key);
+                checked.add(new long[] { epoch, key, signature, quiet });
             }
         });
     }
@@ -1227,6 +1232,8 @@ public final class IsoMap implements BlockStore.Listener {
             return;
         }
         if (dimensionId == lastCaptureDimension) {
+            captureEpoch++;
+            checking.clear();
             // Copied anew when next seen, not skipped as unchanged.
             for (long key : chunks) {
                 lastCapture.remove(key);
@@ -1244,9 +1251,6 @@ public final class IsoMap implements BlockStore.Listener {
         writer.submit(() -> {
             int removed = 0;
             for (long key : list) {
-                // Looked at just before it was deleted: that copy is gone.
-                storedSignatures.remove(key);
-                storedQuietSignatures.remove(key);
                 try {
                     if (dimension.store.remove((int) (key >> 32), (int) (long) key)) {
                         removed++;

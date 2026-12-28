@@ -97,7 +97,6 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         }
     }
 
-    private net.minecraft.client.network.NetHandlerPlayClient connection;
     private File dimensionDirectory;
     private MapDimension surface;
     private MapDimension biomes;
@@ -798,24 +797,24 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     private void clientTick() {
         Minecraft mc = Minecraft.getMinecraft();
         WorldClient world = mc.theWorld;
-        if (world == null) {
-            waitingForHello = 0;
-            helloReceived = false;
-            serverWorld = null;
-        } else if (currentWorld == null && !helloReceived && !mc.isSingleplayer()) {
+        if (world == null) return;
+        if (currentWorld == null && !helloReceived && !mc.isSingleplayer()) {
             if (waitingForHello == 0) waitingForHello = System.nanoTime();
             if (System.nanoTime() - waitingForHello < 3_000_000_000L) return;
         }
         if (world != currentWorld) {
-            MapExport.cancel();
-            if (world != null && sameConnection(mc)) {
-                changeDimension(mc, world);
+            if (currentWorld == null) {
+                open(mc, world);
+            } else if (importing != null) {
+                // A portal while the account's import is running must not restart that job.
+                currentWorld = world;
+                dimensionDirectory = new File(worldDirectory, "dim" + world.provider.dimensionId);
+                writeInfo(dimensionDirectory, world.provider);
             } else {
-                close();
-                if (world != null) open(mc, world);
+                changeDimension(mc, world);
             }
         }
-        if (importing != null && world != null && world == currentWorld) {
+        if (importing != null) {
             if (!importing.isDone()) return;
             try {
                 importing.join()
@@ -826,7 +825,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             importing = null;
             openMaps(mc, world.provider.dimensionId);
         }
-        if (world == null || mc.thePlayer == null || surface == null) {
+        if (mc.thePlayer == null || surface == null) {
             return;
         }
 
@@ -1071,12 +1070,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.world == currentWorld && currentWorld != null) {
-            // The unload event precedes the replacement world. Decide on the next client tick.
-            if (sameConnection(Minecraft.getMinecraft())) {
-                saveAll();
-            } else {
-                close();
-            }
+            // A portal and a disconnect both cause unload. WorldSession decides on the next client tick.
+            saveAll();
         }
     }
 
@@ -1262,12 +1257,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 + FlatLog.ms(System.nanoTime() - closed));
     }
 
-    private boolean sameConnection(Minecraft mc) {
-        return currentWorld != null && surface != null
-            && connection != null
-            && mc.getNetHandler() == connection
-            && connection.getNetworkManager()
-                .isChannelOpen();
+    public void leave() {
+        waitingForHello = 0;
+        helloReceived = false;
+        serverWorld = null;
+        if (currentWorld != null) close();
     }
 
     private void changeDimension(Minecraft mc, WorldClient world) {
@@ -1301,7 +1295,6 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     }
 
     private void open(Minecraft mc, WorldClient world) {
-        connection = mc.getNetHandler();
         currentWorld = world;
         int dimensionId = world.provider.dimensionId;
         File root = new File(mc.mcDataDir, "wayfarmap");
@@ -1373,7 +1366,6 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         activeCaveLayer = -1;
         underground = false;
         currentWorld = null;
-        connection = null;
         surfaceTracker.reset();
         caveTracker.reset();
         tick = 0;

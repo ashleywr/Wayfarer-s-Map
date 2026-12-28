@@ -56,6 +56,11 @@ public class ClientProxy extends CommonProxy {
             .bus()
             .register(keyHandler);
 
+        WorldSession.INSTANCE.register();
+        FMLCommonHandler.instance()
+            .bus()
+            .register(WorldSession.INSTANCE);
+
         MapManager manager = MapManager.INSTANCE;
         FMLCommonHandler.instance()
             .bus()
@@ -133,10 +138,6 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance()
             .bus()
             .register(PlayerTrail.INSTANCE);
-        // Lets go of the old world's caches once it is left.
-        FMLCommonHandler.instance()
-            .bus()
-            .register(WorldSession.INSTANCE);
         // On joining a world: whether a new version of the mod is out on GitHub.
         FMLCommonHandler.instance()
             .bus()

@@ -104,33 +104,30 @@ public final class TeamMapClient {
         inbox.add(message);
     }
 
+    public void leave() {
+        helloSent = false;
+        modern = ready = serverShares = false;
+        mapId = null;
+        nextReady = nextSave = offset = 0;
+        dimension = Integer.MIN_VALUE;
+        receipt = null;
+        team = waypointTeam = "";
+        stopBackfill();
+        inbox.clear();
+        outgoing.clear();
+        incoming.clear();
+        sent.clear();
+        TeamMates.INSTANCE.clear();
+        TeamWaypoints.INSTANCE.reset();
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            // Left the server: start over on the next one.
-            if (helloSent || serverShares) {
-                helloSent = false;
-                modern = ready = false;
-                mapId = null;
-                nextReady = 0;
-                receipt = null;
-                serverShares = false;
-                team = "";
-                waypointTeam = "";
-                TeamMates.INSTANCE.clear();
-                TeamWaypoints.INSTANCE.reset();
-                stopBackfill();
-                inbox.clear();
-                outgoing.clear();
-                incoming.clear();
-                sent.clear();
-            }
-            return;
-        }
+        if (mc.theWorld == null || mc.thePlayer == null) return;
         if (!helloSent) {
             helloSent = true;
             ShareNetwork.sendToServer(new ShareNetwork.Hello());

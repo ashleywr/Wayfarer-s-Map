@@ -43,8 +43,6 @@ public final class ChunkLoadClient {
     private long arrivedAt;
 
     private final Queue<IMessage> inbox = new ConcurrentLinkedQueue<>();
-    /** Whether the last tick was in a world (leaving it resets what the server allowed). */
-    private boolean wasInWorld;
     private ShareNetwork.LoadBatch batch;
     private long batchSince;
     /** Next inner chunk of the batch to map (row by row), and whether its flat map is done. */
@@ -148,6 +146,16 @@ public final class ChunkLoadClient {
         return elapsed < 1000 || since <= 0 ? 0 : since * 1000.0 / elapsed;
     }
 
+    public void leave() {
+        ChunkLoadView.setAllowed(false);
+        Teleport.setServerAllowed(false);
+        ChunkLoadMissing.setServerAnswers(false);
+        inbox.clear();
+        batch = null;
+        total = done = finishedAt = startedAt = lastBatchAt = 0;
+        ChunkLoadMissing.reset();
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -155,22 +163,7 @@ public final class ChunkLoadClient {
         }
         Minecraft mc = Minecraft.getMinecraft();
         WorldClient world = mc.theWorld;
-        if (world == null || mc.thePlayer == null) {
-            if (wasInWorld) {
-                // Out of the world: the next server says again whether loading from the map is allowed.
-                wasInWorld = false;
-                ChunkLoadView.setAllowed(false);
-                Teleport.setServerAllowed(false);
-                ChunkLoadMissing.setServerAnswers(false);
-            }
-            // That word may come while joining, before the world is there: it is kept.
-            inbox.removeIf(m -> !(m instanceof ShareNetwork.LoadAllowed) && !(m instanceof ShareNetwork.LoadEnded));
-            batch = null;
-            total = 0;
-            ChunkLoadMissing.reset();
-            return;
-        }
-        wasInWorld = true;
+        if (world == null || mc.thePlayer == null) return;
         IMessage message;
         while ((message = inbox.poll()) != null) {
             if (message instanceof ShareNetwork.LoadBatch) {

@@ -45,6 +45,11 @@ public final class PlayerTrail {
 
     private PlayerTrail() {}
 
+    void clear() {
+        points.clear();
+        dimension = Integer.MIN_VALUE;
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {

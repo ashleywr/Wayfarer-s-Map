@@ -114,7 +114,7 @@ public final class Topography {
             fade.shown = shown;
             fade.switched = now;
         }
-        long duration = Config.layerFadeMs;
+        long duration = Config.layerFadeMs.get();
         float before = fade.amount;
         if (duration <= 0 || elapsed >= 500) {
             // No fading, or the map was just opened: straight to where it should be.
@@ -232,7 +232,7 @@ public final class Topography {
 
     /** The settings the textures are built with, as one number: a change rebuilds them. */
     private static int settings() {
-        return (Config.topoContours ? 1 : 0) | Config.topoContourInterval << 1;
+        return (Config.topoContours.get() ? 1 : 0) | Config.topoContourInterval.get() << 1;
     }
 
     /** Texture of the region, or -1 while it waits for its turn to be built. */
@@ -330,7 +330,7 @@ public final class Topography {
      */
     private static void build(PixelSource region, boolean nether, Scratch scratch) {
         int size = region.size();
-        int interval = Math.max(1, Config.topoContourInterval);
+        int interval = Math.max(1, Config.topoContourInterval.get());
         int sea = nether ? NETHER_SEA_LEVEL : SEA_LEVEL;
         int[] kinds = scratch.kinds, heights = scratch.heights, smooth = scratch.smooth, out = scratch.pixels;
         for (int z = 0; z < size; z++) {
@@ -394,7 +394,7 @@ public final class Topography {
                 } else {
                     int band = band(smooth[i], sea, interval);
                     rgb = landColor(band, interval, sea, nether);
-                    if (Config.topoContours) {
+                    if (Config.topoContours.get()) {
                         // A line where a neighbour is in a lower band: drawn once, on the upper side of the step.
                         int lower = Integer.MAX_VALUE;
                         for (int[] d : NEIGHBOURS) {

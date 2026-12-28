@@ -828,7 +828,7 @@ public final class AllBlocksTest {
         wasLogView3d = Config.logView3d;
         wasPlayerModel = Config.isoPlayerModel;
         wasIsometric = Config.isometric;
-        wasDisplayMode = Config.mapDisplayMode;
+        wasDisplayMode = Config.mapDisplayMode.get();
         wasPause = mc.gameSettings.pauseOnLostFocus;
         wasRenderDistance = mc.gameSettings.renderDistanceChunks;
         wasClouds = mc.gameSettings.clouds;
@@ -839,14 +839,14 @@ public final class AllBlocksTest {
         Config.savingAs = write -> {
             boolean record3d = Config.record3d, whole = Config.isoWholeChunks, model = Config.isoPlayerModel,
                 log = Config.logView3d, iso = Config.isometric;
-            int captureMs = Config.isoCaptureMs, mode = Config.mapDisplayMode;
+            int captureMs = Config.isoCaptureMs, mode = Config.mapDisplayMode.get();
             Config.record3d = wasRecord3d;
             Config.isoWholeChunks = wasWholeChunks;
             Config.isoPlayerModel = wasPlayerModel;
             Config.logView3d = wasLogView3d;
             Config.isometric = wasIsometric;
             Config.isoCaptureMs = wasCaptureMs;
-            Config.mapDisplayMode = wasDisplayMode;
+            Config.mapDisplayMode.set(wasDisplayMode);
             try {
                 write.run();
             } finally {
@@ -856,7 +856,7 @@ public final class AllBlocksTest {
                 Config.logView3d = log;
                 Config.isometric = iso;
                 Config.isoCaptureMs = captureMs;
-                Config.mapDisplayMode = mode;
+                Config.mapDisplayMode.set(mode);
             }
         };
     }

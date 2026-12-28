@@ -86,8 +86,8 @@ public class GuiSettings extends ScaledScreen {
     private static final Set<String> CLOSED_SECTIONS = new HashSet<>();
 
     private final GuiScreen parent;
-    private boolean textureColorsBefore = Config.useTextureColors;
-    private int caveSolidBefore = Config.caveSolid;
+    private boolean textureColorsBefore = Config.useTextureColors.get();
+    private int caveSolidBefore = Config.caveSolid.get();
 
     private int left, top, right, bottom;
     private int contentLeft, contentTop, contentBottom;
@@ -682,13 +682,13 @@ public class GuiSettings extends ScaledScreen {
         Keyboard.enableRepeatEvents(false);
         Config.save();
         Config.flush();
-        if (Config.useTextureColors != textureColorsBefore) {
-            textureColorsBefore = Config.useTextureColors;
+        if (Config.useTextureColors.get() != textureColorsBefore) {
+            textureColorsBefore = Config.useTextureColors.get();
             // Chunks are rescanned over time and pick up the new colors.
             BlockColors.clearCache();
         }
-        if (Config.caveSolid != caveSolidBefore) {
-            caveSolidBefore = Config.caveSolid;
+        if (Config.caveSolid.get() != caveSolidBefore) {
+            caveSolidBefore = Config.caveSolid.get();
             // The cave layer around the player is drawn again at once; the rest as it is rescanned.
             MapManager.INSTANCE.rescanCaves();
         }
@@ -1432,7 +1432,7 @@ public class GuiSettings extends ScaledScreen {
         drawPreviewGround(x0, y0, x1, y1);
         PlayerTrail.drawPreview(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
         Theme.text(fontRendererObj, Lang.format("wayfarmap.settings.marker_preview"), x0 + 5, y0 + 4, Theme.ACCENT);
-        if (!Config.playerTrail) {
+        if (!Config.playerTrail.get()) {
             Theme.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, Theme.alpha(Theme.DEEP, 0xC0));
             Theme.centered(
                 fontRendererObj,

@@ -504,8 +504,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         if (viewed == null) {
             return activeCaveLayer;
         }
-        boolean caves = Config.caveMode == Config.CAVES_ON
-            || (Config.caveMode == Config.CAVES_AUTO && isDark(viewed.id));
+        boolean caves = Config.caveMode.get() == Config.CAVES_ON
+            || (Config.caveMode.get() == Config.CAVES_AUTO && isDark(viewed.id));
         if (!caves) {
             return -1;
         }
@@ -522,7 +522,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
      */
     public MapDimension getViewMap() {
         MapDimension map = viewedMap();
-        if ((!Config.showPlants || Config.mapDisplayMode == Config.DISPLAY_TOPO) && map != null
+        if ((!Config.showPlants.get() || Config.mapDisplayMode.get() == Config.DISPLAY_TOPO) && map != null
             && map.plantless() != null) {
             // The topography is drawn from the ground the map without plants keeps.
             return map.plantless();
@@ -537,10 +537,10 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         if (viewed == null) {
             return getDimension();
         }
-        if (Config.mapDisplayMode == Config.DISPLAY_BIOMES) {
+        if (Config.mapDisplayMode.get() == Config.DISPLAY_BIOMES) {
             return viewed.biomes;
         }
-        if (Config.mapDisplayMode == Config.DISPLAY_TOPO) {
+        if (Config.mapDisplayMode.get() == Config.DISPLAY_TOPO) {
             return viewed.surface;
         }
         int layer = getViewCaveLayer();
@@ -942,7 +942,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         if (tick % 10 == 0) {
             underground = isUnderground(world, player);
         }
-        boolean caves = Config.caveMode == Config.CAVES_ON || (Config.caveMode == Config.CAVES_AUTO && underground);
+        boolean caves = Config.caveMode.get() == Config.CAVES_ON || (Config.caveMode.get() == Config.CAVES_AUTO && underground);
         int playerLayer = Math.max(0, Math.min(15, MathHelper.floor_double(player.boundingBox.minY) >> 4));
         int layer = !caves ? -1 : caveLayerOverride >= 0 ? caveLayerOverride : playerLayer;
         if (layer != activeCaveLayer) {

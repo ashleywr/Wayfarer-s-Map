@@ -45,7 +45,7 @@ public final class BlockColors {
         if (tint == 0xFFFFFF) {
             return base;
         }
-        return enhance(multiply(base, tint), Config.biomeColorSaturation);
+        return enhance(multiply(base, tint), Config.biomeColorSaturation.get());
     }
 
     /** Tint of a textured face before multiplication by the icon itself. */
@@ -148,7 +148,7 @@ public final class BlockColors {
         b.append("\non the map ")
             .append(hex(getColor(world, block, meta, x, y, z)))
             .append(" (biomeColorSaturation ")
-            .append(Config.biomeColorSaturation)
+            .append(Config.biomeColorSaturation.get())
             .append(")");
         return b.toString();
     }
@@ -188,7 +188,7 @@ public final class BlockColors {
             return cached;
         }
         int color = -1;
-        if (Config.useTextureColors) {
+        if (Config.useTextureColors.get()) {
             color = getTextureColor(block, meta);
         }
         if (color == -1) {

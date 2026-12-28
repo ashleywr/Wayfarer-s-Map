@@ -164,12 +164,12 @@ public final class DioramaTerrain {
         boolean reset = surface != source.get() || width != side
             || caveLayer != layer
             || now < tick
-            || caveLayer >= 0 && solidMode != Config.caveSolid;
+            || caveLayer >= 0 && solidMode != Config.caveSolid.get();
         if (reset) {
             source = new WeakReference<>(surface);
             side = width;
             layer = caveLayer;
-            solidMode = Config.caveSolid;
+            solidMode = Config.caveSolid.get();
             if (columns.length < side * side) {
                 columns = new Layer[side * side];
                 scratch = new Layer[side * side];

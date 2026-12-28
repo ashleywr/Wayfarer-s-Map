@@ -127,7 +127,7 @@ public final class MapDrawer {
         int x, int y, int width, int height, boolean minimap) {
         Fade fade = minimap ? MINIMAP_FADE : WORLD_MAP_FADE;
         long now = System.currentTimeMillis();
-        long duration = Config.layerFadeMs;
+        long duration = Config.layerFadeMs.get();
         if (dimension != fade.shown) {
             if (dimension == fade.previous && duration > 0) {
                 // Switched back in the middle of a fade: it turns around from where it was.
@@ -204,7 +204,7 @@ public final class MapDrawer {
         int rx1 = floor(right) >> MapRegion.SHIFT;
         int rz1 = floor(bottom) >> MapRegion.SHIFT;
 
-        if (pattern && Config.unexploredPattern != Config.UNEXPLORED_NONE) {
+        if (pattern && Config.unexploredPattern.get() != Config.UNEXPLORED_NONE) {
             // Under the map: it only shows where nothing was explored (the map is transparent there).
             drawUnexploredPattern(left, top, scale, x, y, width, height);
         }
@@ -308,7 +308,7 @@ public final class MapDrawer {
                     tessellator.draw();
                     GL11.glColor4f(tint[0], tint[1], tint[2], alpha);
                 }
-                if (!lod && Config.edgeShadow) {
+                if (!lod && Config.edgeShadow.get()) {
                     // Over the map: a soft shadow along the edge of the explored land.
                     region.bindShadowTexture(missingNeighbors(dimension, rx, rz));
                     GL11.glColor4f(1f, 1f, 1f, alpha);
@@ -372,7 +372,7 @@ public final class MapDrawer {
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
-        if (Config.unexploredPattern == Config.UNEXPLORED_LINES) {
+        if (Config.unexploredPattern.get() == Config.UNEXPLORED_LINES) {
             // Lines where screen x + y is the same, one every few pixels.
             int step = PATTERN_LINE_STEP;
             double first = originX + originY + Math.ceil((x + y - originX - originY) / step) * step;
@@ -416,8 +416,8 @@ public final class MapDrawer {
         double top = centerZ - height / 2.0 / scale;
         // Chunks only when they are far enough apart to tell, and not when only the regions are asked for. With
         // chunks only, they are drawn at any zoom and region borders are no stronger than the rest.
-        boolean chunksOnly = Config.gridStyle == Config.GRID_CHUNKS;
-        boolean chunks = chunksOnly || Config.gridStyle != Config.GRID_REGIONS && 16 * scale >= 6;
+        boolean chunksOnly = Config.gridStyle.get() == Config.GRID_CHUNKS;
+        boolean chunks = chunksOnly || Config.gridStyle.get() != Config.GRID_REGIONS && 16 * scale >= 6;
         int step = chunks ? 16 : MapRegion.SIZE;
 
         // Lines are placed and sized in real screen pixels: snapping to GUI pixels (2-4 screen pixels each) made them
@@ -425,9 +425,9 @@ public final class MapDrawer {
         double pixel = 1.0 / ScaledScreen.currentFactor();
         // Thick lines never fill more than half the room between two of them.
         double room = Math.max(1, Math.floor(step * scale / 2 / pixel)) * pixel;
-        double thickness = Math.min(pixel * Config.gridLineWidth, room);
-        int chunkLine = (Math.round(Config.gridChunkOpacity * 2.55f) << 24) | Config.gridChunkColor;
-        int strongLine = (Math.round(Config.gridRegionOpacity * 2.55f) << 24) | Config.gridRegionColor;
+        double thickness = Math.min(pixel * Config.gridLineWidth.get(), room);
+        int chunkLine = (Math.round(Config.gridChunkOpacity.get() * 2.55f) << 24) | Config.gridChunkColor.get();
+        int strongLine = (Math.round(Config.gridRegionOpacity.get() * 2.55f) << 24) | Config.gridRegionColor.get();
 
         // Lines as {from, to, strong ? 1 : 0}, left to right and top to bottom.
         List<double[]> columns = new ArrayList<>();

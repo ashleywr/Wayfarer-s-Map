@@ -1180,7 +1180,7 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private boolean biomeViewShown() {
-        return Config.mapDisplayMode == Config.DISPLAY_BIOMES;
+        return Config.mapDisplayMode.get() == Config.DISPLAY_BIOMES;
     }
 
     /** Biomes or topography: drawn for whole columns from the surface, so without cave layers and not in 3D. */
@@ -1307,7 +1307,7 @@ public class GuiWorldMap extends ScaledScreen {
         } else if (caveLayer >= 0) {
             what = "caves_" + caveLayer * 16 + "-" + (caveLayer * 16 + 15);
         } else {
-            what = Config.showPlants ? "2d" : "bare";
+            what = Config.showPlants.get() ? "2d" : "bare";
         }
         File world = MapManager.INSTANCE.getWorldDirectory();
         String name = (world == null || world.getParentFile() == null ? "map"
@@ -1327,7 +1327,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     private static String caveButtonText() {
         return Lang.format("wayfarmap.gui.caves") + ": "
-            + Lang.format("wayfarmap.option.map.caveMode." + CAVE_MODE_KEYS[Config.caveMode]);
+            + Lang.format("wayfarmap.option.map.caveMode." + CAVE_MODE_KEYS[Config.caveMode.get()]);
     }
 
     /** The forced mode is highlighted; with both off the map follows the time of day. */
@@ -1337,7 +1337,7 @@ public class GuiWorldMap extends ScaledScreen {
             applySearch();
         }
         // Lighting: the sun or the moon when fixed, a half dark circle with a dot when automatic.
-        int light = Config.mapLightMode >= 0 && Config.mapLightMode < LIGHT_MODE_KEYS.length ? Config.mapLightMode
+        int light = Config.mapLightMode.get() >= 0 && Config.mapLightMode.get() < LIGHT_MODE_KEYS.length ? Config.mapLightMode.get()
             : Config.LIGHT_AUTO;
         lightButton.icon = light == Config.LIGHT_DAY ? Icons.DAY
             : light == Config.LIGHT_NIGHT ? Icons.NIGHT : Icons.DAY_NIGHT;
@@ -1347,9 +1347,9 @@ public class GuiWorldMap extends ScaledScreen {
         lightButton.tooltip = Lang.format("wayfarmap.option.map.lightMode") + ": "
             + Lang.format("wayfarmap.option.map.lightMode." + LIGHT_MODE_KEYS[light]);
         // Caves: highlighted when on, a dot when automatic, dimmed when off.
-        caveButton.active = Config.caveMode == Config.CAVES_ON;
-        caveButton.dim = Config.caveMode == Config.CAVES_OFF;
-        caveButton.badge = Config.caveMode == Config.CAVES_AUTO ? Theme.ACCENT : 0;
+        caveButton.active = Config.caveMode.get() == Config.CAVES_ON;
+        caveButton.dim = Config.caveMode.get() == Config.CAVES_OFF;
+        caveButton.badge = Config.caveMode.get() == Config.CAVES_AUTO ? Theme.ACCENT : 0;
         caveButton.tooltip = caveButtonText();
         int mode = currentMode();
         modesButton.icon = MODE_ICONS[mode];
@@ -1357,14 +1357,14 @@ public class GuiWorldMap extends ScaledScreen {
         modesButton.active = mode != MODE_FLAT;
         modesButton.tooltip = Lang.format("wayfarmap.gui.modes") + ": "
             + Lang.format("wayfarmap.gui.modes." + MODE_KEYS[mode]);
-        gridButton.active = Config.chunkGrid;
-        gridButton.badge = Config.chunkGrid && Config.gridStyle != Config.GRID_DEFAULT ? Theme.ACCENT : 0;
-        String gridStyle = GRID_STYLE_KEYS[Config.gridStyle >= 0 && Config.gridStyle < GRID_STYLE_KEYS.length
-            ? Config.gridStyle
+        gridButton.active = Config.chunkGrid.get();
+        gridButton.badge = Config.chunkGrid.get() && Config.gridStyle.get() != Config.GRID_DEFAULT ? Theme.ACCENT : 0;
+        String gridStyle = GRID_STYLE_KEYS[Config.gridStyle.get() >= 0 && Config.gridStyle.get() < GRID_STYLE_KEYS.length
+            ? Config.gridStyle.get()
             : 0];
         gridButton.tooltip = Lang.format("wayfarmap.gui.grid") + ": "
             + Lang.format(
-                Config.chunkGrid ? "wayfarmap.option.map.gridStyle." + gridStyle : "wayfarmap.option.map.caveMode.off");
+                Config.chunkGrid.get() ? "wayfarmap.option.map.gridStyle." + gridStyle : "wayfarmap.option.map.caveMode.off");
         followButton.active = Config.mapFollowPlayer.get();
         layoutCenterButtons();
         updateLayerButtons();
@@ -1438,8 +1438,8 @@ public class GuiWorldMap extends ScaledScreen {
         } else if (button.id == ID_LIGHT) {
             // Auto -> day -> night -> auto.
             Config.setMapLightMode(
-                Config.mapLightMode == Config.LIGHT_AUTO ? Config.LIGHT_DAY
-                    : Config.mapLightMode == Config.LIGHT_DAY ? Config.LIGHT_NIGHT : Config.LIGHT_AUTO);
+                Config.mapLightMode.get() == Config.LIGHT_AUTO ? Config.LIGHT_DAY
+                    : Config.mapLightMode.get() == Config.LIGHT_DAY ? Config.LIGHT_NIGHT : Config.LIGHT_AUTO);
             updateLightButtons();
         }
     }
@@ -1516,16 +1516,16 @@ public class GuiWorldMap extends ScaledScreen {
     private static final int LOAD_BAR_HEIGHT = 14;
 
     private static int currentMode() {
-        if (Config.mapDisplayMode == Config.DISPLAY_BIOMES) {
+        if (Config.mapDisplayMode.get() == Config.DISPLAY_BIOMES) {
             return MODE_BIOMES;
         }
-        if (Config.mapDisplayMode == Config.DISPLAY_TOPO) {
+        if (Config.mapDisplayMode.get() == Config.DISPLAY_TOPO) {
             return MODE_TOPO;
         }
         if (Config.isometric) {
             return MODE_ISO;
         }
-        return chunkloadView ? MODE_CHUNKLOAD : Config.showPlants ? MODE_FLAT : MODE_BARE;
+        return chunkloadView ? MODE_CHUNKLOAD : Config.showPlants.get() ? MODE_FLAT : MODE_BARE;
     }
 
     /**
@@ -1946,7 +1946,7 @@ public class GuiWorldMap extends ScaledScreen {
                 pickMode == PICK_GENERATE_CAVES,
                 pickMode == PICK_SAVED,
                 pickMode == PICK_CANCEL);
-            if (Config.chunkGrid) {
+            if (Config.chunkGrid.get()) {
                 MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
             }
             return;
@@ -1969,7 +1969,7 @@ public class GuiWorldMap extends ScaledScreen {
             && MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isSearchActive(), false)) {
                 Theme.fill(0, 0, width, height, 0xB0202428);
             }
-        if (Config.chunkGrid) {
+        if (Config.chunkGrid.get()) {
             MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         }
         MapLayers.drawAll(

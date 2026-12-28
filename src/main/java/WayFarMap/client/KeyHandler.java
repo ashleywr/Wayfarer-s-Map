@@ -201,7 +201,7 @@ public class KeyHandler {
                 .printChatMessage(
                     new ChatComponentText(
                         Lang.format("wayfarmap.option.map.caveMode") + ": "
-                            + Lang.format("wayfarmap.option.map.caveMode." + CAVE_MODE_KEYS[Config.caveMode])));
+                            + Lang.format("wayfarmap.option.map.caveMode." + CAVE_MODE_KEYS[Config.caveMode.get()])));
         }
         if (WAYPOINT_LIST.isPressed()) {
             mc.displayGuiScreen(new GuiWaypointList(null));
@@ -212,22 +212,22 @@ public class KeyHandler {
 
     private static void viewKeys(Minecraft mc) {
         if (MODE_BLOCKS.isPressed()) {
-            Config.mapDisplayMode = Config.DISPLAY_BLOCKS;
+            Config.mapDisplayMode.set(Config.DISPLAY_BLOCKS);
             Config.setShowPlants(true);
             tell(mc, MODE_BLOCKS, null);
         }
         if (MODE_PLANTLESS.isPressed()) {
-            Config.mapDisplayMode = Config.DISPLAY_BLOCKS;
+            Config.mapDisplayMode.set(Config.DISPLAY_BLOCKS);
             Config.setShowPlants(false);
             tell(mc, MODE_PLANTLESS, null);
         }
         if (MODE_TOPO.isPressed()) {
             Config.toggleTopoView();
-            tell(mc, MODE_TOPO, Config.mapDisplayMode == Config.DISPLAY_TOPO);
+            tell(mc, MODE_TOPO, Config.mapDisplayMode.get() == Config.DISPLAY_TOPO);
         }
         if (MODE_BIOMES.isPressed()) {
             Config.toggleBiomeView();
-            tell(mc, MODE_BIOMES, Config.mapDisplayMode == Config.DISPLAY_BIOMES);
+            tell(mc, MODE_BIOMES, Config.mapDisplayMode.get() == Config.DISPLAY_BIOMES);
         }
         if (ORES.isPressed() && installed(mc, ORES, Mods.isVisualProspectingLoaded())) {
             Config.toggleOreVeins();
@@ -284,7 +284,7 @@ public class KeyHandler {
         }
         if (CHUNK_GRID.isPressed()) {
             Config.toggleChunkGrid();
-            tell(mc, CHUNK_GRID, Config.chunkGrid);
+            tell(mc, CHUNK_GRID, Config.chunkGrid.get());
         }
         if (HOSTILE_MOBS.isPressed()) {
             Config.toggleHostileMobs();
@@ -315,11 +315,11 @@ public class KeyHandler {
             tell(mc, ITEMS, Config.showItems);
         }
         if (LIGHT.isPressed()) {
-            Config.setMapLightMode((Config.mapLightMode + 1) % LIGHT_MODE_KEYS.length);
+            Config.setMapLightMode((Config.mapLightMode.get() + 1) % LIGHT_MODE_KEYS.length);
             say(
                 mc,
                 Lang.format("wayfarmap.option.map.lightMode") + ": "
-                    + Lang.format("wayfarmap.option.map.lightMode." + LIGHT_MODE_KEYS[Config.mapLightMode]));
+                    + Lang.format("wayfarmap.option.map.lightMode." + LIGHT_MODE_KEYS[Config.mapLightMode.get()]));
         }
     }
 

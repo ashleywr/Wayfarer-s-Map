@@ -155,51 +155,51 @@ public static final BoolOption rightClickClearsText;
 public static final ChoiceOption modLanguage;
 
     /** Map lighting: {@link #LIGHT_AUTO} follows the day/night cycle. */
-    public static int mapLightMode = LIGHT_AUTO;
+public static final ChoiceOption mapLightMode;
     /** Cave view: {@link #CAVES_AUTO} switches to it while underground. */
-    public static int caveMode = CAVES_AUTO;
+public static final ChoiceOption caveMode;
     /** How solid rock (and blocks filling a whole cave layer) is drawn in cave view: {@link #CAVE_SOLID_BLACK}... */
-    public static int caveSolid = CAVE_SOLID_BLACK;
+public static final ChoiceOption caveSolid;
     /** Surface drawn with block colors, biome colors or colored by height (topography). */
-    public static int mapDisplayMode = DISPLAY_BLOCKS;
+public static final ChoiceOption mapDisplayMode;
     /** Contour lines on the topography, every so many blocks of height. */
-    public static boolean topoContours = true;
-    public static int topoContourInterval = 4;
-    public static boolean chunkGrid = false;
+public static final BoolOption topoContours;
+public static final IntOption topoContourInterval;
+public static final BoolOption chunkGrid;
     /** Lines of the grid: chunk and region borders, or region borders only. */
     public static final int GRID_DEFAULT = 0, GRID_REGIONS = 1, GRID_CHUNKS = 2;
-    public static int gridStyle = GRID_DEFAULT;
+public static final ChoiceOption gridStyle;
     /** What the unexplored part of the 2D map is drawn with: nothing, diagonal lines or dots. */
     public static final int UNEXPLORED_NONE = 0, UNEXPLORED_LINES = 1, UNEXPLORED_DOTS = 2;
-    public static int unexploredPattern = UNEXPLORED_NONE;
+public static final ChoiceOption unexploredPattern;
     /** A soft shadow on the explored land along its edge, with a faint glow on the unexplored side. */
-    public static boolean edgeShadow = false;
+public static final BoolOption edgeShadow;
     /** How long the 2D map and the minimap fade from one cave layer (or the surface) to the next, in ms. */
-    public static int layerFadeMs = 300;
+public static final IntOption layerFadeMs;
     /** A fading line on the maps along the way the player came, this many blocks long. */
-    public static boolean playerTrail = false;
-    public static int playerTrailLength = 400;
+public static final BoolOption playerTrail;
+public static final IntOption playerTrailLength;
     /** How the trail is colored: one color, a rainbow, by speed, by height, or like fire. */
     public static final int TRAIL_SINGLE = 0, TRAIL_RAINBOW = 1, TRAIL_SPEED = 2, TRAIL_HEIGHT = 3, TRAIL_FIRE = 4;
-    public static int playerTrailColorMode = TRAIL_SINGLE;
+public static final ChoiceOption playerTrailColorMode;
     public static final int TRAIL_COLOR = 0x4C9AFF;
-    public static int playerTrailColor = TRAIL_COLOR;
+public static final ColorOption playerTrailColor;
     /** The trail as a line, a dashed line or dots. */
     public static final int TRAIL_LINE = 0, TRAIL_DASHED = 1, TRAIL_DOTS = 2;
-    public static int playerTrailStyle = TRAIL_LINE;
+public static final ChoiceOption playerTrailStyle;
     /** Thickness of the trail, 1 to 4. */
-    public static int playerTrailWidth = 2;
+public static final IntOption playerTrailWidth;
     /** The trail fades out toward its old end. */
-    public static boolean playerTrailFade = true;
+public static final BoolOption playerTrailFade;
     /** Dashes and dots run toward the player and the rainbow shimmers along the trail. */
-    public static boolean playerTrailAnimated = true;
+public static final BoolOption playerTrailAnimated;
     /** Thickness of the grid's lines in screen pixels, and their colors (RGB; chunk and region borders). */
-    public static int gridLineWidth = 1;
+public static final IntOption gridLineWidth;
     public static final int GRID_CHUNK_COLOR = 0xFFFFFF, GRID_REGION_COLOR = 0xFFFFFF;
-    public static int gridChunkColor = GRID_CHUNK_COLOR;
-    public static int gridRegionColor = GRID_REGION_COLOR;
+public static final ColorOption gridChunkColor;
+public static final ColorOption gridRegionColor;
     /** How opaque the grid's lines are, in percent. */
-    public static int gridChunkOpacity = 20, gridRegionOpacity = 45;
+public static final IntOption gridChunkOpacity, gridRegionOpacity;
     /** The world map always opens at the player instead of where it was closed. */
 public static final BoolOption mapFollowPlayer;
     /** Centering the world map on the player or a teammate glides there instead of jumping. */
@@ -293,16 +293,16 @@ public static final BoolOption mapSmoothCamera;
     public static boolean showFlight = true, flightFullRange = true;
     /** Share the explored map with the ServerUtilities team (where the server has the mod). */
     public static boolean shareMapWithTeam = true;
-    public static boolean useTextureColors = true;
+public static final BoolOption useTextureColors;
     /** Clear glass shows what is under it, lightly tinted with the glass color. */
-    public static boolean seeThroughGlass = true;
+public static final BoolOption seeThroughGlass;
     /**
      * Saturation and contrast of biome-tinted colors on the 2D map (grass, leaves, water): 1 = the game's own, below 1
      * more muted, above 1 more vivid.
      */
-    public static double biomeColorSaturation = 1.0;
+public static final DoubleOption biomeColorSaturation;
     /** Grass and flowers drawn on the flat map (off: the block under them shows, the "2D map without plants"). */
-    public static boolean showPlants = true;
+public static final BoolOption showPlants;
     public static int chunksScannedPerTick = 16;
     public static int autosaveIntervalSeconds = 60;
 
@@ -509,252 +509,51 @@ public static final ChoiceOption updateCheck;
         tab(TAB_MAP_2D);
         group("view");
         parent(null);
-        choice(
-            c,
-            "displayMode",
-            "Surface map colors: 0 = blocks, 1 = biomes, 2 = topography (colored by height).",
-            DISPLAY_BLOCKS,
-            new String[] { "blocks", "biomes", "topo" },
-            () -> mapDisplayMode,
-            v -> mapDisplayMode = v);
+        mapDisplayMode = choice(c, "displayMode", "Surface map colors: 0 = blocks, 1 = biomes, 2 = topography (colored by height).", DISPLAY_BLOCKS, new String[] { "blocks", "biomes", "topo" });
         // Contour lines are only drawn on the topography.
-        when(() -> mapDisplayMode == DISPLAY_TOPO);
-        bool(c, "topoContours", "Contour lines on the topography.", true, () -> topoContours, v -> topoContours = v);
+        when(() -> mapDisplayMode.get() == DISPLAY_TOPO);
+        topoContours = bool(c, "topoContours", "Contour lines on the topography.", true);
         parent("topoContours");
-        integer(
-            c,
-            "topoContourInterval",
-            "Blocks of height between two contour lines of the topography.",
-            4,
-            2,
-            32,
-            2,
-            () -> topoContourInterval,
-            v -> topoContourInterval = v);
+        topoContourInterval = integer(c, "topoContourInterval", "Blocks of height between two contour lines of the topography.", 4, 2, 32, 2);
         parent(null);
         when(null);
-        choice(
-            c,
-            "lightMode",
-            "Map lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.",
-            LIGHT_AUTO,
-            new String[] { "auto", "day", "night" },
-            () -> mapLightMode,
-            v -> mapLightMode = v);
-        choice(
-            c,
-            "caveMode",
-            "Cave view: 0 = automatic while underground, 1 = off, 2 = always.",
-            CAVES_AUTO,
-            new String[] { "auto", "off", "on" },
-            () -> caveMode,
-            v -> caveMode = v);
-        choice(
-            c,
-            "caveSolid",
-            "Cave view, where the cave layer is solid all through (rock, a machine standing on the floor of a base): "
-                + "0 = black (nothing drawn), 1 = a cut at the top of the layer in the blocks' colors, darker, "
-                + "2 = the same cut in gray. Applies as chunks are rescanned.",
-            CAVE_SOLID_BLACK,
-            new String[] { "black", "cut", "gray" },
-            () -> caveSolid,
-            v -> caveSolid = v);
-        integer(
-            c,
-            "layerFadeMs",
-            "Fade between cave layers and the surface on the 2D map and the minimap, in ms; 0 = at once.",
-            300,
-            0,
-            1000,
-            50,
-            () -> layerFadeMs,
-            v -> layerFadeMs = v);
+        mapLightMode = choice(c, "lightMode", "Map lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.", LIGHT_AUTO, new String[] { "auto", "day", "night" });
+        caveMode = choice(c, "caveMode", "Cave view: 0 = automatic while underground, 1 = off, 2 = always.", CAVES_AUTO, new String[] { "auto", "off", "on" });
+        caveSolid = choice(c, "caveSolid", "Cave view, where the cave layer is solid all through (rock, a machine standing on the floor of a base): " + "0 = black (nothing drawn), 1 = a cut at the top of the layer in the blocks' colors, darker, " + "2 = the same cut in gray. Applies as chunks are rescanned.", CAVE_SOLID_BLACK, new String[] { "black", "cut", "gray" });
+        layerFadeMs = integer(c, "layerFadeMs", "Fade between cave layers and the surface on the 2D map and the minimap, in ms; 0 = at once.", 300, 0, 1000, 50);
         group("colors");
         parent(null);
-        bool(
-            c,
-            "useTextureColors",
-            "Color the map with the average color of block textures. If false, vanilla map colors are used.",
-            true,
-            () -> useTextureColors,
-            v -> useTextureColors = v);
-        decimal(
-            c,
-            // Was "biomeColorContrast" with 1.3 by default, too bright: the new key starts saved configs at 1.0.
-            "biomeColorSaturation",
-            "Saturation and contrast of biome-tinted colors (grass, leaves, water) on the 2D map: 1.0 = the game's "
-                + "own colors, lower is more muted, higher more vivid. Transitions between biomes stay smooth. "
-                + "Applies as chunks are rescanned.",
-            1.0,
-            0.5,
-            2.0,
-            0.05,
-            () -> biomeColorSaturation,
-            v -> biomeColorSaturation = v);
-        bool(
-            c,
-            "seeThroughGlass",
-            "Show what is under glass, lightly tinted with the glass color. Applies as chunks are rescanned.",
-            true,
-            () -> seeThroughGlass,
-            v -> seeThroughGlass = v);
-        bool(
-            c,
-            "showPlants",
-            "Draw grass and flowers on the 2D map and on the surface of the 3D minimap when it follows the map view. "
-                + "Older 2D areas may keep plants until mapped again.",
-            true,
-            () -> showPlants,
-            v -> showPlants = v);
+        useTextureColors = bool(c, "useTextureColors", "Color the map with the average color of block textures. If false, vanilla map colors are used.", true);
+        biomeColorSaturation = decimal(c, "biomeColorSaturation", "Saturation and contrast of biome-tinted colors (grass, leaves, water) on the 2D map: 1.0 = the game's " + "own colors, lower is more muted, higher more vivid. Transitions between biomes stay smooth. " + "Applies as chunks are rescanned.", 1.0, 0.5, 2.0, 0.05);
+        seeThroughGlass = bool(c, "seeThroughGlass", "Show what is under glass, lightly tinted with the glass color. Applies as chunks are rescanned.", true);
+        showPlants = bool(c, "showPlants", "Draw grass and flowers on the 2D map and on the surface of the 3D minimap when it follows the map view. " + "Older 2D areas may keep plants until mapped again.", true);
         group("explored");
         parent(null);
-        choice(
-            c,
-            "unexploredPattern",
-            "Unexplored land on the 2D map and the minimap: 0 = plain, 1 = diagonal lines, 2 = dots.",
-            UNEXPLORED_NONE,
-            new String[] { "none", "lines", "dots" },
-            () -> unexploredPattern,
-            v -> unexploredPattern = v);
-        bool(
-            c,
-            "edgeShadow",
-            "A soft shadow along the edge of the explored land on the 2D map and the minimap.",
-            false,
-            () -> edgeShadow,
-            v -> edgeShadow = v);
+        unexploredPattern = choice(c, "unexploredPattern", "Unexplored land on the 2D map and the minimap: 0 = plain, 1 = diagonal lines, 2 = dots.", UNEXPLORED_NONE, new String[] { "none", "lines", "dots" });
+        edgeShadow = bool(c, "edgeShadow", "A soft shadow along the edge of the explored land on the 2D map and the minimap.", false);
         group("grid");
         parent(null);
-        bool(
-            c,
-            "chunkGrid",
-            "Draw chunk borders on the world map and the minimap.",
-            false,
-            () -> chunkGrid,
-            v -> chunkGrid = v);
+        chunkGrid = bool(c, "chunkGrid", "Draw chunk borders on the world map and the minimap.", false);
         parent("chunkGrid");
-        choice(
-            c,
-            "gridStyle",
-            "Lines of the grid: 0 = chunk and region borders, 1 = region borders (every 512 blocks) only,"
-                + " 2 = chunk borders only, at any zoom.",
-            GRID_DEFAULT,
-            new String[] { "default", "regions", "chunks" },
-            () -> gridStyle,
-            v -> gridStyle = v);
-        integer(
-            c,
-            "gridLineWidth",
-            "Thickness of the grid's lines in screen pixels.",
-            1,
-            1,
-            8,
-            1,
-            () -> gridLineWidth,
-            v -> gridLineWidth = v);
-        color(
-            c,
-            "gridChunkColor",
-            "Color of the chunk borders of the grid, as #RRGGBB.",
-            GRID_CHUNK_COLOR,
-            () -> gridChunkColor,
-            v -> gridChunkColor = v);
-        integer(
-            c,
-            "gridChunkOpacity",
-            "Opacity of the chunk borders of the grid, in percent.",
-            20,
-            5,
-            100,
-            5,
-            () -> gridChunkOpacity,
-            v -> gridChunkOpacity = v);
-        color(
-            c,
-            "gridRegionColor",
-            "Color of the region borders (every 512 blocks) of the grid, as #RRGGBB.",
-            GRID_REGION_COLOR,
-            () -> gridRegionColor,
-            v -> gridRegionColor = v);
-        integer(
-            c,
-            "gridRegionOpacity",
-            "Opacity of the region borders of the grid, in percent.",
-            45,
-            5,
-            100,
-            5,
-            () -> gridRegionOpacity,
-            v -> gridRegionOpacity = v);
+        gridStyle = choice(c, "gridStyle", "Lines of the grid: 0 = chunk and region borders, 1 = region borders (every 512 blocks) only," + " 2 = chunk borders only, at any zoom.", GRID_DEFAULT, new String[] { "default", "regions", "chunks" });
+        gridLineWidth = integer(c, "gridLineWidth", "Thickness of the grid's lines in screen pixels.", 1, 1, 8, 1);
+        gridChunkColor = color(c, "gridChunkColor", "Color of the chunk borders of the grid, as #RRGGBB.", GRID_CHUNK_COLOR);
+        gridChunkOpacity = integer(c, "gridChunkOpacity", "Opacity of the chunk borders of the grid, in percent.", 20, 5, 100, 5);
+        gridRegionColor = color(c, "gridRegionColor", "Color of the region borders (every 512 blocks) of the grid, as #RRGGBB.", GRID_REGION_COLOR);
+        gridRegionOpacity = integer(c, "gridRegionOpacity", "Opacity of the region borders of the grid, in percent.", 45, 5, 100, 5);
         group("trail");
         parent(null);
-        bool(
-            c,
-            "playerTrail",
-            "A fading line on the 2D map and the minimap along the way the player came.",
-            false,
-            () -> playerTrail,
-            v -> playerTrail = v);
+        playerTrail = bool(c, "playerTrail", "A fading line on the 2D map and the minimap along the way the player came.", false);
         parent("playerTrail");
-        integer(
-            c,
-            "playerTrailLength",
-            "Length of the player's trail, in blocks.",
-            400,
-            100,
-            2000,
-            100,
-            () -> playerTrailLength,
-            v -> playerTrailLength = v);
-        choice(
-            c,
-            "playerTrailColorMode",
-            "Colors of the trail: 0 = one color, 1 = rainbow, 2 = by speed, 3 = by height, 4 = fire.",
-            TRAIL_SINGLE,
-            new String[] { "single", "rainbow", "speed", "height", "fire" },
-            () -> playerTrailColorMode,
-            v -> playerTrailColorMode = v);
-        when(() -> playerTrailColorMode == TRAIL_SINGLE);
-        color(
-            c,
-            "playerTrailColor",
-            "Color of the trail when it has one color, as #RRGGBB.",
-            TRAIL_COLOR,
-            () -> playerTrailColor,
-            v -> playerTrailColor = v);
+        playerTrailLength = integer(c, "playerTrailLength", "Length of the player's trail, in blocks.", 400, 100, 2000, 100);
+        playerTrailColorMode = choice(c, "playerTrailColorMode", "Colors of the trail: 0 = one color, 1 = rainbow, 2 = by speed, 3 = by height, 4 = fire.", TRAIL_SINGLE, new String[] { "single", "rainbow", "speed", "height", "fire" });
+        when(() -> playerTrailColorMode.get() == TRAIL_SINGLE);
+        playerTrailColor = color(c, "playerTrailColor", "Color of the trail when it has one color, as #RRGGBB.", TRAIL_COLOR);
         when(null);
-        choice(
-            c,
-            "playerTrailStyle",
-            "Look of the trail: 0 = line, 1 = dashed line, 2 = dots.",
-            TRAIL_LINE,
-            new String[] { "line", "dashed", "dots" },
-            () -> playerTrailStyle,
-            v -> playerTrailStyle = v);
-        integer(
-            c,
-            "playerTrailWidth",
-            "Thickness of the trail, 1 to 4.",
-            2,
-            1,
-            4,
-            1,
-            () -> playerTrailWidth,
-            v -> playerTrailWidth = v);
-        bool(
-            c,
-            "playerTrailFade",
-            "The trail fades out toward its old end.",
-            true,
-            () -> playerTrailFade,
-            v -> playerTrailFade = v);
-        bool(
-            c,
-            "playerTrailAnimated",
-            "Dashes and dots run toward the player, and the rainbow shimmers along the trail.",
-            true,
-            () -> playerTrailAnimated,
-            v -> playerTrailAnimated = v);
+        playerTrailStyle = choice(c, "playerTrailStyle", "Look of the trail: 0 = line, 1 = dashed line, 2 = dots.", TRAIL_LINE, new String[] { "line", "dashed", "dots" });
+        playerTrailWidth = integer(c, "playerTrailWidth", "Thickness of the trail, 1 to 4.", 2, 1, 4, 1);
+        playerTrailFade = bool(c, "playerTrailFade", "The trail fades out toward its old end.", true);
+        playerTrailAnimated = bool(c, "playerTrailAnimated", "Dashes and dots run toward the player, and the rainbow shimmers along the trail.", true);
         tab(TAB_MAP_3D);
         group("iso");
         parent(null);
@@ -1896,7 +1695,7 @@ public static final ChoiceOption updateCheck;
 
     /** Auto -> off -> on -> auto. */
     public static void cycleCaveMode() {
-        caveMode = (caveMode + 1) % 3;
+        caveMode.set((caveMode.get() + 1) % 3);
         save();
     }
 
@@ -2050,7 +1849,7 @@ public static final ChoiceOption updateCheck;
     }
 
     public static void setShowPlants(boolean show) {
-        showPlants = show;
+        showPlants.set(show);
         save();
     }
 
@@ -2058,14 +1857,14 @@ public static final ChoiceOption updateCheck;
 
     public static int displayMode(boolean minimap) {
         if (!minimap || !minimapOwnView.get()) {
-            return mapDisplayMode;
+            return mapDisplayMode.get();
         }
         return minimapView.get() == MINIMAP_VIEW_BIOMES ? DISPLAY_BIOMES
             : minimapView.get() == MINIMAP_VIEW_TOPO ? DISPLAY_TOPO : DISPLAY_BLOCKS;
     }
 
     public static boolean showPlants(boolean minimap) {
-        return minimap && minimapOwnView.get() ? minimapView.get() != MINIMAP_VIEW_BARE : showPlants;
+        return minimap && minimapOwnView.get() ? minimapView.get() != MINIMAP_VIEW_BARE : showPlants.get();
     }
 
     public static int lightMode(boolean minimap) {
@@ -2073,11 +1872,11 @@ public static final ChoiceOption updateCheck;
             // The biome map shows the biomes' own colors: no night over them, nor dark caves or Nether.
             return LIGHT_DAY;
         }
-        return minimap && minimapOwnView.get() ? minimapLightMode.get() : mapLightMode;
+        return minimap && minimapOwnView.get() ? minimapLightMode.get() : mapLightMode.get();
     }
 
     public static boolean chunkGrid(boolean minimap) {
-        return minimap && minimapOwnGrid.get() ? minimapChunkGrid.get() : chunkGrid;
+        return minimap && minimapOwnGrid.get() ? minimapChunkGrid.get() : chunkGrid.get();
     }
 
     public static boolean oreVeins(boolean minimap) {
@@ -2165,10 +1964,10 @@ public static final ChoiceOption updateCheck;
 
     public static void ownMinimapView() {
         if (!minimapOwnView.get()) {
-            minimapView.set(mapDisplayMode == DISPLAY_BIOMES ? MINIMAP_VIEW_BIOMES
-                : mapDisplayMode == DISPLAY_TOPO ? MINIMAP_VIEW_TOPO
-                    : showPlants ? MINIMAP_VIEW_FLAT : MINIMAP_VIEW_BARE);
-            minimapLightMode.set(mapLightMode);
+            minimapView.set(mapDisplayMode.get() == DISPLAY_BIOMES ? MINIMAP_VIEW_BIOMES
+                : mapDisplayMode.get() == DISPLAY_TOPO ? MINIMAP_VIEW_TOPO
+                    : showPlants.get() ? MINIMAP_VIEW_FLAT : MINIMAP_VIEW_BARE);
+            minimapLightMode.set(mapLightMode.get());
             minimapOwnView.set(true);
         }
     }
@@ -2194,7 +1993,7 @@ public static final ChoiceOption updateCheck;
 
     public static void ownMinimapGrid() {
         if (!minimapOwnGrid.get()) {
-            minimapChunkGrid.set(chunkGrid);
+            minimapChunkGrid.set(chunkGrid.get());
             minimapOwnGrid.set(true);
         }
     }
@@ -2214,7 +2013,7 @@ public static final ChoiceOption updateCheck;
 
     /** The grid button and key: turns the chunk borders on and off. */
     public static void toggleChunkGrid() {
-        chunkGrid = !chunkGrid;
+        chunkGrid.set(!chunkGrid.get());
         save();
     }
 
@@ -2226,15 +2025,15 @@ public static final ChoiceOption updateCheck;
 
     /** The grid button on the world map: off, chunks and regions, regions only, chunks only, off again. */
     public static void cycleGrid() {
-        if (!chunkGrid) {
-            chunkGrid = true;
-            gridStyle = GRID_DEFAULT;
-        } else if (gridStyle == GRID_DEFAULT) {
-            gridStyle = GRID_REGIONS;
-        } else if (gridStyle == GRID_REGIONS) {
-            gridStyle = GRID_CHUNKS;
+        if (!chunkGrid.get()) {
+            chunkGrid.set(true);
+            gridStyle.set(GRID_DEFAULT);
+        } else if (gridStyle.get() == GRID_DEFAULT) {
+            gridStyle.set(GRID_REGIONS);
+        } else if (gridStyle.get() == GRID_REGIONS) {
+            gridStyle.set(GRID_CHUNKS);
         } else {
-            chunkGrid = false;
+            chunkGrid.set(false);
         }
         save();
     }
@@ -2256,25 +2055,25 @@ public static final ChoiceOption updateCheck;
 
     /** Biome view on or off; turning it on turns the topography off (one replaces the other). */
     public static void toggleBiomeView() {
-        mapDisplayMode = mapDisplayMode == DISPLAY_BIOMES ? DISPLAY_BLOCKS : DISPLAY_BIOMES;
+        mapDisplayMode.set(mapDisplayMode.get() == DISPLAY_BIOMES ? DISPLAY_BLOCKS : DISPLAY_BIOMES);
         save();
     }
 
     /** The map's mode: flat or 3D, in block colors, biome colors or topography (only flat). */
     public static void setMapMode(boolean iso, int display) {
         isometric = iso;
-        mapDisplayMode = display;
+        mapDisplayMode.set(display);
         save();
     }
 
     /** Topography on or off; turning it on turns the biome view off. */
     public static void toggleTopoView() {
-        mapDisplayMode = mapDisplayMode == DISPLAY_TOPO ? DISPLAY_BLOCKS : DISPLAY_TOPO;
+        mapDisplayMode.set(mapDisplayMode.get() == DISPLAY_TOPO ? DISPLAY_BLOCKS : DISPLAY_TOPO);
         save();
     }
 
     public static void setMapLightMode(int mode) {
-        mapLightMode = mode;
+        mapLightMode.set(mode);
         save();
     }
 

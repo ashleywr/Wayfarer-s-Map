@@ -52,7 +52,7 @@ public final class PlayerTrail {
         }
         Minecraft mc = Minecraft.getMinecraft();
         EntityClientPlayerMP player = mc.thePlayer;
-        if (!Config.playerTrail || player == null || mc.theWorld == null) {
+        if (!Config.playerTrail.get() || player == null || mc.theWorld == null) {
             // Off, or out of the world: a trail from before would lead nowhere.
             points.clear();
             return;
@@ -67,7 +67,7 @@ public final class PlayerTrail {
             double y = player.boundingBox.minY;
             points.addLast(new double[] { player.posX, player.posZ, y, System.currentTimeMillis() });
         }
-        int keep = (int) Math.ceil(Config.playerTrailLength / STEP);
+        int keep = (int) Math.ceil(Config.playerTrailLength.get() / STEP);
         while (points.size() > keep) {
             points.removeFirst();
         }
@@ -85,7 +85,7 @@ public final class PlayerTrail {
     public static void draw(int dimension, double centerX, double centerZ, double scale, int x, int y, int width,
         int height, double playerX, double playerZ) {
         PlayerTrail trail = INSTANCE;
-        if (!Config.playerTrail || trail.points.isEmpty() || dimension != trail.dimension) {
+        if (!Config.playerTrail.get() || trail.points.isEmpty() || dimension != trail.dimension) {
             return;
         }
         double originX = x + width / 2.0 - centerX * scale, originY = y + height / 2.0 - centerZ * scale;
@@ -162,7 +162,7 @@ public final class PlayerTrail {
             sx[i] = originX + point[0] * scale;
             sy[i] = originY + point[1] * scale;
             rgb[i] = color(point, previous, i, count);
-            alpha[i] = Config.playerTrailFade ? ALPHA * i / (count - 1) : ALPHA;
+            alpha[i] = Config.playerTrailFade.get() ? ALPHA * i / (count - 1) : ALPHA;
             joined[i] = previous != null && distance(previous, point[0], point[1]) < JUMP;
             previous = point;
             i++;
@@ -177,10 +177,10 @@ public final class PlayerTrail {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glShadeModel(GL11.GL_SMOOTH);
-        if (Config.playerTrailStyle == Config.TRAIL_DOTS) {
+        if (Config.playerTrailStyle.get() == Config.TRAIL_DOTS) {
             drawDots(sx, sy, rgb, alpha, joined);
         } else {
-            drawLine(sx, sy, rgb, alpha, joined, Config.playerTrailStyle == Config.TRAIL_DASHED);
+            drawLine(sx, sy, rgb, alpha, joined, Config.playerTrailStyle.get() == Config.TRAIL_DASHED);
         }
         GL11.glShadeModel(GL11.GL_FLAT);
         GL11.glLineWidth(1f);
@@ -190,13 +190,13 @@ public final class PlayerTrail {
 
     /** How far the dashes and dots have run (GUI pixels), so they move toward the player. */
     private static double flow() {
-        return Config.playerTrailAnimated ? System.currentTimeMillis() / 1000.0 * FLOW_SPEED : 0;
+        return Config.playerTrailAnimated.get() ? System.currentTimeMillis() / 1000.0 * FLOW_SPEED : 0;
     }
 
     /** The trail as a line, or as dashes: each piece colored from its start to its end. */
     private static void drawLine(double[] sx, double[] sy, int[] rgb, float[] alpha, boolean[] joined, boolean dashed) {
         // Line width is in window pixels: from about one to three GUI pixels.
-        GL11.glLineWidth(Math.max(1f, ScaledScreen.currentFactor() * (0.5f + 0.6f * Config.playerTrailWidth)));
+        GL11.glLineWidth(Math.max(1f, ScaledScreen.currentFactor() * (0.5f + 0.6f * Config.playerTrailWidth.get())));
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawing(GL11.GL_LINES);
         double period = DASH + DASH_GAP;
@@ -235,7 +235,7 @@ public final class PlayerTrail {
 
     /** The trail as dots every few pixels along it, each in the color of its place. */
     private static void drawDots(double[] sx, double[] sy, int[] rgb, float[] alpha, boolean[] joined) {
-        double size = 0.5 + 0.5 * Config.playerTrailWidth;
+        double size = 0.5 + 0.5 * Config.playerTrailWidth.get();
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
         double total = 0;
@@ -293,10 +293,10 @@ public final class PlayerTrail {
 
     /** The color (RGB) of a point of the trail: the {@code index}-th of {@code count}, after {@code previous}. */
     private static int color(double[] point, double[] previous, int index, int count) {
-        switch (Config.playerTrailColorMode) {
+        switch (Config.playerTrailColorMode.get()) {
             case Config.TRAIL_RAINBOW: {
                 // Around the color wheel along the trail, shimmering toward the player when animated.
-                double shift = Config.playerTrailAnimated ? System.currentTimeMillis() / 20.0 : 0;
+                double shift = Config.playerTrailAnimated.get() ? System.currentTimeMillis() / 20.0 : 0;
                 float hue = (float) (mod(index * 4.0 - shift, 360) / 360);
                 return Color.HSBtoRGB(hue, 0.75f, 1f) & 0xFFFFFF;
             }
@@ -320,7 +320,7 @@ public final class PlayerTrail {
                 return Color.HSBtoRGB(t * 0.15f, 1f - t * 0.35f, 0.65f + t * 0.35f) & 0xFFFFFF;
             }
             default:
-                return Config.playerTrailColor & 0xFFFFFF;
+                return Config.playerTrailColor.get() & 0xFFFFFF;
         }
     }
 }

@@ -82,7 +82,7 @@ public final class ChunkScanner {
                 if (y != NO_BLOCK) {
                     int blockRgb = columnColor(world, chunk, lx, y, lz);
                     boolean cut = caveLayer >= 0 && isCut(chunk, lx, y, lz, caveLayer);
-                    if (cut && Config.caveSolid == Config.CAVE_SOLID_GRAY) {
+                    if (cut && Config.caveSolid.get() == Config.CAVE_SOLID_GRAY) {
                         // A gray cut: rock reads as an even dark ground the caves stand out on, ores and gravel
                         // don't speckle it, and machines still show as shapes.
                         blockRgb = grayCut(blockRgb);
@@ -94,7 +94,7 @@ public final class ChunkScanner {
                         // Deeper floors (below the layer) get darker, so drops read as depth; a cut through blocks
                         // filling the whole layer (a machine standing on the floor, a hill) is darker still.
                         int below = Math.max(0, caveLayer * 16 - y);
-                        float depth = cut ? Config.caveSolid == Config.CAVE_SOLID_GRAY ? 1f : CUT_SHADE
+                        float depth = cut ? Config.caveSolid.get() == Config.CAVE_SOLID_GRAY ? 1f : CUT_SHADE
                             : Math.max(0.4f, 1.0f - below * 0.02f);
                         rgb = BlockColors.shade(rgb, depth);
                         plantlessRgb = BlockColors.shade(plantlessRgb, depth);
@@ -356,7 +356,7 @@ public final class ChunkScanner {
             y--;
         }
         if (y < layerBottom) {
-            return Config.caveSolid == Config.CAVE_SOLID_BLACK ? NO_BLOCK : Math.min(255, layerBottom + 15);
+            return Config.caveSolid.get() == Config.CAVE_SOLID_BLACK ? NO_BLOCK : Math.min(255, layerBottom + 15);
         }
         for (; y >= 0; y--) {
             if (isVisible(chunk.getBlock(lx, y, lz))) {
@@ -425,7 +425,7 @@ public final class ChunkScanner {
      * other visible block below it; otherwise {@code y} itself.
      */
     private static int seenThroughGlass(Chunk chunk, int lx, int y, int lz) {
-        if (!Config.seeThroughGlass || !isClearGlass(chunk.getBlock(lx, y, lz))) {
+        if (!Config.seeThroughGlass.get() || !isClearGlass(chunk.getBlock(lx, y, lz))) {
             return y;
         }
         for (int below = y - 1; below >= 0; below--) {

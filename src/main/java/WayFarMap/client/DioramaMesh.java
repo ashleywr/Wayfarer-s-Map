@@ -184,7 +184,7 @@ final class DioramaMesh {
                 rock(surface, x, z);
                 continue;
             }
-            if (terrain.cave() && Config.caveSolid != Config.CAVE_SOLID_BLACK && surface.bottom > cut) {
+            if (terrain.cave() && Config.caveSolid.get() != Config.CAVE_SOLID_BLACK && surface.bottom > cut) {
                 // Continue the dark backing below raised walkways so a step cannot expose the HUD behind it.
                 rock(surface, x, z);
             }
@@ -288,7 +288,7 @@ final class DioramaMesh {
 
     /** Solid columns are a subdued background below the passages, never towers above them. */
     private void rock(Layer part, int x, int z) {
-        boolean gray = !part.isCut() || Config.caveSolid == Config.CAVE_SOLID_GRAY;
+        boolean gray = !part.isCut() || Config.caveSolid.get() == Config.CAVE_SOLID_GRAY;
         IIcon icon = gray ? null : icon(part, 1);
         Batch batch = icon == null ? flat : textured;
         batch.begin(icon, gray ? 0x222730 : lit(part, icon, 1));

@@ -13,6 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 import WayFarMap.io.SafeFile.Loaded;
@@ -121,7 +122,7 @@ public class MapDimension {
     }
 
     private static long key(int rx, int rz) {
-        return ((long) rx << 32) | (rz & 0xFFFFFFFFL);
+        return ChunkKey.of(rx, rz);
     }
 
     /**

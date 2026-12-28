@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.ScaledScreen;
@@ -202,7 +203,7 @@ public final class OpisLayer {
     }
 
     private static long pack(int chunkX, int chunkZ) {
-        return (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
+        return ChunkKey.of(chunkX, chunkZ);
     }
 
     /** Takes the server's answers, also those to Opis' own layers and window. */

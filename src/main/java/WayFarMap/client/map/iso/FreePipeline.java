@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.Log;
 
@@ -455,7 +456,7 @@ final class FreePipeline {
     }
 
     static long key(int x, int z) {
-        return (long) x << 32 | (z & 0xFFFFFFFFL);
+        return ChunkKey.of(x, z);
     }
 
     static long regionBudget() {

@@ -1,5 +1,6 @@
 package WayFarMap.client.map.export;
 
+import WayFarMap.share.ChunkKey;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -89,7 +90,7 @@ public final class TilePyramid {
     private TilePyramid() {}
 
     public static long key(int x, int y) {
-        return (long) x << 32 | y & 0xFFFFFFFFL;
+        return ChunkKey.of(x, y);
     }
 
     /** Width and height in pixels of the whole map made of these tiles, {0, 0} if none. */

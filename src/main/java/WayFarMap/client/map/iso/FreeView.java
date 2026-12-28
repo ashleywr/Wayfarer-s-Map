@@ -32,6 +32,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Log;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.Development;
@@ -237,7 +238,7 @@ public final class FreeView {
     }
 
     private static long key(int x, int z) {
-        return (long) x << 32 | (z & 0xFFFFFFFFL);
+        return ChunkKey.of(x, z);
     }
 
     /** Frees everything (resource packs changed, world left). Render thread. */

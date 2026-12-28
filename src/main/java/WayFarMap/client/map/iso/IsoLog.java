@@ -1,5 +1,6 @@
 package WayFarMap.client.map.iso;
 
+import WayFarMap.share.ChunkKey;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -321,7 +322,7 @@ public final class IsoLog {
     }
 
     private static long key(int cx, int cz) {
-        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+        return ChunkKey.of(cx, cz);
     }
 
     private static String at(long key) {

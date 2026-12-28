@@ -20,11 +20,11 @@ final class ChunkSet {
     }
 
     private static long region(long chunk) {
-        return (chunk >> 37 << 32) | (((int) chunk >> 5) & 0xFFFFFFFFL);
+        return ChunkKey.region(chunk);
     }
 
     private static int index(long chunk) {
-        return ((int) chunk & 31) << 5 | (int) (chunk >> 32) & 31;
+        return (ChunkKey.z(chunk) & 31) << 5 | ChunkKey.x(chunk) & 31;
     }
 
     boolean contains(long chunk) {

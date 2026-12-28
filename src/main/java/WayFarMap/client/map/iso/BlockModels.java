@@ -1,5 +1,6 @@
 package WayFarMap.client.map.iso;
 
+import WayFarMap.share.ChunkKey;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteOrder;
@@ -188,7 +189,7 @@ final class BlockModels {
     private static final long LEAST_NANOS = 1_000_000L;
 
     private static long chunkKey(int cx, int cz) {
-        return (long) cx << 32 | (cz & 0xFFFFFFFFL);
+        return ChunkKey.of(cx, cz);
     }
 
     /**

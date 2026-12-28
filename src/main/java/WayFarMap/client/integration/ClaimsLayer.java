@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.gtnewhorizon.gtnhlib.util.CoordinatePacker;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -494,7 +495,7 @@ public final class ClaimsLayer {
     }
 
     public static long pack(int chunkX, int chunkZ) {
-        return ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
+        return ChunkKey.of(chunkX, chunkZ);
     }
 
     private static int unpackX(long packed) {

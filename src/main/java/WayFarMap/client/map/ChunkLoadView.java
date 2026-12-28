@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.client.map.iso.IsoMap;
@@ -109,15 +110,15 @@ public final class ChunkLoadView {
     private ChunkLoadView() {}
 
     public static long pack(int chunkX, int chunkZ) {
-        return ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
+        return ChunkKey.of(chunkX, chunkZ);
     }
 
     private static int unpackX(long packed) {
-        return (int) (packed >> 32);
+        return ChunkKey.x(packed);
     }
 
     private static int unpackZ(long packed) {
-        return (int) packed;
+        return ChunkKey.z(packed);
     }
 
     /**
@@ -521,7 +522,7 @@ public final class ChunkLoadView {
     }
 
     private static long regionKey(int rx, int rz) {
-        return ((long) rx << 32) | (rz & 0xFFFFFFFFL);
+        return ChunkKey.of(rx, rz);
     }
 
     /**

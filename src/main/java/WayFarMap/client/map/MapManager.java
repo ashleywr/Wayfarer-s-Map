@@ -38,6 +38,7 @@ import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.Log;
@@ -1604,7 +1605,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     }
 
     private static long chunkKey(int cx, int cz) {
-        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+        return ChunkKey.of(cx, cz);
     }
 
     /** A chunk whose blocks changed is scanned again at most this often (ticks). */

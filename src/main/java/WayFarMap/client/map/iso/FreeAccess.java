@@ -1,5 +1,6 @@
 package WayFarMap.client.map.iso;
 
+import WayFarMap.share.ChunkKey;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -85,7 +86,7 @@ final class FreeAccess implements IBlockAccess {
     }
 
     static long key(int cx, int cz) {
-        return (long) cx << 32 | (cz & 0xFFFFFFFFL);
+        return ChunkKey.of(cx, cz);
     }
 
     /** Chunks are read again from the store from now on (they may have changed). */

@@ -260,7 +260,7 @@ public final class ChunkLoadServer {
     }
 
     static long pack(int x, int z) {
-        return ((long) x << 32) | (z & 0xFFFFFFFFL);
+        return ChunkKey.of(x, z);
     }
 
     static int unpackX(long packed) {
@@ -1314,7 +1314,7 @@ public final class ChunkLoadServer {
     }
 
     private static long key(int x, int z) {
-        return ((long) x << 32) | (z & 0xFFFFFFFFL);
+        return ChunkKey.of(x, z);
     }
 
     /**

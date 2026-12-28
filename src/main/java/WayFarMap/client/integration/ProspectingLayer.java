@@ -34,6 +34,7 @@ import com.sinthoras.visualprospecting.integration.model.locations.OreVeinLocati
 import com.sinthoras.visualprospecting.integration.model.locations.UndergroundFluidLocation;
 import com.sinthoras.visualprospecting.integration.model.render.DimensionStoneBackground;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.MapDrawer;
@@ -251,7 +252,7 @@ public final class ProspectingLayer {
     private static Map<Long, List<OreVeinLocation>> veinGrid = new HashMap<>();
 
     private static long cellKey(int cellX, int cellZ) {
-        return ((long) cellX << 32) | (cellZ & 0xFFFFFFFFL);
+        return ChunkKey.of(cellX, cellZ);
     }
 
     private static Map<Long, List<OreVeinLocation>> grid(List<OreVeinLocation> all) {

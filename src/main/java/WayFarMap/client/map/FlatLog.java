@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.io.AsyncLog;
 import WayFarMap.Log;
@@ -276,7 +277,7 @@ public final class FlatLog {
     }
 
     private static long key(int x, int z) {
-        return ((long) x << 32) | (z & 0xFFFFFFFFL);
+        return ChunkKey.of(x, z);
     }
 
     // ---------------------------------------------------------------- the scanner (render thread)

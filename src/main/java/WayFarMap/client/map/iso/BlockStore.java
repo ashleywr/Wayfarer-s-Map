@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.io.SafeFile;
 import WayFarMap.Log;
 import WayFarMap.Development;
@@ -123,7 +124,7 @@ public final class BlockStore {
     }
 
     private static long key(int x, int z) {
-        return ((long) x << 32) | (z & 0xFFFFFFFFL);
+        return ChunkKey.of(x, z);
     }
 
     /** Where the regions' files are. */

@@ -18,6 +18,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.client.GlTextures;
 import WayFarMap.client.Lang;
@@ -64,7 +65,7 @@ public final class PollutionLayer {
     }
 
     private static long key(int chunkX, int chunkZ) {
-        return (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
+        return ChunkKey.of(chunkX, chunkZ);
     }
 
     @SubscribeEvent

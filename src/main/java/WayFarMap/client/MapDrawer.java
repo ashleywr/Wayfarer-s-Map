@@ -34,7 +34,6 @@ import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.client.map.FlatLog;
 import WayFarMap.client.map.LodTile;
 import WayFarMap.client.map.MapDimension;
-import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.MapRegion;
 import WayFarMap.client.waypoint.ItemSprites;
 
@@ -74,6 +73,17 @@ public final class MapDrawer {
         return scale * factor <= (minimapPass ? 0.25 : 0.5);
     }
 
+    public interface Lighting {
+
+        boolean hasNoSky(int dimension);
+
+        boolean isDark(int dimension);
+
+        int getActiveCaveLayer();
+
+        boolean isSurfaceView();
+    }
+
     /**
      * Draws the map into the screen rectangle ({@code x}, {@code y}, {@code width}, {@code height}).
      *
@@ -81,9 +91,9 @@ public final class MapDrawer {
      * @param centerZ world Z shown at the center of the rectangle
      * @param scale   screen pixels per block
      */
-    public static void drawMap(MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
+    public static void drawMap(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
         int width, int height) {
-        drawMap(dimension, centerX, centerZ, scale, x, y, width, height, false);
+        drawMap(lighting, dimension, centerX, centerZ, scale, x, y, width, height, false);
     }
 
     /** A switch from one map to another (a cave layer, the surface, the biomes) being faded over. */
@@ -113,7 +123,7 @@ public final class MapDrawer {
      * @param minimap drawn by the minimap (kept apart in the flat map log). A switch to another map of the same
      *                dimension (a cave layer, the surface) fades over {@link Config#layerFadeMs}.
      */
-    public static void drawMap(MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
+    public static void drawMap(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
         int width, int height, boolean minimap) {
         Fade fade = minimap ? MINIMAP_FADE : WORLD_MAP_FADE;
         long now = System.currentTimeMillis();
@@ -139,12 +149,13 @@ public final class MapDrawer {
         float progress = fade.previous == null || duration <= 0 ? 1f : (now - fade.start) / (float) duration;
         if (progress >= 1f) {
             fade.previous = null;
-            drawLayer(dimension, centerX, centerZ, scale, x, y, width, height, minimap, 1f, true);
+            drawLayer(lighting, dimension, centerX, centerZ, scale, x, y, width, height, minimap, 1f, true);
             return;
         }
         // The old map goes away in the second half, the new one comes in over it in the first half: where both are
         // explored one turns into the other with no darker moment between them.
         drawLayer(
+            lighting,
             fade.previous,
             centerX,
             centerZ,
@@ -157,6 +168,7 @@ public final class MapDrawer {
             Math.min(1f, 2f * (1f - progress)),
             true);
         int waiting = drawLayer(
+            lighting,
             dimension,
             centerX,
             centerZ,
@@ -178,7 +190,7 @@ public final class MapDrawer {
      * Draws one map at the given opacity, with the unexplored land's pattern under it if asked. Returns how many of its
      * regions in view aren't drawn yet (still being read, or waiting for their texture).
      */
-    private static int drawLayer(MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
+    private static int drawLayer(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
         int width, int height, boolean minimap, float alpha, boolean pattern) {
         long frameStart = System.nanoTime();
         int drawnCount = 0, loadingCount = 0, missingCount = 0, textureLimited = 0;
@@ -202,11 +214,11 @@ public final class MapDrawer {
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         // Dark caves and the Nether are drawn as at night with their own tint: only lava, torches and other lights
         // show them in full color.
-        boolean darkCave = isDarkCave(dimension);
-        boolean dimNether = isDimNether(dimension);
+        boolean darkCave = isDarkCave(lighting, dimension);
+        boolean dimNether = isDimNether(lighting, dimension);
         // The layer's own light, not the shown cave mode's: the surface faded out on the way into a cave keeps the
         // night it was drawn with.
-        float night = darkCave || dimNether ? 1f : nightAmount(Minecraft.getMinecraft(), !dimension.cave);
+        float night = darkCave || dimNether ? 1f : nightAmount(lighting, Minecraft.getMinecraft(), !dimension.cave);
         float[] tint = darkCave ? CAVE_TINT : dimNether ? NETHER_TINT : tint(night);
         GL11.glColor4f(tint[0], tint[1], tint[2], alpha);
 
@@ -503,8 +515,8 @@ public final class MapDrawer {
     private static final float[] NETHER_TINT = { 0.5f, 0.36f, 0.32f };
 
     /** RGB multiplier for the map according to {@link Config#mapLightMode} and the time of day. */
-    public static float[] lightTint(Minecraft mc) {
-        return tint(nightAmount(mc));
+    public static float[] lightTint(Lighting lighting, Minecraft mc) {
+        return tint(nightAmount(lighting, mc));
     }
 
     private static float[] tint(float night) {
@@ -517,52 +529,52 @@ public final class MapDrawer {
      * Cave layers of dimensions with a sky are dark at any time of day, lit only where torches and other lights are
      * (unless the map is fixed to day). Dimensions without a sky, like the Nether, get {@link #isDimNether} instead.
      */
-    private static boolean isDarkCave(MapDimension dimension) {
+    private static boolean isDarkCave(Lighting lighting, MapDimension dimension) {
         return dimension.cave && Config.lightMode(minimapPass) != Config.LIGHT_DAY
-            && !MapManager.INSTANCE.hasNoSky(dimension.dimensionId);
+            && !lighting.hasNoSky(dimension.dimensionId);
     }
 
     /**
      * Dimensions without a sky, like the Nether, are dim at any time of day, surface and caves alike, with their lights
      * glowing (unless the map is fixed to day). Not the End: it is lit as by day, like JourneyMap shows it.
      */
-    private static boolean isDimNether(MapDimension dimension) {
-        return Config.lightMode(minimapPass) != Config.LIGHT_DAY && MapManager.INSTANCE.isDark(dimension.dimensionId);
+    private static boolean isDimNether(Lighting lighting, MapDimension dimension) {
+        return Config.lightMode(minimapPass) != Config.LIGHT_DAY && lighting.isDark(dimension.dimensionId);
     }
 
     /**
      * How much the 3D map of the dimension shows night: as {@link #nightAmount}, but a dimension without a sky, like
      * the Nether, is dim at any time of day, lit only by its lava and lamps (unless the map is fixed to day).
      */
-    public static float isoNightAmount(Minecraft mc, int dimensionId) {
-        if (Config.lightMode(minimapPass) != Config.LIGHT_DAY && MapManager.INSTANCE.isDark(dimensionId)) {
+    public static float isoNightAmount(Lighting lighting, Minecraft mc, int dimensionId) {
+        if (Config.lightMode(minimapPass) != Config.LIGHT_DAY && lighting.isDark(dimensionId)) {
             return 1f;
         }
-        return nightAmount(mc);
+        return nightAmount(lighting, mc);
     }
 
     /** RGB multiplier for models on the 3D map of the dimension, as {@link #isoNightAmount} lights it. */
-    public static float[] isoLightTint(Minecraft mc, int dimensionId) {
-        if (Config.lightMode(minimapPass) != Config.LIGHT_DAY && MapManager.INSTANCE.isDark(dimensionId)) {
+    public static float[] isoLightTint(Lighting lighting, Minecraft mc, int dimensionId) {
+        if (Config.lightMode(minimapPass) != Config.LIGHT_DAY && lighting.isDark(dimensionId)) {
             return NETHER_TINT.clone();
         }
-        return lightTint(mc);
+        return lightTint(lighting, mc);
     }
 
     /** How much the map shows night: 0 at day, 1 at night (fixed by the day/night buttons, else the sun). */
-    public static float nightAmount(Minecraft mc) {
-        return nightAmount(mc, false);
+    public static float nightAmount(Lighting lighting, Minecraft mc) {
+        return nightAmount(lighting, mc, false);
     }
 
-    /** As {@link #nightAmount(Minecraft)}; {@code surface}: for the surface map, which follows the sun in any mode. */
-    private static float nightAmount(Minecraft mc, boolean surface) {
+    /** As {@link #nightAmount(Lighting, Minecraft)}; {@code surface}: for the surface map, which follows the sun in any mode. */
+    private static float nightAmount(Lighting lighting, Minecraft mc, boolean surface) {
         float day;
         if (Config.lightMode(minimapPass) == Config.LIGHT_DAY) {
             day = 1f;
         } else if (Config.lightMode(minimapPass) == Config.LIGHT_NIGHT) {
             day = 0f;
         } else if (mc.theWorld == null || mc.theWorld.provider.hasNoSky
-            || !surface && MapManager.INSTANCE.getActiveCaveLayer() >= 0 && !MapManager.INSTANCE.isSurfaceView()) {
+            || !surface && lighting.getActiveCaveLayer() >= 0 && !lighting.isSurfaceView()) {
                 // No sunlight underground: caves look the same at any time of day (the surface shown whatever the
                 // cave mode follows the sun even with the player underground).
                 day = 1f;

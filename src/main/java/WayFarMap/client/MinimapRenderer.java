@@ -546,7 +546,7 @@ public class MinimapRenderer {
         MapDrawer.iconRotation = rotation;
         MapDrawer.minimapPass = true;
         try {
-            MapDrawer.drawMap(dimension, px, pz, scale, 0, 0, inner, inner, true);
+            MapDrawer.drawMap(MapManager.INSTANCE, dimension, px, pz, scale, 0, 0, inner, inner, true);
             // Drawn with the view off too: it fades out.
             Topography.draw(dimension, px, pz, scale, 0, 0, inner, inner, true);
             if (Config.displayMode(true) == Config.DISPLAY_BIOMES && BiomeHighlight.isActive()) {

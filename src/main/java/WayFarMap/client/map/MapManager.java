@@ -57,7 +57,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * them to {@code .minecraft/wayfarmap/<world>/dim<id>/}. Besides the surface, caves are mapped in horizontal layers of
  * 16 blocks ({@code dim<id>/caves/<layer>/}), the one the player is in while cave mode is active.
  */
-public class MapManager implements IResourceManagerReloadListener {
+public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lighting {
 
     public static final MapManager INSTANCE = new MapManager();
 

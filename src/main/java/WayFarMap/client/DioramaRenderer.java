@@ -89,12 +89,12 @@ final class DioramaRenderer {
         int layer = MapManager.INSTANCE.getActiveCaveLayer();
         boolean underground = layer >= 0 && Config.lightMode(true) != Config.LIGHT_DAY;
         if (underground) {
-            tint = mc.theWorld.provider.hasNoSky ? MapDrawer.isoLightTint(mc, mc.theWorld.provider.dimensionId)
+            tint = mc.theWorld.provider.hasNoSky ? MapDrawer.isoLightTint(MapManager.INSTANCE, mc, mc.theWorld.provider.dimensionId)
                 : CAVE_TINT;
             night = 1f;
         } else {
-            tint = MapDrawer.lightTint(mc);
-            night = MapDrawer.nightAmount(mc);
+            tint = MapDrawer.lightTint(MapManager.INSTANCE, mc);
+            night = MapDrawer.nightAmount(MapManager.INSTANCE, mc);
         }
         boolean dirty = MESH.terrain()
             .update(mc.theWorld, surface, layer, left, top, side, MathHelper.floor_double(py));

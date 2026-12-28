@@ -1985,7 +1985,7 @@ public class GuiWorldMap extends ScaledScreen {
     /** The flat map and everything drawn on it (not in 3D). */
     private void drawFlatLayers(MapDimension dimension, int dimensionId, boolean otherDimension, int mouseX, int mouseY,
         float partialTicks) {
-        MapDrawer.drawMap(dimension, centerX, centerZ, scale, 0, 0, width, height);
+        MapDrawer.drawMap(MapManager.INSTANCE, dimension, centerX, centerZ, scale, 0, 0, width, height);
         if (chunkloadShown()) {
             // Only the map and its chunks (and the grid when it is on, as on the other 2D maps): no layers or mobs.
             updatePick(mouseX, mouseY);

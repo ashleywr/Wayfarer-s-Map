@@ -23,6 +23,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import WayFarMap.Config;
+import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.iso.FreeView;
 import WayFarMap.client.map.iso.IsoProjection;
 
@@ -139,8 +140,8 @@ public final class IsoEntityDrawer {
 
         boolean playerDrawn = false;
         // Night as the map shows it (the time of day, or the day/night buttons): the models get darker with it.
-        float night = MapDrawer.isoNightAmount(mc, mc.theWorld.provider.dimensionId);
-        float[] tint = MapDrawer.isoLightTint(mc, mc.theWorld.provider.dimensionId);
+        float night = MapDrawer.isoNightAmount(MapManager.INSTANCE, mc, mc.theWorld.provider.dimensionId);
+        float[] tint = MapDrawer.isoLightTint(MapManager.INSTANCE, mc, mc.theWorld.provider.dimensionId);
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         double azimuth = Math.toDegrees(Math.atan2(projection.towardX, projection.towardZ));
         double elevation = Math.toDegrees(Math.atan2(projection.sinE, projection.cosE));

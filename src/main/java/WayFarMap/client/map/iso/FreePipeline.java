@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -97,7 +98,7 @@ final class FreePipeline {
         final long[] times;
         /** The chunks unpacked so far. */
         private final ChunkBlocks[] blocks;
-        /** The packed chunks not unpacked yet (null once unpacked). */
+        /** Packed chunks retained for redecoding after memory pressure. */
         private final byte[][] blobs;
         /** Its owner's count of ints in memory; null until it has one. */
         volatile Unpacked owner;
@@ -242,6 +243,59 @@ final class FreePipeline {
 
         private final LinkedHashMap<Long, FreeColumns> map = new LinkedHashMap<>(1024, 0.75f, true);
         private final ReentrantLock lock = new ReentrantLock();
+        private final LinkedHashSet<Long> evictable = new LinkedHashSet<>();
+        private Set<Long> protectedColumns = java.util.Collections.emptySet();
+        private Set<Long> activeTiles = java.util.Collections.emptySet();
+
+        /** The input is already sorted by distance. Reserve room for each tile and its four borders. */
+        Set<Long> batch(List<long[]> wanted) {
+            long cost;
+            lock();
+            try {
+                cost = Math.max(8192L, bytes / Math.max(1, map.size()));
+            } finally {
+                lock.unlock();
+            }
+            long left = columnsBudget * 8 / 10 / cost;
+            Set<Long> admitted = new LinkedHashSet<>();
+            List<long[]> areas = new ArrayList<>();
+            for (long[] item : wanted) {
+                if (item[0] != TILE) continue;
+                Job tile = new Job(TILE, (int) item[1], (int) item[2], (int) item[3], item[4],
+                    item.length > 5 ? item[5] : 0);
+                if (doneSincePlan.contains(tile.id) || delayed(tile) || admitted.contains(tile.id)) continue;
+                int chunks = FreeLod.tileChunks(tile.level);
+                int needed = chunks * (chunks + 4);
+                if (!admitted.isEmpty() && needed > left && !inFlight.contains(tile.id)) continue;
+                left -= needed;
+                admitted.add(tile.id);
+                areas.add(item);
+            }
+            if (admitted.equals(activeTiles)) return activeTiles;
+            Set<Long> required = new java.util.HashSet<>();
+            for (long[] area : areas) {
+                int side = FreeLod.tileChunks((int) area[1]);
+                int x = (int) area[2] * side, z = (int) area[3] * side;
+                for (int dz = -1; dz <= side; dz++) {
+                    for (int dx = -1; dx <= side; dx++) {
+                        if ((dx < 0 || dx == side) && (dz < 0 || dz == side)) continue;
+                        required.add(key(x + dx, z + dz));
+                    }
+                }
+            }
+            lock();
+            try {
+                activeTiles = admitted;
+                protectedColumns = required;
+                evictable.clear();
+                for (Long key : map.keySet()) {
+                    if (!required.contains(key)) evictable.add(key);
+                }
+            } finally {
+                lock.unlock();
+            }
+            return admitted;
+        }
         private long bytes;
         /** Changes each time columns are added: tiles waiting for columns are looked at again. */
         final AtomicLong version = new AtomicLong();
@@ -257,7 +311,9 @@ final class FreePipeline {
         FreeColumns get(long key) {
             lock();
             try {
-                return map.get(key);
+                FreeColumns value = map.get(key);
+                if (value != null && evictable.remove(key)) evictable.add(key);
+                return value;
             } finally {
                 lock.unlock();
             }
@@ -275,12 +331,16 @@ final class FreePipeline {
                     }
                 }
                 bytes += c.bytes();
-                Iterator<FreeColumns> it = map.values()
-                    .iterator();
-                while (bytes > columnsBudget && it.hasNext()) {
-                    bytes -= it.next()
-                        .bytes();
-                    it.remove();
+                if (!protectedColumns.contains(key)) {
+                    evictable.remove(key);
+                    evictable.add(key);
+                }
+                while (bytes > columnsBudget && !map.isEmpty()) {
+                    // In an unusually dense tile even the active batch can exceed its estimate.
+                    // Keep the hard cap. The next loader pass uses the measured column size.
+                    Long victim = evictable.isEmpty() ? map.keySet().iterator().next() : evictable.iterator().next();
+                    evictable.remove(victim);
+                    bytes -= map.remove(victim).bytes();
                 }
             } finally {
                 lock.unlock();
@@ -458,6 +518,10 @@ final class FreePipeline {
         // asks for it again if it is still wanted.
         doneSincePlan.add(jobId);
         inFlight.remove(jobId);
+        if ((jobId >>> 61) == TILE) {
+            changed = true;
+            wake();
+        }
     }
 
     /** Jobs whose results the view took since the plan was made. */
@@ -857,6 +921,7 @@ final class FreePipeline {
         int blocked = 0;
         long now = System.nanoTime();
         long version = planVersion.get();
+        Set<Long> admitted = columns.batch(wanted);
         Set<Long> tilesNow = new java.util.HashSet<>();
         for (long[] w : wanted) {
             Job job = new Job((int) w[0], (int) w[1], (int) w[2], (int) w[3], w[4], w.length > 5 ? w[5] : 0);
@@ -864,6 +929,10 @@ final class FreePipeline {
                 continue;
             }
             if (job.kind == TILE) {
+                if (!admitted.contains(job.id)) {
+                    blocked++;
+                    continue;
+                }
                 tilesNow.add(job.id);
                 if (!tileReady(job, now, version, seen, byRegion, regions, regionPriority)) {
                     blocked++;

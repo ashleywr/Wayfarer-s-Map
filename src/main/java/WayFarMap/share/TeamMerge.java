@@ -52,6 +52,7 @@ final class TeamMerge {
         if (!Files.notExists(completed.toPath())) {
             merged.addAll(Files.readAllLines(completed.toPath(), StandardCharsets.UTF_8));
         }
+        if (Files.notExists(shared.getParentFile().toPath())) return;
         File[] dirs = shared.getParentFile().listFiles();
         if (dirs == null) throw new IOException("Cannot list " + shared.getParent());
         Arrays.sort(dirs);

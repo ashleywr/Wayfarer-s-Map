@@ -8,11 +8,10 @@ import java.awt.image.Raster;
 import java.awt.image.SampleModel;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
-import java.io.EOFException;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Arrays;
 import java.nio.IntBuffer;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -847,7 +846,6 @@ public class MapRegion implements PixelSource {
     }
 
     public static void write(File file, Snapshot snapshot, IoTrace trace) throws IOException {
-        writeImage(file, snapshot.pixels, trace);
         if (snapshot.extra != null) {
             writeGzip(getExtraFile(file), snapshot.extra, "dat", trace);
         } else {
@@ -872,6 +870,7 @@ public class MapRegion implements PixelSource {
         });
         long written = timesFile.length();
         trace.part("time", System.nanoTime() - start, written, null);
+        writeImage(file, snapshot.pixels, trace);
     }
 
     private static void writeGzip(File target, byte[] data, String name, IoTrace trace) throws IOException {
@@ -957,38 +956,44 @@ public class MapRegion implements PixelSource {
                 + FlatLog.ms(trace.pixelCopyNanos)
                 + " imageType="
                 + imageType(image.getType()));
-        region.extra = readGzip(getExtraFile(file), "dat", "heights lost, the map still shows", trace);
-        region.light = readGzip(getLightFile(file), "light", "night glow lost", trace);
+        region.extra = readGzip(getExtraFile(file), "dat", trace);
+        region.light = readGzip(getLightFile(file), "light", trace);
         region.lit = anyLit(region.light);
         File timesFile = getTimesFile(file);
-        boolean haveTimes = false;
         long timesStart = System.nanoTime();
-        if (timesFile.isFile()) {
-            String note = null;
-            try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(timesFile)))) {
+        SafeFile.Loaded<Boolean> times = SafeFile.load(timesFile, stream -> {
+            try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
                 for (int i = 0; i < region.chunkTimes.length; i++) {
                     region.chunkTimes[i] = in.readLong();
                 }
-                haveTimes = true;
-                try {
-                    for (int i = 0; i < region.fromTeam.length; i++) {
+                // Files predating teammate bits end exactly here. Reject a partial bitset.
+                int first = in.read();
+                if (first != -1) {
+                    long bits = first;
+                    for (int i = 1; i < 8; i++) bits = (bits << 8) | in.readUnsignedByte();
+                    region.fromTeam[0] = bits;
+                    for (int i = 1; i < region.fromTeam.length; i++) {
                         region.fromTeam[i] = in.readLong();
                     }
-                    // Older files may go on with bits no longer used: left unread.
-                } catch (EOFException e) {
-                    // Saved before it was kept: everything counts as ours.
-                    note = "old (no teammate bits)";
+                    // Older releases appended some additional flags. Verify the gzip trailer, too.
+                    for (int n = 0; in.read() != -1; n++) {
+                        if (n >= 65536) throw new SafeFile.Damaged("Oversized time file");
+                    }
                 }
-            } catch (IOException e) {
-                // Fall back to the file's date below.
-                note = "CORRUPT (" + e + "), times from the file's date";
-                trace.warn("time file unreadable: " + e);
+                return true;
             }
-            trace.part("time", System.nanoTime() - timesStart, timesFile.length(), note);
-        } else {
-            trace.part("time", 0, -1, "missing, times from the file's date");
-        }
-        if (!haveTimes) {
+        });
+        if (!times.writable()) throw new IOException("Cannot read " + timesFile);
+        trace.part("time", System.nanoTime() - timesStart, timesFile.length(), times.state.name());
+        if (times.state != SafeFile.State.OK) {
+            Arrays.fill(region.chunkTimes, 0);
+            // A reduced read may already have quarantined the time file before this full read.
+            File[] damaged = timesFile.getAbsoluteFile().getParentFile()
+                .listFiles((dir, name) -> name.startsWith(timesFile.getName() + ".bad-"));
+            if (times.state == SafeFile.State.DAMAGED || damaged == null || damaged.length != 0) {
+                Arrays.fill(region.fromTeam, -1L);
+                trace.warn("Chunk origins unknown, upload disabled until rescanned");
+            }
             // Saved before chunk times existed: every explored chunk counts as mapped when the file was written.
             long modified = file.lastModified();
             for (int cz = 0; cz < CHUNKS; cz++) {
@@ -1055,23 +1060,20 @@ public class MapRegion implements PixelSource {
         return true;
     }
 
-    /** A gzip part of the region (heights or light), null if missing or unreadable (the rest is still fine). */
-    private static byte[] readGzip(File part, String name, String lost, IoTrace trace) {
-        if (!part.isFile()) {
-            trace.part(name, 0, -1, "missing");
-            return null;
-        }
+    private static byte[] readGzip(File part, String name, IoTrace trace) throws IOException {
         long start = System.nanoTime();
-        byte[] data = new byte[SIZE * SIZE];
-        try (DataInputStream in = new DataInputStream(new GZIPInputStream(new FileInputStream(part)))) {
-            in.readFully(data);
-            trace.part(name, System.nanoTime() - start, part.length(), null);
+        SafeFile.Loaded<byte[]> loaded = SafeFile.load(part, stream -> {
+            byte[] data = new byte[SIZE * SIZE];
+            try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
+                in.readFully(data);
+                if (in.read() != -1) throw new SafeFile.Damaged("Oversized " + name);
+            }
             return data;
-        } catch (IOException e) {
-            trace.part(name, System.nanoTime() - start, part.length(), "CORRUPT (" + e + ")");
-            trace.warn(name + " file unreadable, " + lost + ": " + e);
-            return null;
-        }
+        });
+        if (!loaded.writable()) throw new IOException("Cannot read " + part);
+        if (loaded.state == SafeFile.State.DAMAGED) trace.warn(name + " moved aside");
+        trace.part(name, System.nanoTime() - start, part.length(), loaded.state.name());
+        return loaded.value;
     }
 
     private static String imageType(int type) {

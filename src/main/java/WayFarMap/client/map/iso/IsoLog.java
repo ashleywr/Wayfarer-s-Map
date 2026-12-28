@@ -120,7 +120,7 @@ public final class IsoLog {
     }
 
     static boolean on() {
-        return Config.log3d && file != null;
+        return Config.log3d.get() && file != null;
     }
 
     /** Public for the scanner in another package. */
@@ -133,7 +133,7 @@ public final class IsoLog {
     /** A world was joined: starts a new log file in {@code dataDirectory/wayfarmap/logs}. */
     static synchronized void open(File dataDirectory, File worldDirectory) {
         close();
-        if (!Config.log3d) {
+        if (!Config.log3d.get()) {
             return;
         }
         File directory = new File(new File(dataDirectory, "wayfarmap"), "logs");

@@ -825,7 +825,7 @@ public final class AllBlocksTest {
         wasRecord3d = Config.record3d.get();
         wasCaptureMs = Config.isoCaptureMs.get();
         wasWholeChunks = Config.isoWholeChunks.get();
-        wasLogView3d = Config.logView3d;
+        wasLogView3d = Config.logView3d.get();
         wasPlayerModel = Config.isoPlayerModel.get();
         wasIsometric = Config.isometric.get();
         wasDisplayMode = Config.mapDisplayMode.get();
@@ -838,12 +838,12 @@ public final class AllBlocksTest {
         // Saved as the player has them, not as the run sets them.
         Config.savingAs = write -> {
             boolean record3d = Config.record3d.get(), whole = Config.isoWholeChunks.get(), model = Config.isoPlayerModel.get(),
-                log = Config.logView3d, iso = Config.isometric.get();
+                log = Config.logView3d.get(), iso = Config.isometric.get();
             int captureMs = Config.isoCaptureMs.get(), mode = Config.mapDisplayMode.get();
             Config.record3d.set(wasRecord3d);
             Config.isoWholeChunks.set(wasWholeChunks);
             Config.isoPlayerModel.set(wasPlayerModel);
-            Config.logView3d = wasLogView3d;
+            Config.logView3d.set(wasLogView3d);
             Config.isometric.set(wasIsometric);
             Config.isoCaptureMs.set(wasCaptureMs);
             Config.mapDisplayMode.set(wasDisplayMode);
@@ -853,7 +853,7 @@ public final class AllBlocksTest {
                 Config.record3d.set(record3d);
                 Config.isoWholeChunks.set(whole);
                 Config.isoPlayerModel.set(model);
-                Config.logView3d = log;
+                Config.logView3d.set(log);
                 Config.isometric.set(iso);
                 Config.isoCaptureMs.set(captureMs);
                 Config.mapDisplayMode.set(mode);
@@ -881,7 +881,7 @@ public final class AllBlocksTest {
         Config.isoPlayerModel.set(wasPlayerModel);
         Config.isoCaptureMs.set(wasCaptureMs);
         TilesEverywhere.off();
-        Config.logView3d = wasLogView3d;
+        Config.logView3d.set(wasLogView3d);
         Config.setMapMode(wasIsometric, wasDisplayMode);
         Config.savingAs = null;
         Config.save();
@@ -1369,7 +1369,7 @@ public final class AllBlocksTest {
                         TilesEverywhere.on();
                         // The map's copying of chunks gets more of each tick: nothing else to keep smooth meanwhile.
                         Config.isoCaptureMs.set(Math.max(wasCaptureMs, TEST_CAPTURE_MS));
-                        Config.logView3d = true;
+                        Config.logView3d.set(true);
                         Config.setMapMode(true, Config.DISPLAY_BLOCKS);
                         mc.gameSettings.pauseOnLostFocus = false;
                         mc.gameSettings.renderDistanceChunks = 16;

@@ -34,12 +34,12 @@ public final class ViewLog {
 
     /** Whether lines are taken. */
     public static boolean on() {
-        return Config.logView3d;
+        return Config.logView3d.get();
     }
 
     /** A line of a kind; the file is started with the first one. */
     static void log(String kind, String text) {
-        if (!Config.logView3d) {
+        if (!Config.logView3d.get()) {
             return;
         }
         if (file == null && !start()) {
@@ -51,7 +51,7 @@ public final class ViewLog {
 
     /** {@link #log}, the first time only for {@code key}. */
     static void once(String key, String kind, String text) {
-        if (Config.logView3d && ONCE.add(key)) {
+        if (Config.logView3d.get() && ONCE.add(key)) {
             log(kind, text);
         }
     }
@@ -82,7 +82,7 @@ public final class ViewLog {
 
     /** The OpenGL errors since the last look (named where). */
     static void glErrors(String where) {
-        if (!Config.logView3d) {
+        if (!Config.logView3d.get()) {
             return;
         }
         for (int i = 0; i < 8; i++) {

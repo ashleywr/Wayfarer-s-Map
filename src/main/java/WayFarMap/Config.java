@@ -227,17 +227,17 @@ public static final BoolOption isoWholeChunks;
      * Write a detailed log of how chunks get onto the 3D map ({@code .minecraft/wayfarmap/logs/3d-*.log}), for finding
      * why some take long.
      */
-    public static boolean log3d = false;
+public static final BoolOption log3d;
     /**
      * Write a log of the 3D map while it is open ({@code .minecraft/wayfarmap/logs/view3d-*.log}): views, what is
      * drawn, renderers that failed, holes, colors from afar, OpenGL errors; for catching what it draws wrong.
      */
-    public static boolean logView3d = false;
+public static final BoolOption logView3d;
     /**
      * Write a detailed log of the flat map ({@code .minecraft/wayfarmap/logs/2d-*.log}): chunks scanned, regions read,
      * saved and drawn, for finding what is slow or wrong.
      */
-    public static boolean log2d = false;
+public static final BoolOption log2d;
     /** {@code /wf chunkload}: server milliseconds per tick for loading and generating chunks. */
     public static int chunkloadServerMs = 20;
     /** Server: every player's map goes into one shared map, whatever their team. Waypoints stay per team. */
@@ -739,32 +739,9 @@ public static final BoolOption teamWaypointsShown;
         c = CATEGORY_LOGS;
         group("logs");
         parent(null);
-        bool(
-            c,
-            "log3d",
-            "Write a detailed log of how chunks get onto the 3D map (.minecraft/wayfarmap/logs/3d-*.log), to find out "
-                + "why some take long. Takes effect when a world is joined.",
-            false,
-            () -> log3d,
-            v -> log3d = v);
-        bool(
-            c,
-            "logView3d",
-            "Write a log of the open 3D map and of looking at it (.minecraft/wayfarmap/logs/view3d-*.log): each view "
-                + "(zoom, turn, tilt, cut), what each second drew, holes, renderers of blocks that failed, blocks drawn "
-                + "as a box, colors from afar that are a guess, OpenGL errors. To catch what the map draws wrong. "
-                + "Takes effect at once.",
-            false,
-            () -> logView3d,
-            v -> logView3d = v);
-        bool(
-            c,
-            "log2d",
-            "Write a detailed log of the flat map (.minecraft/wayfarmap/logs/2d-*.log): chunks scanned, regions read "
-                + "from and saved to disk, textures and drawing. Takes effect when a world is joined.",
-            false,
-            () -> log2d,
-            v -> log2d = v);
+        log3d = bool(c, "log3d", "Write a detailed log of how chunks get onto the 3D map (.minecraft/wayfarmap/logs/3d-*.log), to find out " + "why some take long. Takes effect when a world is joined.", false);
+        logView3d = bool(c, "logView3d", "Write a log of the open 3D map and of looking at it (.minecraft/wayfarmap/logs/view3d-*.log): each view " + "(zoom, turn, tilt, cut), what each second drew, holes, renderers of blocks that failed, blocks drawn " + "as a box, colors from afar that are a guess, OpenGL errors. To catch what the map draws wrong. " + "Takes effect at once.", false);
+        log2d = bool(c, "log2d", "Write a detailed log of the flat map (.minecraft/wayfarmap/logs/2d-*.log): chunks scanned, regions read " + "from and saved to disk, textures and drawing. Takes effect when a world is joined.", false);
 
         c = CATEGORY_SERVER;
         group(null);

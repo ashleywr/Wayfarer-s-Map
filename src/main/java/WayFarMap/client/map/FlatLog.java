@@ -115,7 +115,7 @@ public final class FlatLog {
     private FlatLog() {}
 
     public static boolean on() {
-        return Config.log2d && file != null;
+        return Config.log2d.get() && file != null;
     }
 
     // ---------------------------------------------------------------- file
@@ -123,7 +123,7 @@ public final class FlatLog {
     /** A world was joined: a new log file in {@code dataDirectory/wayfarmap/logs}. */
     public static synchronized void open(File dataDirectory, File worldDirectory, int dimension) {
         close();
-        if (!Config.log2d) {
+        if (!Config.log2d.get()) {
             return;
         }
         File directory = new File(new File(dataDirectory, "wayfarmap"), "logs");
@@ -258,7 +258,7 @@ public final class FlatLog {
     public static void note(String text) {
         if (on()) {
             line(text);
-        } else if (Config.log2d && PENDING.size() < 50) {
+        } else if (Config.log2d.get() && PENDING.size() < 50) {
             PENDING.add(new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()) + " " + text);
         }
     }

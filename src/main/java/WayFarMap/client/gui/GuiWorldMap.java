@@ -4509,7 +4509,7 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         if (isoShown() && isoDrawnLive()
-            && Config.logView3d
+            && Config.logView3d.get()
             && keyCode >= Keyboard.KEY_1
             && keyCode <= Keyboard.KEY_5) {
             // Layers of the drawing hidden and shown, to see which one draws something wrong.
@@ -4528,7 +4528,7 @@ public class GuiWorldMap extends ScaledScreen {
                             + (shown ? "shown" : "hidden")));
             return;
         }
-        if (isoShown() && isoDrawnLive() && Config.logView3d && keyCode == Keyboard.KEY_8) {
+        if (isoShown() && isoDrawnLive() && Config.logView3d.get() && keyCode == Keyboard.KEY_8) {
             // The next frame checked against the recorded blocks: holes, to the log.
             FreeView.INSTANCE.askCheck();
             mc.ingameGUI.getChatGUI()
@@ -4537,7 +4537,7 @@ public class GuiWorldMap extends ScaledScreen {
             return;
         }
         if (isoShown() && isoDrawnLive()
-            && Config.logView3d
+            && Config.logView3d.get()
             && (keyCode == Keyboard.KEY_6 || keyCode == Keyboard.KEY_7)) {
             // The kind of block drawing a wrong thing up close, found by halves: half the suspected kinds left out,
             // 6 if the wrong thing went away with them, 7 if not.
@@ -4546,7 +4546,7 @@ public class GuiWorldMap extends ScaledScreen {
                 .printChatMessage(new net.minecraft.util.ChatComponentText("WayFarMap 3D: " + say));
             return;
         }
-        if (isoShown() && isoDrawnLive() && keyCode == Keyboard.KEY_I && Config.logView3d) {
+        if (isoShown() && isoDrawnLive() && keyCode == Keyboard.KEY_I && Config.logView3d.get()) {
             // The block under the mouse, as the map has it and as the game does: written to the 3D view log.
             int mouseX = Mouse.getX() * width / mc.displayWidth;
             int mouseY = height - Mouse.getY() * height / mc.displayHeight - 1;

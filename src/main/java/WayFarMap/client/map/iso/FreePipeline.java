@@ -462,7 +462,13 @@ final class FreePipeline {
     // ---------------------------------------------------------------- the view's side (render thread)
 
     void start(int workerCount) {
-        loader = new Thread(this::load, "WayFarMap 3D loader");
+        loader = new Thread(() -> {
+            try {
+                load();
+            } finally {
+                cache.releaseLoader();
+            }
+        }, "WayFarMap 3D loader");
         loader.setDaemon(true);
         loader.setPriority(Thread.MIN_PRIORITY + 2);
         loader.start();
@@ -689,7 +695,13 @@ final class FreePipeline {
 
         Worker(int number) {
             this.number = number;
-            thread = new Thread(this::work, "WayFarMap 3D builder " + number);
+            thread = new Thread(() -> {
+                try {
+                    work();
+                } finally {
+                    cache.releaseBuilder();
+                }
+            }, "WayFarMap 3D builder " + number);
             thread.setDaemon(true);
             thread.setPriority(Thread.MIN_PRIORITY + 1);
         }

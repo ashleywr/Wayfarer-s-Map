@@ -60,7 +60,19 @@ final class FreeColumnsCache {
     /** Columns made and not written yet, by region: {time, compressed bytes}. */
     private final Map<Long, Pending> pending = new HashMap<>();
     private final Inflater inflater = new Inflater();
-    private final ThreadLocal<Deflater> deflaters = ThreadLocal.withInitial(() -> new Deflater(1));
+    private final ThreadLocal<Deflater> deflaters = new ThreadLocal<>();
+
+    void releaseBuilder() {
+        Deflater deflater = deflaters.get();
+        if (deflater != null) {
+            deflater.end();
+            deflaters.remove();
+        }
+    }
+
+    void releaseLoader() {
+        inflater.end();
+    }
     private boolean failed;
 
     long chunksRead, chunksWritten, filesRead, filesWritten, readNanos, writeNanos;
@@ -201,6 +213,10 @@ final class FreeColumnsCache {
         }
         byte[] data = c.pack();
         Deflater deflater = deflaters.get();
+        if (deflater == null) {
+            deflater = new Deflater(1);
+            deflaters.set(deflater);
+        }
         deflater.reset();
         deflater.setInput(data);
         deflater.finish();

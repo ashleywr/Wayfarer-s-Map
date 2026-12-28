@@ -270,6 +270,7 @@ final class BlockModels {
         DIRTY.clear();
         ALIKE.clear();
         VERSIONS.clear();
+        FAILED_FEEDBACK.clear();
         DATA_HASHES.clear();
         WAITING.clear();
         WAITED.clear();
@@ -1650,9 +1651,12 @@ final class BlockModels {
      * back every polygon instead of drawing it, from no particular side (nothing is culled), lit as tile entities
      * are in the world. Null if it failed.
      */
+    private static final java.util.Set<Class<?>> FAILED_FEEDBACK = new java.util.HashSet<>();
+
     private static int[] feedback(TileEntity tileEntity, int pass, SpriteIndex sprites, List<String> names,
         Map<String, Integer> nameIndex) {
         Minecraft mc = Minecraft.getMinecraft();
+        if (FAILED_FEEDBACK.contains(tileEntity.getClass())) return null;
         TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
         net.minecraft.client.renderer.texture.TextureManager real = dispatcher.field_147553_e != null
             ? dispatcher.field_147553_e
@@ -1704,6 +1708,7 @@ final class BlockModels {
                 rendered = org.lwjgl.opengl.GL11.glRenderMode(org.lwjgl.opengl.GL11.GL_RENDER);
             }
         } catch (Throwable t) {
+            FAILED_FEEDBACK.add(tileEntity.getClass());
             lastFeedback = "error " + t;
             if (!feedbackLogged) {
                 feedbackLogged = true;
@@ -1716,6 +1721,7 @@ final class BlockModels {
             return null;
         } finally {
             // A renderer that failed half way: what it pushed is not taken for ours.
+            if (reflect()) discard(Tessellator.instance);
             TessGuard.restore(
                 stacks,
                 tileEntity.getClass()

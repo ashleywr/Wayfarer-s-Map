@@ -15,7 +15,7 @@ public final class BlockStoreChecks {
     public static void run(Path root) throws Exception {
         ChunkBlocks air = new ChunkBlocks(1, 1, new int[256], new int[256], new int[256], new int[256]);
         ChunkBlocks ore = new ChunkBlocks(1, 1, new int[256], new int[256], new int[256], new int[256]);
-        ore.cells[0] = 241;
+        ore.cells[0] = ChunkBlocks.OPEN_SKY | 241;
         ore.metas = new short[256];
         ore.metas[0] = 8000;
         ChunkBlocks old = ChunkBlocks.decode(ore.encode());

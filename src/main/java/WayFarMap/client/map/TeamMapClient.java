@@ -235,7 +235,9 @@ public final class TeamMapClient {
             while (part.size() < UPLOADS_PER_TICK && !outgoing.isEmpty()) {
                 part.add(outgoing.poll());
             }
-            ShareNetwork.sendToServer(new ShareNetwork.Chunks(dimension, part));
+            ShareNetwork.Chunks upload = new ShareNetwork.Chunks(dimension, part);
+            if (modern) upload.transfer(0, 0, 0);
+            ShareNetwork.sendToServer(upload);
             budget -= part.size();
         }
         if (backfill != null) {
@@ -315,7 +317,8 @@ public final class TeamMapClient {
         if (record == null) {
             return;
         }
-        record.time = System.currentTimeMillis();
+        record.time = modern ? region.getChunkTime(chunkX & 31, chunkZ & 31) : System.currentTimeMillis();
+        if (modern && (record.time <= 0 || backfill != null && backfill.confirmed(dimension, layer, record.time))) return;
         long key = ((long) chunkX << 36) ^ ((long) (chunkZ & 0xFFFFFFFL) << 4) ^ (layer + 1);
         int hash = record.contentHash();
         Integer previous = sent.get(key);
@@ -371,6 +374,13 @@ public final class TeamMapClient {
         private final List<Future<?>> saves;
         private final BlockingQueue<Object[]> ready = new ArrayBlockingQueue<>(256);
         private final boolean confirm;
+        private volatile Properties progress = new Properties();
+
+        boolean confirmed(int dimension, int layer, long time) {
+            String key = "dim" + dimension + (layer < 0 ? ".surface" : ".cave" + layer);
+            long through = parseLong(progress.getProperty(key));
+            return through <= System.currentTimeMillis() + 300000L && time <= through;
+        }
         private final long cutoff;
         private long serial = java.util.concurrent.ThreadLocalRandom.current().nextLong(Long.MAX_VALUE / 2);
         private ShareNetwork.Chunks inFlight;
@@ -410,7 +420,7 @@ public final class TeamMapClient {
                 return value;
             });
             if (!loaded.writable()) return;
-            Properties progress = loaded.value == null ? new Properties() : loaded.value;
+            if (loaded.value != null) progress = loaded.value;
             File[] dimensions = worldDirectory.listFiles(
                 file -> file.isDirectory() && file.getName()
                     .matches("dim-?\\d+"));

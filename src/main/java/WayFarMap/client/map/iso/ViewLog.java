@@ -12,7 +12,6 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -22,6 +21,7 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Config;
+import WayFarMap.io.AsyncLog;
 import WayFarMap.Log;
 
 /**
@@ -33,16 +33,11 @@ import WayFarMap.Log;
  */
 public final class ViewLog {
 
-    private static final int FILES_KEPT = 8;
-    /** Past this only the important lines are written, so a long session doesn't fill the disk. */
-    private static final long MAX_BYTES = 100L << 20;
+    private static final AsyncLog LINES = new AsyncLog("view3d");
     private static final long START = System.nanoTime();
-    private static final LinkedBlockingQueue<String> LINES = new LinkedBlockingQueue<>();
-    private static final AtomicLong written = new AtomicLong();
     /** Lines written once (per block, per kind of problem). */
     private static final Set<String> ONCE = ConcurrentHashMap.newKeySet();
     private static volatile File file;
-    private static Thread thread;
 
     private ViewLog() {}
 
@@ -59,15 +54,7 @@ public final class ViewLog {
         if (file == null && !start()) {
             return;
         }
-        boolean important = kind.equals("ERROR") || kind.startsWith("GL_")
-            || kind.equals("RENDERER_FAILED")
-            || kind.equals("STACKS")
-            || kind.equals("OPEN");
-        if (written.get() > MAX_BYTES && !important) {
-            return;
-        }
         String line = String.format(Locale.ROOT, "%10.1f %s %s", (System.nanoTime() - START) / 1e6, kind, text);
-        written.addAndGet(line.length() + 1);
         LINES.offer(line);
     }
 
@@ -122,25 +109,7 @@ public final class ViewLog {
         }
         try {
             File directory = new File(new File(Minecraft.getMinecraft().mcDataDir, "wayfarmap"), "logs");
-            if (!directory.isDirectory() && !directory.mkdirs()) {
-                return false;
-            }
-            File[] old = directory.listFiles((d, n) -> n.startsWith("view3d-") && n.endsWith(".log"));
-            if (old != null && old.length >= FILES_KEPT) {
-                Arrays.sort(old, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
-                for (int i = 0; i <= old.length - FILES_KEPT; i++) {
-                    old[i].delete();
-                }
-            }
-            File made = new File(
-                directory,
-                "view3d-" + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".log");
-            BufferedWriter out = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(made), StandardCharsets.UTF_8));
-            thread = new Thread(() -> write(out), "WayFarMap 3D view log");
-            thread.setDaemon(true);
-            thread.start();
-            file = made;
+            file = LINES.open(directory);
             LINES.offer(
                 "LEGEND times in ms. OPEN = the 3D map opened (the game, the graphics card, Angelica). VIEW = "
                     + "the view changed: level (0 = block by block, n = cubes of 2^(n-1) blocks), pixels a block, "
@@ -170,23 +139,9 @@ public final class ViewLog {
         }
     }
 
-    private static void write(BufferedWriter out) {
-        try {
-            while (true) {
-                String line = LINES.poll(2, TimeUnit.SECONDS);
-                if (line != null) {
-                    out.write(line);
-                    out.newLine();
-                    if (!LINES.isEmpty()) {
-                        continue;
-                    }
-                }
-                out.flush();
-            }
-        } catch (IOException | InterruptedException e) {
-            try {
-                out.close();
-            } catch (IOException ignored) {}
-        }
+    static synchronized void close() {
+        file = null;
+        ONCE.clear();
+        LINES.close();
     }
 }

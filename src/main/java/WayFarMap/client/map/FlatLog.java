@@ -15,11 +15,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import WayFarMap.Config;
+import WayFarMap.io.AsyncLog;
 import WayFarMap.Log;
 
 /**
@@ -32,17 +32,11 @@ import WayFarMap.Log;
  */
 public final class FlatLog {
 
-    private static final int FILES_KEPT = 8;
-    /** Past this the detailed lines stop (the statistics and summaries go on). */
-    private static final long MAX_BYTES = 200L << 20;
+    private static final AsyncLog LINES = new AsyncLog("2d");
     private static final int MAX_SAMPLES = 200_000;
 
     private static final long START = System.nanoTime();
-    private static final LinkedBlockingQueue<String> LINES = new LinkedBlockingQueue<>();
     private static volatile File file;
-    private static volatile boolean detailsStopped;
-    private static final AtomicLong written = new AtomicLong();
-    private static Thread thread;
 
     /** Chunks seen by the scanner and not scanned yet: when first seen. */
     private static final Map<Long, Long> SEEN = new ConcurrentHashMap<>();
@@ -138,33 +132,12 @@ public final class FlatLog {
             return;
         }
         File directory = new File(new File(dataDirectory, "wayfarmap"), "logs");
-        if (!directory.isDirectory() && !directory.mkdirs()) {
-            return;
-        }
-        File[] old = directory.listFiles((d, name) -> name.startsWith("2d-") && name.endsWith(".log"));
-        if (old != null && old.length >= FILES_KEPT) {
-            Arrays.sort(
-                old,
-                (a, b) -> a.getName()
-                    .compareTo(b.getName()));
-            for (int i = 0; i <= old.length - FILES_KEPT; i++) {
-                old[i].delete();
-            }
-        }
-        File target = new File(
-            directory,
-            "2d-" + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".log");
-        BufferedWriter out;
         try {
-            out = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(target), StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.LOGGER.warn("Could not create the flat map log " + target, e);
+            file = LINES.open(directory);
+        } catch (IOException | RuntimeException e) {
+            Log.LOGGER.warn("Could not start map log", e);
             return;
         }
-        file = target;
-        detailsStopped = false;
-        written.set(0);
-        LINES.clear();
         for (List<Long> samples : SAMPLES) {
             samples.clear();
         }
@@ -191,11 +164,7 @@ public final class FlatLog {
             counter.set(0);
         }
         lastSummary = System.currentTimeMillis();
-        Thread writer = new Thread(() -> writeLines(out), "WayFarMap 2D log");
-        writer.setDaemon(true);
-        writer.start();
-        thread = writer;
-        Log.LOGGER.info("Flat map log: {}", target);
+        Log.LOGGER.info("Flat map log: {}", file);
         Runtime runtime = Runtime.getRuntime();
         line(
             "START world=" + worldDirectory
@@ -253,18 +222,10 @@ public final class FlatLog {
 
     /** The world was left: the summary, then the file is closed. */
     public static synchronized void close() {
-        Thread writer = thread;
-        if (writer != null) {
+        if (file != null) {
             summary("END");
-            LINES.add("\u0000");
-            try {
-                writer.join(5000);
-            } catch (InterruptedException e) {
-                Thread.currentThread()
-                    .interrupt();
-            }
-            thread = null;
             file = null;
+            LINES.close();
         }
         // What was noted of the world left: kept, it stayed in memory (also once the log was turned off, which
         // stops what takes the entries out again).
@@ -279,29 +240,6 @@ public final class FlatLog {
         ASKED.clear();
     }
 
-    private static void writeLines(BufferedWriter out) {
-        try {
-            while (true) {
-                String line = LINES.poll(500, TimeUnit.MILLISECONDS);
-                if (line == null) {
-                    out.flush();
-                    continue;
-                }
-                if (line.equals("\u0000")) {
-                    break;
-                }
-                out.write(line);
-                out.newLine();
-            }
-        } catch (IOException | InterruptedException e) {
-            Log.LOGGER.warn("Flat map log stopped", e);
-        } finally {
-            try {
-                out.close();
-            } catch (IOException ignored) {}
-        }
-    }
-
     static String ms(long nanos) {
         return String.format(Locale.ROOT, "%.2f", nanos / 1e6);
     }
@@ -312,22 +250,7 @@ public final class FlatLog {
                 .getName()
             + "] "
             + text;
-        boolean summaryLine = text.startsWith("STATS") || text.startsWith("SUMMARY")
-            || text.startsWith("END")
-            || text.startsWith("DRAW")
-            || text.startsWith("READ_WARN")
-            || text.startsWith("READ_FAILED")
-            || text.startsWith("SAVE_WARN")
-            || text.startsWith("SAVE_FAILED")
-            || text.startsWith("CLOSE_SAVE");
-        if (written.addAndGet(line.length() + 1) > MAX_BYTES && !summaryLine) {
-            if (!detailsStopped) {
-                detailsStopped = true;
-                LINES.add("LOG over " + (MAX_BYTES >> 20) + " MB: detailed lines stop here");
-            }
-            return;
-        }
-        LINES.add(line);
+        LINES.offer(line);
     }
 
     public static void log(String text) {

@@ -258,6 +258,7 @@ public final class IsoMap implements BlockStore.Listener {
         lastCaptureDimension = Integer.MIN_VALUE;
         worldDirectory = null;
         IsoLog.close();
+        ViewLog.close();
     }
 
     private Runnable saveTask() {

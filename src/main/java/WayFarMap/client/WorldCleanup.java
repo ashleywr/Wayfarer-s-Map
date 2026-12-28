@@ -57,6 +57,7 @@ public final class WorldCleanup {
         if (inWorld) {
             // Mob icons and item pictures are made again in each world; the settings' preview mobs live in one.
             MobIcons.reset();
+            DioramaRenderer.resetFailures();
             ItemSprites.reset();
             ItemRadar.reset();
             MobPreview.release();

@@ -58,7 +58,7 @@ public final class MobIcons {
     private static final int NEW_PER_FRAME = 1;
     private static final long FRAME_NANOS = 8_000_000L;
     /** How long before a mob whose icon failed is tried again. */
-    private static final long RETRY_MS = 30_000;
+    private static final long RETRY_MS = 300_000;
     /** Head parts tried, best first, before the mob is shown whole. */
     private static final int CANDIDATES = 4;
     /** A head must take at least this share of the mob's picture (else it is some hidden part, or a speck). */
@@ -84,7 +84,6 @@ public final class MobIcons {
 
     private static Framebuffer framebuffer;
     private static IntBuffer readBuffer;
-    private static int failures;
     private static long frameStart;
     private static int takenThisFrame;
     private static Object iconWorld;
@@ -149,7 +148,7 @@ public final class MobIcons {
     }
 
     private static Icon icon(EntityLivingBase entity) {
-        if (failures >= 5 || !OpenGlHelper.isFramebufferEnabled() || !initReflection()) {
+        if (!OpenGlHelper.isFramebufferEnabled() || !initReflection()) {
             return null;
         }
         Object world = Minecraft.getMinecraft().theWorld;
@@ -348,9 +347,7 @@ public final class MobIcons {
                 trace.put("error", t.toString());
                 return null;
             }
-            if (++failures >= 5) {
-                Log.LOGGER.warn("Mob icons can't be drawn off-screen; their faces are cut out of the skins", t);
-            }
+            Log.LOGGER.debug("Could not draw an icon for {}", entity.getClass(), t);
             return null;
         } finally {
             pose.restore();

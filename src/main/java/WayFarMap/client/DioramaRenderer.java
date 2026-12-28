@@ -1,9 +1,9 @@
 package WayFarMap.client;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -33,7 +33,24 @@ final class DioramaRenderer {
     static final double SIN = Math.sin(Math.toRadians(ELEVATION)), COS = Math.cos(Math.toRadians(ELEVATION));
     private static final int MODEL_LIMIT = 32;
     private static final float[] CAVE_TINT = { 0.32f, 0.37f, 0.46f };
-    private static final Set<Class<?>> BROKEN = new HashSet<>();
+    private static final Map<Object, Long> BROKEN = new HashMap<>();
+
+    private static Object rendererKey(EntityLivingBase entity) {
+        return entity instanceof EntityPlayer ? entity.getUniqueID() : entity.getClass();
+    }
+
+    private static boolean broken(EntityLivingBase entity) {
+        Object key = rendererKey(entity);
+        Long until = BROKEN.get(key);
+        if (until == null) return false;
+        if (System.nanoTime() - until < 0) return true;
+        BROKEN.remove(key);
+        return false;
+    }
+
+    static void resetFailures() {
+        BROKEN.clear();
+    }
     private static final DioramaMesh MESH = new DioramaMesh();
 
     private final Minecraft mc;
@@ -185,7 +202,7 @@ final class DioramaRenderer {
         }
         if (Config.minimapPlayerNames) {
             for (EntityLivingBase entity : models) {
-                if (entity instanceof EntityPlayer && !BROKEN.contains(entity.getClass())) {
+                if (entity instanceof EntityPlayer && !broken(entity)) {
                     drawName((EntityPlayer) entity);
                 }
             }
@@ -233,7 +250,7 @@ final class DioramaRenderer {
             || entity.isDead
             || entity.isInvisible()
             || entity.getHealth() <= 0
-            || BROKEN.contains(entity.getClass())) {
+            || broken(entity)) {
             return;
         }
         // Skip expensive classification and chunk checks for mobs that cannot displace the last model.
@@ -293,7 +310,7 @@ final class DioramaRenderer {
     }
 
     private boolean drawEntity(EntityLivingBase entity, boolean self) {
-        if (BROKEN.contains(entity.getClass())) {
+        if (broken(entity)) {
             return false;
         }
         double dx = entity.prevPosX + (entity.posX - entity.prevPosX) * partial - px;
@@ -315,7 +332,7 @@ final class DioramaRenderer {
             partial,
             MapModelRenderer.light(mc.theWorld, entity, night, tint));
         if (!drawn) {
-            BROKEN.add(entity.getClass());
+            BROKEN.put(rendererKey(entity), System.nanoTime() + 300_000_000_000L);
         }
         return drawn;
     }

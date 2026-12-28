@@ -65,9 +65,22 @@ public final class TeamMapClient {
      */
     private static final int UPLOADS_PER_TICK = ShareNetwork.MAX_UPLOAD_RECORDS;
 
+    private static final class TransferChunk {
+
+        final int dimension;
+        final ChunkRecord record;
+        final MapReceipt receipt;
+
+        TransferChunk(int dimension, ChunkRecord record, MapReceipt receipt) {
+            this.dimension = dimension;
+            this.record = record;
+            this.receipt = receipt;
+        }
+    }
+
     private final Queue<IMessage> inbox = new ConcurrentLinkedQueue<>();
     private final ArrayDeque<ChunkRecord> outgoing = new ArrayDeque<>();
-    private final ArrayDeque<Object[]> incoming = new ArrayDeque<>();
+    private final ArrayDeque<TransferChunk> incoming = new ArrayDeque<>();
     /** What each recently uploaded chunk looked like, so unchanged rescans aren't sent again. */
     private final Map<Long, Integer> sent = new LinkedHashMap<Long, Integer>(1024, 0.75f, true) {
 
@@ -161,7 +174,7 @@ public final class TeamMapClient {
                     if (!modern) continue;
                     if (chunks.sequence == 0) {
                         receipt = new MapReceipt(chunks.serial, chunks.dimension);
-                        incoming.removeIf(queued -> queued[2] != null);
+                        incoming.removeIf(queued -> queued.receipt != null);
                     }
                     if (receipt == null || receipt.serial != chunks.serial
                         || receipt.dimension != chunks.dimension
@@ -170,7 +183,7 @@ public final class TeamMapClient {
                 }
                 for (ChunkRecord record : chunks.records) {
                     if (modern) record.translate(offset, System.currentTimeMillis());
-                    incoming.add(new Object[] { chunks.dimension, record, tracking });
+                    incoming.add(new TransferChunk(chunks.dimension, record, tracking));
                 }
             }
         }
@@ -200,7 +213,6 @@ public final class TeamMapClient {
         if (backfill == null) {
             // Sharing was turned back on, or the world folder is ready now.
             startBackfill();
-
         }
 
         // Teammates' chunks: written as their regions are ready, without waiting for disk reads. By time: a burst
@@ -208,13 +220,13 @@ public final class TeamMapClient {
         long applyEnd = System.nanoTime() + APPLY_NANOS;
         int size = incoming.size();
         for (int i = 0; i < size && !incoming.isEmpty() && (i < APPLY_PER_TICK || System.nanoTime() < applyEnd); i++) {
-            Object[] next = incoming.peek();
-            if (!MapManager.INSTANCE.applySharedChunk((Integer) next[0], (ChunkRecord) next[1], (MapReceipt) next[2])) {
+            TransferChunk next = incoming.peek();
+            if (!MapManager.INSTANCE.applySharedChunk(next.dimension, next.record, next.receipt)) {
                 // Its region is still loading; move it to the back and go on with the others.
                 incoming.add(incoming.poll());
                 continue;
             }
-            if (next[2] != null) ((MapReceipt) next[2]).applied();
+            if (next.receipt != null) next.receipt.applied();
             incoming.poll();
         }
 
@@ -399,7 +411,7 @@ public final class TeamMapClient {
         private final File worldDirectory;
         private final File progressFile;
         private final List<Future<?>> saves;
-        private final BlockingQueue<Object[]> ready = new ArrayBlockingQueue<>(256);
+        private final BlockingQueue<TransferChunk> ready = new ArrayBlockingQueue<>(256);
         private final boolean confirm;
         private volatile Properties progress = new Properties();
 
@@ -552,7 +564,7 @@ public final class TeamMapClient {
                         if (confirm) addDetails(record, region, bare);
                         record.time = time;
                         try {
-                            while (!ready.offer(new Object[] { dimensionId, record }, 1, TimeUnit.SECONDS)) {
+                            while (!ready.offer(new TransferChunk(dimensionId, record, null), 1, TimeUnit.SECONDS)) {
                                 if (cancelled) {
                                     return count;
                                 }
@@ -621,10 +633,10 @@ public final class TeamMapClient {
                 if (inFlight == null) {
                     List<ChunkRecord> batch = new ArrayList<>();
                     int dimension = 0;
-                    for (Object[] next : ready) {
-                        if (batch.size() >= max || !batch.isEmpty() && (Integer) next[0] != dimension) break;
-                        dimension = (Integer) next[0];
-                        batch.add((ChunkRecord) next[1]);
+                    for (TransferChunk next : ready) {
+                        if (batch.size() >= max || !batch.isEmpty() && next.dimension != dimension) break;
+                        dimension = next.dimension;
+                        batch.add(next.record);
                     }
                     if (batch.isEmpty()) return;
                     inFlight = new ShareNetwork.Chunks(dimension, batch, true).transfer(++serial, 0, 0);
@@ -639,13 +651,13 @@ public final class TeamMapClient {
             List<ChunkRecord> part = new ArrayList<>();
             int dimensionId = 0;
             while (part.size() < max) {
-                Object[] next = ready.peek();
-                if (next == null || !part.isEmpty() && (Integer) next[0] != dimensionId) {
+                TransferChunk next = ready.peek();
+                if (next == null || !part.isEmpty() && next.dimension != dimensionId) {
                     break;
                 }
                 ready.poll();
-                dimensionId = (Integer) next[0];
-                part.add((ChunkRecord) next[1]);
+                dimensionId = next.dimension;
+                part.add(next.record);
             }
             if (!part.isEmpty()) {
                 ShareNetwork.sendToServer(new ShareNetwork.Chunks(dimensionId, part, true));

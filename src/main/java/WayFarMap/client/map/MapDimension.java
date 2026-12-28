@@ -572,6 +572,7 @@ public class MapDimension {
         }
         List<Future<?>> futures = new ArrayList<>();
         long copyTotal = 0;
+        final File session = FlatLog.session();
         final String name = label;
         for (MapRegion region : regions.values()) {
             if (region.noSave()) {
@@ -611,7 +612,7 @@ public class MapDimension {
                     region.saveDone(data.revision, ok);
                     SAVES_QUEUED.decrementAndGet();
                 }
-                if (FlatLog.on() && trace != null) {
+                if (FlatLog.on() && FlatLog.session() == session && trace != null) {
                     FlatLog.saveQueued(start - queued);
                     FlatLog.png(true, trace.pngNanos());
                     FlatLog.saved(

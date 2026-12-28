@@ -1331,22 +1331,15 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             pending.addAll(map.save(saveExecutor, true));
             maps++;
         }
-        // Wait so the data is on disk even if the game exits right after leaving the world.
-        for (Future<?> future : pending) {
-            try {
-                future.get();
-            } catch (Exception e) {
-                Log.LOGGER.warn("Error while saving the map", e);
-            }
-        }
         if (FlatLog.on()) {
             logSaveAll("CLOSE_SAVE", maps, pending.size(), System.nanoTime() - start);
         }
         for (MapDimension map : allMaps()) {
             map.deleteTextures();
         }
-        // Hand the 3D stores to their final saver.
+        // Both stores are detached. Only reopening or deleting this account must wait for them.
         IsoMap.INSTANCE.close();
+        if (worldDirectory != null) WorldWrites.finishFlat(worldDirectory, saveExecutor);
         FlatLog.close();
         BlockColors.clearCache();
         BiomePalette.forgetAll();

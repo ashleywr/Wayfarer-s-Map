@@ -114,6 +114,11 @@ public final class FlatLog {
 
     private FlatLog() {}
 
+    /** Identity of the current open log. Queued work must not appear in a later session's log. */
+    static File session() {
+        return file;
+    }
+
     public static boolean on() {
         return Config.log2d.get() && file != null;
     }

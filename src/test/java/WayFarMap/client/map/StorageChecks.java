@@ -158,7 +158,7 @@ public final class StorageChecks {
         MapReceipt batch = new MapReceipt(2, 0);
         MapRegion region = new MapRegion(1, 2);
         region.setPixel(2, 3, 0xffabcdef);
-        long target = region.revision();
+        long target = region.snapshotForSave().revision;
         check(batch.accept(0, 2));
         batch.track(region);
         batch.applied();
@@ -167,6 +167,7 @@ public final class StorageChecks {
         batch.applied();
         region.saveDone(target, false);
         check(batch.complete() && !batch.stored());
+        check(region.snapshotForSave().revision == target);
         region.setPixel(3, 4, 0xff234567);
         region.saveDone(target, true);
         check(batch.stored() && region.isSaveDirty());
@@ -177,6 +178,8 @@ public final class StorageChecks {
             .toFile();
         ExecutorService writer = Executors.newSingleThreadExecutor();
         ExecutorService saver = Executors.newSingleThreadExecutor();
+        ExecutorService flat = Executors.newSingleThreadExecutor();
+        java.util.concurrent.CountDownLatch flatRelease = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.atomic.AtomicInteger step = new java.util.concurrent.atomic.AtomicInteger();
         try {
@@ -187,6 +190,11 @@ public final class StorageChecks {
             });
             saver.submit(() -> step.addAndGet(2));
             WorldWrites.finish(folder, writer, saver, () -> check(step.compareAndSet(3, 4)));
+            flat.submit(() -> {
+                flatRelease.await();
+                return null;
+            });
+            WorldWrites.finishFlat(folder, flat);
             WorldWrites.await(
                 root.resolve("new")
                     .toFile());
@@ -196,10 +204,15 @@ public final class StorageChecks {
                         .toFile()));
             check(!reopen.isDone() && step.get() < 3);
             release.countDown();
+            check(saver.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS));
+            check(!reopen.isDone());
+            flatRelease.countDown();
             reopen.get(5, java.util.concurrent.TimeUnit.SECONDS);
             check(step.get() == 4);
         } finally {
             release.countDown();
+            flatRelease.countDown();
+            flat.shutdown();
             writer.shutdown();
             saver.shutdown();
         }

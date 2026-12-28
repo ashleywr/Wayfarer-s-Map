@@ -45,6 +45,15 @@ public final class WorldWrites {
         saver.shutdown();
     }
 
+    /** Add the flat writer's barrier after handing the 3D stores to finish. Both queues can drain concurrently. */
+    public static void finishFlat(File folder, ExecutorService saver) {
+        Path path = key(folder);
+        CompletableFuture<Void> flat = CompletableFuture.runAsync(() -> {}, saver);
+        CompletableFuture<Void> all = PENDING.compute(path, (key, blocks) ->
+            blocks == null ? flat : CompletableFuture.allOf(blocks, flat));
+        all.whenComplete((ignored, failure) -> PENDING.remove(path, all));
+    }
+
     /** Only this folder needs to wait. Interruption cannot release a still active writer. */
     public static void await(File folder) {
         Path path = key(folder);

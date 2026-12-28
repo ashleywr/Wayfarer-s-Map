@@ -37,6 +37,7 @@ public final class StorageChecks {
             shutdown(root, worker);
             WaypointChecks.run(root);
             regions(root, worker);
+            clearCave(root, worker);
             BlockStoreChecks.run(root);
             HeaderChecks.run(root);
             TeamMergeChecks.run(root);
@@ -145,6 +146,27 @@ public final class StorageChecks {
             throw new OutOfMemoryError("test allocation failure");
         }).state == SafeFile.State.UNAVAILABLE);
         check(Files.readAllBytes(file.toPath())[0] == 42);
+    }
+
+    private static void clearCave(Path root, ExecutorService worker) throws Exception {
+        File directory = root.resolve("dim0/caves/2").toFile();
+        MapDimension map = new MapDimension(0, directory, worker);
+        MapRegion region = map.getRegion(-1, 0, true);
+        region.setPixel(511, 2, 0xffabcdef, 48);
+        region.setPixel(477, 2, 0xffdeadbe, 48);
+        region.setChunkTime(31, 0, 1000);
+        for (Future<?> job : map.save(worker, true)) job.get();
+        map = new MapDimension(0, directory, worker);
+        map.clearWhenLoaded(-1, 0, java.util.Collections.singletonList(-1L << 32));
+        check(map.requestLod(-1, 0) == null);
+        check(map.clearNext(false));
+        map.retain((x, z) -> false);
+        worker.submit(() -> {}).get();
+        check(!map.clearNext(false));
+        for (Future<?> job : map.save(worker, true)) job.get();
+        MapRegion saved = MapRegion.read(MapRegion.getFile(directory, -1, 0), -1, 0);
+        check(saved.getPixel(511, 2) == 0 && saved.getPixel(477, 2) == 0xffdeadbe);
+        check(saved.getChunkTime(31, 0) == 0);
     }
 
     private static void regions(Path root, ExecutorService worker) throws Exception {

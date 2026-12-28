@@ -133,15 +133,19 @@ public final class ShareNetwork {
         }
 
         private static String readString(ByteBuf buf) {
-            byte[] bytes = new byte[Math.min(64, Math.max(0, buf.readShort()))];
+            int size = buf.readUnsignedShort();
+            byte[] bytes = new byte[Math.min(64, size)];
             buf.readBytes(bytes);
+            buf.skipBytes(size - bytes.length);
             return new String(bytes, StandardCharsets.UTF_8);
         }
 
         private static void writeString(ByteBuf buf, String text) {
             byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-            buf.writeShort(bytes.length);
-            buf.writeBytes(bytes);
+            int length = Math.min(64, bytes.length);
+            while (length > 0 && length < bytes.length && (bytes[length] & 0xC0) == 0x80) length--;
+            buf.writeShort(length);
+            buf.writeBytes(bytes, 0, length);
         }
     }
 
@@ -235,9 +239,7 @@ public final class ShareNetwork {
             for (int i = 0; i < count; i++) {
                 Mate mate = new Mate();
                 mate.id = new UUID(buf.readLong(), buf.readLong());
-                byte[] name = new byte[Math.min(64, Math.max(0, buf.readShort()))];
-                buf.readBytes(name);
-                mate.name = new String(name, StandardCharsets.UTF_8);
+                mate.name = Hello.readString(buf);
                 mate.dimension = buf.readInt();
                 mate.x = buf.readDouble();
                 mate.y = buf.readDouble();
@@ -253,9 +255,7 @@ public final class ShareNetwork {
             for (Mate mate : mates) {
                 buf.writeLong(mate.id.getMostSignificantBits());
                 buf.writeLong(mate.id.getLeastSignificantBits());
-                byte[] name = mate.name.getBytes(StandardCharsets.UTF_8);
-                buf.writeShort(name.length);
-                buf.writeBytes(name);
+                Hello.writeString(buf, mate.name);
                 buf.writeInt(mate.dimension);
                 buf.writeDouble(mate.x);
                 buf.writeDouble(mate.y);

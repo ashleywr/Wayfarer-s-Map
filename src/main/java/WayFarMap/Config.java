@@ -241,11 +241,11 @@ public static final BoolOption log2d;
     /** {@code /wf chunkload}: server milliseconds per tick for loading and generating chunks. */
     public static int chunkloadServerMs = 20;
     /** Server: every player's map goes into one shared map, whatever their team. Waypoints stay per team. */
-    public static boolean shareMapWithEveryone;
-    public static int maxChunkloadRadius = 512;
-    public static int dailyBackfillChunks = 200000;
+public static final BoolOption shareMapWithEveryone;
+public static final IntOption maxChunkloadRadius;
+public static final IntOption dailyBackfillChunks;
     /** Server: when the shared map is first used, the maps teams gathered before are copied into it. */
-    public static boolean mergeTeamMapsIntoShared = true;
+public static final BoolOption mergeTeamMapsIntoShared;
     /** {@code /wf chunkload}: chunks per side of a batch (a new command takes it). */
     public static int chunkloadBatch = 8;
     /**
@@ -746,43 +746,10 @@ public static final BoolOption teamWaypointsShown;
         c = CATEGORY_SERVER;
         group(null);
         parent(null);
-        integer(
-            c,
-            "maxChunkloadRadius",
-            "Server only: maximum numeric chunkload or regionload radius in chunks.",
-            512,
-            1,
-            2048,
-            1,
-            () -> maxChunkloadRadius,
-            v -> maxChunkloadRadius = v);
-        integer(
-            c,
-            "dailyBackfillChunks",
-            "Server only: maximum existing map chunks accepted per player per UTC day. Zero disables backfill.",
-            200000,
-            0,
-            10000000,
-            1000,
-            () -> dailyBackfillChunks,
-            v -> dailyBackfillChunks = v);
-        bool(
-            c,
-            "shareMapWithEveryone",
-            "Server only, requires ServerUtilities. Share the map with everyone, whatever their team (or with "
-                + "none). Only the map: waypoints shared with the team stay within the team. Takes effect after a "
-                + "restart.",
-            false,
-            () -> shareMapWithEveryone,
-            v -> shareMapWithEveryone = v);
-        bool(
-            c,
-            "mergeTeamMapsIntoShared",
-            "Server only, with shareMapWithEveryone on: copy the maps teams gathered before into the shared map, so "
-                + "nothing explored goes missing. Each team's map is copied once; the team maps themselves are kept.",
-            true,
-            () -> mergeTeamMapsIntoShared,
-            v -> mergeTeamMapsIntoShared = v);
+        maxChunkloadRadius = integer(c, "maxChunkloadRadius", "Server only: maximum numeric chunkload or regionload radius in chunks.", 512, 1, 2048, 1);
+        dailyBackfillChunks = integer(c, "dailyBackfillChunks", "Server only: maximum existing map chunks accepted per player per UTC day. Zero disables backfill.", 200000, 0, 10000000, 1000);
+        shareMapWithEveryone = bool(c, "shareMapWithEveryone", "Server only, requires ServerUtilities. Share the map with everyone, whatever their team (or with " + "none). Only the map: waypoints shared with the team stay within the team. Takes effect after a " + "restart.", false);
+        mergeTeamMapsIntoShared = bool(c, "mergeTeamMapsIntoShared", "Server only, with shareMapWithEveryone on: copy the maps teams gathered before into the shared map, so " + "nothing explored goes missing. Each team's map is copied once; the team maps themselves are kept.", true);
 
         c = CATEGORY_COMMANDS;
         group("chunkload");

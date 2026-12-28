@@ -316,8 +316,8 @@ public final class TeamMapServer {
         if (modern.contains(player.getUniqueID())) {
             reply.worldId = worldId;
             reply.clock = System.currentTimeMillis();
-            reply.dailyLimit = Config.dailyBackfillChunks;
-            reply.radiusLimit = Config.maxChunkloadRadius;
+            reply.dailyLimit = Config.dailyBackfillChunks.get();
+            reply.radiusLimit = Config.maxChunkloadRadius.get();
         } else {
             reply.protocol = Math.min(5, ShareNetwork.PROTOCOL);
         }
@@ -423,12 +423,12 @@ public final class TeamMapServer {
 
     /** Whose map the player's goes into: the team's, or everyone's; null to none (no team). Not for waypoints. */
     private static String mapGroup(EntityPlayerMP player) {
-        return Config.shareMapWithEveryone ? EVERYONE : SuTeams.teamId(player);
+        return Config.shareMapWithEveryone.get() ? EVERYONE : SuTeams.teamId(player);
     }
 
     /** The online players who share the player's map (the player too): the team, or everyone. */
     private static List<EntityPlayerMP> mapSharers(EntityPlayerMP player) {
-        if (!Config.shareMapWithEveryone) {
+        if (!Config.shareMapWithEveryone.get()) {
             return SuTeams.onlineTeammates(player);
         }
         List<EntityPlayerMP> all = new ArrayList<>();
@@ -498,7 +498,7 @@ public final class TeamMapServer {
                 return;
             }
         }
-        if (message.backfill && !RequestLimits.backfill(id, Config.dailyBackfillChunks, now, size)) {
+        if (message.backfill && !RequestLimits.backfill(id, Config.dailyBackfillChunks.get(), now, size)) {
             uploadResult(player, message, 0, 60000);
             return;
         }
@@ -743,7 +743,7 @@ public final class TeamMapServer {
         if (store == null) {
             store = new TeamStore(teamDirectory(teamId));
             teams.put(teamId, store);
-            if (EVERYONE.equals(teamId) && Config.mergeTeamMapsIntoShared) {
+            if (EVERYONE.equals(teamId) && Config.mergeTeamMapsIntoShared.get()) {
                 merge = new Merge(store);
             }
         }

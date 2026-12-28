@@ -373,7 +373,7 @@ public final class ChunkLoadServer {
                 if (regions && args[2].equalsIgnoreCase("full")) {
                     INSTANCE.beginFull(player, with3d);
                 } else {
-                    int radius = parseIntBounded(sender, args[2], 1, Config.maxChunkloadRadius);
+                    int radius = parseIntBounded(sender, args[2], 1, Config.maxChunkloadRadius.get());
                     INSTANCE.begin(player, with3d, radius, regions);
                 }
             } else {

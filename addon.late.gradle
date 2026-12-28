@@ -227,6 +227,10 @@ sourceSets {
     }
 }
 
+// GTNH puts only Jabel's jar on the compile classpath. Its test processor path includes
+// Byte Buddy and JNA without the main source set's Mixin processors.
+configurations.devAnnotationProcessor.extendsFrom(configurations.testAnnotationProcessor)
+
 if (providers.gradleProperty('wayfarerDev').map { it.toBoolean() }.getOrElse(false)) {
     tasks.withType(JavaExec).matching { it.name in ['runClient', 'runServer'] }.configureEach {
         dependsOn tasks.named('devClasses')

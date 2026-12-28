@@ -47,6 +47,7 @@ public final class StorageChecks {
             WaypointChecks.run(root);
             regions(root, worker);
             clearCave(root, worker);
+            clean(root);
             BlockStoreChecks.run(root);
             HeaderChecks.run(root);
             TeamMergeChecks.run(root);
@@ -62,6 +63,30 @@ public final class StorageChecks {
                 }
             }
         }
+    }
+
+    private static void clean(Path root) throws IOException {
+        MapCleaner cleaner = new MapCleaner();
+        Path world = Files.createDirectory(root.resolve("clean"));
+        Path dim = Files.createDirectory(world.resolve("dim-18"));
+        Path columns = Files.createDirectory(dim.resolve("columns"));
+        Path info = Files.write(dim.resolve("dimension.txt"), new byte[7]);
+        Path outside = Files.write(world.resolve("waypoints.json"), new byte[19]);
+        Files.write(dim.resolve("r.0.0.png"), new byte[11]);
+        Files.write(columns.resolve("r.0.0.dat"), new byte[13]);
+        check(Arrays.equals(MapCleaner.sizes(dim.toFile()), new long[] { 11, 13, 7 }));
+        check(cleaner.deleteAll(world.toFile(), false) == 11 && Files.isDirectory(columns));
+        check(cleaner.deleteAll(world.toFile(), true) == 13 && !Files.exists(columns));
+        check(cleaner.failures() == 0 && Files.exists(info) && Files.exists(outside));
+        try {
+            Files.createSymbolicLink(dim.resolve("link"), world);
+        } catch (UnsupportedOperationException | IOException | SecurityException unavailable) {
+            // Some systems require separate privileges to create symbolic links.
+            return;
+        }
+        check(MapCleaner.size(dim.toFile()) == 7);
+        check(cleaner.delete2d(dim.toFile()) == 0 && cleaner.failures() == 1);
+        check(Files.size(outside) == 19);
     }
 
     private static void settings() {

@@ -40,7 +40,6 @@ import WayFarMap.client.gui.ui.WindowHeader;
 import WayFarMap.client.map.FlatExport;
 import WayFarMap.client.map.MapDimension;
 import WayFarMap.client.map.MapManager;
-import WayFarMap.client.map.MapRegion;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.export.MapPictures;
 import WayFarMap.client.map.export.PictureLibrary;
@@ -131,8 +130,8 @@ public class GuiMapPictures extends ScaledScreen {
         final MapDimension map;
         final boolean topography;
         /** Width and height of the picture at one pixel per block. */
-        final long[] size;
-        final boolean usable;
+        long[] size;
+        boolean usable;
         final Smooth hover = new Smooth(0);
 
         Layer(String key, String label, String[] icon, int color, MapDimension map, boolean topography) {
@@ -142,9 +141,6 @@ public class GuiMapPictures extends ScaledScreen {
             this.color = color;
             this.map = map;
             this.topography = topography;
-            Set<Long> regions = map == null ? Collections.<Long>emptySet() : new FlatExport(map, 1).tiles();
-            this.size = TilePyramid.pictureSize(regions, MapRegion.SIZE);
-            this.usable = !regions.isEmpty();
         }
 
         FlatExport export(int scale) {
@@ -211,6 +207,9 @@ public class GuiMapPictures extends ScaledScreen {
      * there.
      */
     private boolean isoAvailable;
+    private java.util.concurrent.Future<?> discovery;
+    private int discoveryVersion;
+    private boolean discovered;
     private final List<Layer> layers = new ArrayList<>();
     private final List<Quality> flatChoices = new ArrayList<>();
     /** Counted the first time 3D is picked (it reads the 3D map); null until then. */
@@ -280,11 +279,30 @@ public class GuiMapPictures extends ScaledScreen {
         this.flatWhat = flatWhat;
         this.name = name;
         this.dimensionName = dimensionName;
-        IsoExport probe = IsoExport.of(dimension, Config.isoRotation.get(), IsoExport.MAX_LEVEL, false);
-        this.isoAvailable = probe != null && probe.hasBlocks();
-        this.iso = iso && isoAvailable;
         findLayers();
-        countFlat();
+    }
+
+    private void discoverLayers() {
+        if (discovered || discovery != null) return;
+        IsoExport probe = IsoExport.of(dimension, Config.isoRotation.get(), IsoExport.MAX_LEVEL, false);
+        List<FlatExport> sources = new ArrayList<>();
+        for (Layer layer : layers) sources.add(layer.export(1));
+        int version = ++discoveryVersion;
+        discovery = library.layers(sources, () -> probe != null && probe.hasBlocks(), result -> {
+            if (version != discoveryVersion) return;
+            discovery = null;
+            discovered = true;
+            isoAvailable = result != null && result.hasBlocks;
+            if (!isoAvailable) iso = false;
+            if (result != null) {
+                for (int i = 0; i < layers.size(); i++) {
+                    Layer layer = layers.get(i);
+                    layer.size = result.sizes[i];
+                    layer.usable = layer.size[0] > 0 && layer.size[1] > 0;
+                }
+            }
+            countFlat();
+        });
     }
 
     // ---------------------------------------------------------------- choices
@@ -426,6 +444,7 @@ public class GuiMapPictures extends ScaledScreen {
     }
 
     private List<Quality> choices() {
+        if (!discovered) return Collections.emptyList();
         if (iso && isoChoices == null) {
             if (counting == null) countIso();
             return Collections.emptyList();
@@ -629,6 +648,7 @@ public class GuiMapPictures extends ScaledScreen {
         buttonList.add(deleteButton);
         buttonList.add(previousButton);
         buttonList.add(nextButton);
+        discoverLayers();
         refresh();
     }
 
@@ -1333,6 +1353,9 @@ public class GuiMapPictures extends ScaledScreen {
 
     @Override
     public void onGuiClosed() {
+        discoveryVersion++;
+        if (discovery != null) discovery.cancel(true);
+        discovery = null;
         stopCounting();
         for (Shown shown : thumbs.values()) {
             shown.release();
@@ -1399,7 +1422,7 @@ public class GuiMapPictures extends ScaledScreen {
 
     /** Why 3D can't be picked, under the mouse over its button. */
     private void drawIsoNote(int mouseX, int mouseY) {
-        if (isoAvailable || !isoButton.isMouseOver(mouseX, mouseY)) {
+        if (!discovered || isoAvailable || !isoButton.isMouseOver(mouseX, mouseY)) {
             return;
         }
         drawHoveringText(
@@ -1492,7 +1515,7 @@ public class GuiMapPictures extends ScaledScreen {
                     !running && layer.usable,
                     hovered,
                     layer.hover);
-                if (hovered && !layer.usable) {
+                if (hovered && discovered && !layer.usable) {
                     tooltip = Collections.singletonList(Lang.format("wayfarmap.pictures.layer_empty"));
                 }
             }
@@ -1504,7 +1527,8 @@ public class GuiMapPictures extends ScaledScreen {
         List<Quality> list = choices();
         int selected = iso ? isoQuality : flatQuality;
         if (list.isEmpty()) {
-            String none = Lang.format(counting != null ? "wayfarmap.pictures.counting" : "wayfarmap.pictures.no_3d");
+            String none = Lang
+                .format(!discovered || counting != null ? "wayfarmap.pictures.counting" : "wayfarmap.pictures.no_3d");
             Theme.text(fontRendererObj, none, x, qualityTop() + 3, Theme.TEXT_DISABLED);
         }
         for (int i = 0; i < list.size(); i++) {

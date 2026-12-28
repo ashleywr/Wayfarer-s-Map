@@ -20,6 +20,7 @@ import WayFarMap.client.WorldEventsChecks;
 import WayFarMap.client.gui.CameraChecks;
 import WayFarMap.client.gui.ui.ThemeImageChecks;
 import WayFarMap.client.integration.MachineRequestChecks;
+import WayFarMap.client.map.export.PictureLibrary;
 import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
 import WayFarMap.client.map.iso.BlockStoreChecks;
@@ -285,6 +286,31 @@ public final class StorageChecks {
         check(
             FlatExport.topography(dark, 1)
                 .render(0, 0)[7 * MapRegion.SIZE] == Topography.picture(east, true)[7 * MapRegion.SIZE]);
+    }
+
+    @Test
+    void galleryCountsOnWorkerAndPublishesOnlyOnScreen() throws Exception {
+        File directory = Files.createDirectory(root.resolve("layers"))
+            .toFile();
+        FlatExport source = new FlatExport(new MapDimension(0, directory, worker), 1);
+        Files.createFile(
+            MapRegion.getFile(directory, -1, 0)
+                .toPath());
+        Files.createFile(
+            MapRegion.getFile(directory, 1, 0)
+                .toPath());
+        PictureLibrary library = new PictureLibrary();
+        Thread main = Thread.currentThread();
+        boolean[] applied = { false };
+        library.layers(Arrays.asList(source), () -> Thread.currentThread() != main, result -> {
+            check(Thread.currentThread() == main && result.hasBlocks);
+            check(result.sizes[0][0] == 3 * MapRegion.SIZE && result.sizes[0][1] == MapRegion.SIZE);
+            applied[0] = true;
+        })
+            .get();
+        check(!applied[0]);
+        library.publish();
+        check(applied[0]);
     }
 
     @Test

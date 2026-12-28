@@ -124,6 +124,8 @@ Or do it with the mouse in the world map's **Area loading** mode: drag with **Sh
 
 ## 📦 Installation
 
+The optional Applied Energistics 2 integration targets GTNH `rv3-beta-1040-GTNH`. Development builds also include VisualProspecting, ServerUtilities, TCNodeTracker and Thaumcraft. They are optional for players.
+
 1. Install **Minecraft Forge 1.7.10** (or play the [GT New Horizons](https://www.gtnewhorizons.com/) pack).
 2. Download the latest jar from [**Releases**](https://github.com/evgengoldwar/Wayfarer-s-Map/releases).
 3. Drop it into your `mods/` folder.

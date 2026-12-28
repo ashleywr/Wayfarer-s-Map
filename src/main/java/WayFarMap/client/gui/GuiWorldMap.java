@@ -1867,7 +1867,7 @@ public class GuiWorldMap extends ScaledScreen {
                     height,
                     partialTicks,
                     true,
-                    playerOnScreen && Config.isoPlayerModel.get() && Config.playerMarkerShown,
+                    playerOnScreen && Config.isoPlayerModel.get() && Config.playerMarkerShown.get(),
                     FreeView.INSTANCE.hasDepth() ? FreeView.INSTANCE : null);
             }
             // What is drawn over the map (the panels, the markers) mustn't hide behind it.

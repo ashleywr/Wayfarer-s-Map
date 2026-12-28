@@ -138,15 +138,15 @@ public static final BoolOption minimapItems;
     public static final int MARKER_ARROW = 0, MARKER_TRIANGLE = 1, MARKER_CHEVRON = 2, MARKER_KITE = 3,
         MARKER_CIRCLE = 4, MARKER_DOT = 5;
     /** The player is marked on the maps at all. */
-    public static boolean playerMarkerShown = true;
-    public static int playerMarkerStyle = MARKER_ARROW;
-    public static int playerMarkerScale = 100;
+public static final BoolOption playerMarkerShown;
+public static final ChoiceOption playerMarkerStyle;
+public static final IntOption playerMarkerScale;
     public static final int PLAYER_MARKER_COLOR = 0xFFFFFF;
-    public static int playerMarkerColor = PLAYER_MARKER_COLOR;
+public static final ColorOption playerMarkerColor;
     /** A dark line around the marker, so it shows on light ground too. */
-    public static boolean playerMarkerOutline = true;
+public static final BoolOption playerMarkerOutline;
     public static final int PLAYER_MARKER_OUTLINE_COLOR = 0x000000;
-    public static int playerMarkerOutlineColor = PLAYER_MARKER_OUTLINE_COLOR;
+public static final ColorOption playerMarkerOutlineColor;
     /** Scale of the mod's screens (screen pixels per GUI pixel), independent of Minecraft's; 0 = auto. */
 public static final ChoiceOption uiScale;
     /** A right click on a text field of the mod's screens clears its text. */
@@ -631,55 +631,14 @@ public static final ChoiceOption updateCheck;
         c = CATEGORY_PLAYER_MARKER;
         group("look");
         parent(null);
-        bool(
-            c,
-            "shown",
-            "Show the player on the maps. Off: no marker, arrow or 3D model of the player at all.",
-            true,
-            () -> playerMarkerShown,
-            v -> playerMarkerShown = v);
+        playerMarkerShown = bool(c, "shown", "Show the player on the maps. Off: no marker, arrow or 3D model of the player at all.", true);
         parent("shown");
-        choice(
-            c,
-            "style",
-            "Look of the player on the maps: 0 = arrow, 1 = triangle, 2 = chevron, 3 = kite, 4 = circle with a nose, "
-                + "5 = dot.",
-            MARKER_ARROW,
-            new String[] { "arrow", "triangle", "chevron", "kite", "circle", "dot" },
-            () -> playerMarkerStyle,
-            v -> playerMarkerStyle = v);
-        integer(
-            c,
-            "scale",
-            "Size of the player marker, in percent of the usual size.",
-            100,
-            50,
-            300,
-            10,
-            () -> playerMarkerScale,
-            v -> playerMarkerScale = v);
-        color(
-            c,
-            "color",
-            "Color of the player marker, as #RRGGBB.",
-            PLAYER_MARKER_COLOR,
-            () -> playerMarkerColor,
-            v -> playerMarkerColor = v);
-        bool(
-            c,
-            "outline",
-            "Dark outline around the player marker, so it shows on light ground too.",
-            true,
-            () -> playerMarkerOutline,
-            v -> playerMarkerOutline = v);
+        playerMarkerStyle = choice(c, "style", "Look of the player on the maps: 0 = arrow, 1 = triangle, 2 = chevron, 3 = kite, 4 = circle with a nose, " + "5 = dot.", MARKER_ARROW, new String[] { "arrow", "triangle", "chevron", "kite", "circle", "dot" });
+        playerMarkerScale = integer(c, "scale", "Size of the player marker, in percent of the usual size.", 100, 50, 300, 10);
+        playerMarkerColor = color(c, "color", "Color of the player marker, as #RRGGBB.", PLAYER_MARKER_COLOR);
+        playerMarkerOutline = bool(c, "outline", "Dark outline around the player marker, so it shows on light ground too.", true);
         parent("outline");
-        color(
-            c,
-            "outlineColor",
-            "Color of the player marker's outline, as #RRGGBB.",
-            PLAYER_MARKER_OUTLINE_COLOR,
-            () -> playerMarkerOutlineColor,
-            v -> playerMarkerOutlineColor = v);
+        playerMarkerOutlineColor = color(c, "outlineColor", "Color of the player marker's outline, as #RRGGBB.", PLAYER_MARKER_OUTLINE_COLOR);
 
         c = CATEGORY_ENTITIES;
         group("shown");

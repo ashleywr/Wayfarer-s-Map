@@ -594,17 +594,17 @@ public final class MapDrawer {
      * color of the settings; {@code size} is the marker's size at 100%.
      */
     public static void drawPlayerArrow(double sx, double sy, float yaw, float size) {
-        if (!Config.playerMarkerShown) {
+        if (!Config.playerMarkerShown.get()) {
             return;
         }
         drawPlayerMarker(
             sx,
             sy,
             yaw,
-            size * Config.playerMarkerScale / 100f,
-            Config.playerMarkerStyle,
-            0xFF000000 | Config.playerMarkerColor,
-            Config.playerMarkerOutline ? 0xFF000000 | Config.playerMarkerOutlineColor : 0);
+            size * Config.playerMarkerScale.get() / 100f,
+            Config.playerMarkerStyle.get(),
+            0xFF000000 | Config.playerMarkerColor.get(),
+            Config.playerMarkerOutline.get() ? 0xFF000000 | Config.playerMarkerOutlineColor.get() : 0);
     }
 
     /** Draws a player marker of the given look; yaw 180 points up. An outline color of 0 draws none. */

@@ -166,16 +166,16 @@ final class DioramaRenderer {
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
         }
         float yaw = mc.thePlayer.prevRotationYaw + (mc.thePlayer.rotationYaw - mc.thePlayer.prevRotationYaw) * partial;
-        if (Config.playerMarkerShown) {
+        if (Config.playerMarkerShown.get()) {
             // A small bearing at the player's feet stays legible when the model is only a few pixels tall.
             GL11.glPushMatrix();
             GL11.glTranslated(center, feet, 400);
             GL11.glScaled(playerScale, playerScale * SIN, 1);
             GL11.glRotatef(yaw + rotation, 0, 0, 1);
-            if (Config.playerMarkerOutline) {
-                bearing(0.55, 0.94, Config.playerMarkerOutlineColor);
+            if (Config.playerMarkerOutline.get()) {
+                bearing(0.55, 0.94, Config.playerMarkerOutlineColor.get());
             }
-            bearing(0.65, 0.84, Config.playerMarkerColor);
+            bearing(0.65, 0.84, Config.playerMarkerColor.get());
             GL11.glPopMatrix();
         }
         GL11.glEnable(GL11.GL_TEXTURE_2D);
@@ -187,7 +187,7 @@ final class DioramaRenderer {
             drawEntity(entity, false);
         }
         // Keep the local model visible in a forest or under a roof, in front of the terrain and other models.
-        boolean playerDrawn = Config.playerMarkerShown && drawEntity(mc.thePlayer, true);
+        boolean playerDrawn = Config.playerMarkerShown.get() && drawEntity(mc.thePlayer, true);
         RenderHelper.disableStandardItemLighting();
         GL11.glDisable(GL12.GL_RESCALE_NORMAL);
         OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);

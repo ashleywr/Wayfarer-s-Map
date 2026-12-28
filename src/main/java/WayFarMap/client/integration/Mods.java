@@ -5,11 +5,8 @@ import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.Set;
 
-import net.minecraft.client.renderer.Tessellator;
-
-import org.lwjgl.opengl.GL11;
-
 import WayFarMap.Log;
+import WayFarMap.client.map.iso.ForeignRender;
 import WayFarMap.share.Chargers;
 import WayFarMap.share.DroneCentres;
 import WayFarMap.share.FlightZones;
@@ -198,11 +195,11 @@ public final class Mods {
      */
     public static void draw(Addon addon, Runnable drawing) {
         try {
-            drawing.run();
+            ForeignRender.run(addon, () -> {
+                drawing.run();
+                return true;
+            });
         } catch (Throwable t) {
-            finishTessellator();
-            GL11.glEnable(GL11.GL_TEXTURE_2D);
-            GL11.glColor4f(1f, 1f, 1f, 1f);
             fail(addon, t);
         }
     }
@@ -251,14 +248,6 @@ public final class Mods {
     }
 
     /** Ends a batch the failed layer had started, if any. */
-    private static void finishTessellator() {
-        try {
-            Tessellator.instance.draw();
-        } catch (Throwable ignored) {
-            // Not tesselating: nothing was left open.
-        }
-    }
-
     // ---------------------------------------------------------------- API checks
 
     private static boolean supported(String mod, String minVersion, boolean apiPresent) {

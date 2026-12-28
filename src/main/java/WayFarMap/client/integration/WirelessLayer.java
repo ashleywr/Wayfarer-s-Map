@@ -1,7 +1,5 @@
 package WayFarMap.client.integration;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,8 +11,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.tileentity.TileEntity;
@@ -22,16 +18,9 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.EmptyChunk;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-
 import WayFarMap.Config;
-import WayFarMap.Log;
-import WayFarMap.io.JsonFile;
-import WayFarMap.io.SafeFile;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
-import WayFarMap.client.map.MapManager;
 import WayFarMap.share.ShareNetwork;
 import WayFarMap.share.WirelessPoint;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -50,25 +39,18 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * learned when the player opens the access point's screen; until then the circle is the range without boosters,
  * grayed. Those are kept in {@code ae2_wireless.json} of the world's map folder.
  */
-public final class WirelessLayer implements MachineScanner.Layer {
+public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
 
     public static final WirelessLayer INSTANCE = new WirelessLayer();
 
     private static final int ACTIVE_COLOR = 0x4FC3F7;
     private static final int INACTIVE_COLOR = 0xFF3030;
     private static final int UNKNOWN_COLOR = 0xB0BEC5;
-    private static final long SAVE_DELAY_MS = 5000;
     private static final String FILE_NAME = "ae2_wireless.json";
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
-        .create();
 
-    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "WayFarMap AE2 wireless saver");
-        thread.setDaemon(true);
-        return thread;
-    });
-
-    private WirelessLayer() {}
+    private WirelessLayer() {
+        super(FILE_NAME, Saved.class);
+    }
 
     /** An access point the client saw itself; range 0 until its screen was opened. */
     private static final class Seen {
@@ -90,10 +72,6 @@ public final class WirelessLayer implements MachineScanner.Layer {
     private boolean infinite;
     /** Seen by the client: dimension -> packed position -> access point. */
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
-    private File worldDirectory;
-    private boolean readOnly;
-    private boolean inWorld, dirty;
-    private long dirtySince;
 
     /** From the network thread. */
     public void receive(ShareNetwork.Wireless message) {
@@ -104,29 +82,9 @@ public final class WirelessLayer implements MachineScanner.Layer {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !Mods.isAe2Loaded()) {
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            if (inWorld) {
-                inWorld = false;
-                saveNow();
-                seen.clear();
-                fromServer = null;
-                infinite = false;
-                worldDirectory = null;
-                inbox.clear();
-            }
-            return;
-        }
-        inWorld = true;
-        File directory = MapManager.INSTANCE.getWorldDirectory();
-        if (directory != null && !directory.equals(worldDirectory)) {
-            saveNow();
-            worldDirectory = directory;
-            load();
-        }
+        if (!enter(mc) || !Mods.isAe2Loaded()) return;
         ShareNetwork.Wireless message;
         while ((message = inbox.poll()) != null) {
             fromServer = message.points;
@@ -137,9 +95,7 @@ public final class WirelessLayer implements MachineScanner.Layer {
         } catch (Throwable t) {
             Mods.fail(Mods.Addon.AE2_WIRELESS, t);
         }
-        if (dirty && System.currentTimeMillis() - dirtySince > SAVE_DELAY_MS) {
-            saveNow();
-        }
+        saveIfDue();
     }
 
     private void learnOpenRange(int dimension, double[] open) {
@@ -232,15 +188,16 @@ public final class WirelessLayer implements MachineScanner.Layer {
 
     // ---------------------------------------------------------------- storage
 
-    private void markDirty() {
-        if (!dirty) {
-            dirty = true;
-            dirtySince = System.currentTimeMillis();
-        }
+    @Override
+    void clearSession() {
+        seen.clear();
+        fromServer = null;
+        infinite = false;
+        inbox.clear();
     }
 
     /** The file: {@code {"accessPoints": [{dimension, x, y, z, range, active}, ...]}}, range 0 when unknown. */
-    private static final class Saved {
+    static final class Saved {
 
         List<Entry> accessPoints = new ArrayList<>();
 
@@ -252,12 +209,9 @@ public final class WirelessLayer implements MachineScanner.Layer {
         }
     }
 
-    private void load() {
+    @Override
+    void restore(Saved saved) {
         seen.clear();
-        File file = new File(worldDirectory, FILE_NAME);
-        SafeFile.Loaded<Saved> loaded = JsonFile.load(file, GSON, Saved.class);
-        readOnly = !loaded.writable();
-        Saved saved = loaded.value;
         if (saved != null && saved.accessPoints != null) {
             for (Saved.Entry e : saved.accessPoints) {
                 if (e == null) {
@@ -268,14 +222,10 @@ public final class WirelessLayer implements MachineScanner.Layer {
                 point.active = e.active;
             }
         }
-        dirty = false;
     }
 
-    private void saveNow() {
-        if (!dirty || readOnly || worldDirectory == null) {
-            return;
-        }
-        dirty = false;
+    @Override
+    Saved snapshot() {
         Saved saved = new Saved();
         for (Map.Entry<Integer, Map<Long, Seen>> dimension : seen.entrySet()) {
             for (Seen p : dimension.getValue()
@@ -290,15 +240,7 @@ public final class WirelessLayer implements MachineScanner.Layer {
                 saved.accessPoints.add(e);
             }
         }
-        File file = new File(worldDirectory, FILE_NAME);
-        String content = GSON.toJson(saved);
-        WRITER.execute(() -> {
-            try {
-                JsonFile.write(file, content);
-            } catch (IOException e) {
-                Log.LOGGER.warn("Could not write " + file, e);
-            }
-        });
+        return saved;
     }
 
     // ---------------------------------------------------------------- what is shown

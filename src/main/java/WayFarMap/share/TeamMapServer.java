@@ -110,6 +110,7 @@ public final class TeamMapServer {
     private final Set<UUID> modern = new HashSet<>();
     private final Map<UUID, UUID> maps = new HashMap<>();
     private final Map<UUID, MapTransfer> lastUpload = new HashMap<>();
+    private final Map<UUID, Long> offsets = new HashMap<>();
     private long serial;
     private long lastSave;
     private int tick;
@@ -216,6 +217,7 @@ public final class TeamMapServer {
         finishSync(id);
         modern.remove(id);
         maps.remove(id);
+        offsets.remove(id);
         lastUpload.remove(id);
         capable.remove(id);
         waypointCapable.remove(id);
@@ -247,6 +249,7 @@ public final class TeamMapServer {
         worldId = null;
         modern.clear();
         maps.clear();
+        offsets.clear();
         lastUpload.clear();
         capable.clear();
         waypointCapable.clear();
@@ -504,7 +507,7 @@ public final class TeamMapServer {
                 continue;
             }
             // The client's time of mapping it (clocks may differ a little; never in the future).
-            record.time = record.time <= 0 ? now : Math.min(record.time, now);
+            record.translate(offsets.getOrDefault(id, 0L), now);
             if (store.put(message.dimension, record, id)) {
                 accepted.add(record);
             }
@@ -546,6 +549,7 @@ public final class TeamMapServer {
         if (!modern.contains(id) || !capable.contains(id)) return;
         if (message.kind == MapTransfer.READY) {
             if (maps.containsKey(id) && !maps.get(id).equals(message.mapId)) return;
+            offsets.put(id, ChunkRecord.clockOffset(System.currentTimeMillis(), message.stamp));
             maps.put(id, message.mapId);
             ShareNetwork.sendTo(MapTransfer.ready(message.mapId), player);
             startSync(player);
@@ -1158,6 +1162,8 @@ public final class TeamMapServer {
                         UUID author = new UUID(in.readLong(), in.readLong());
                         long received = version >= 2 ? in.readLong() : 0;
                         ChunkRecord record = ChunkRecord.read(in);
+                        long now = System.currentTimeMillis();
+                        if (record.time > now + 300000L) record.time = now;
                         region.chunks.put(
                             (record.chunkX & 31) | (record.chunkZ & 31) << REGION_SHIFT,
                             new StoredChunk(record, author, version >= 2 ? received : record.time));

@@ -1055,7 +1055,9 @@ public class MapRegion implements PixelSource {
         SafeFile.Loaded<Boolean> times = SafeFile.load(timesFile, stream -> {
             try (DataInputStream in = new DataInputStream(new GZIPInputStream(stream))) {
                 for (int i = 0; i < region.chunkTimes.length; i++) {
-                    region.chunkTimes[i] = in.readLong();
+                    long time = in.readLong();
+                    long now = System.currentTimeMillis();
+                    region.chunkTimes[i] = time > now + 300000L ? now : time;
                 }
                 // Files predating teammate bits end exactly here. Reject a partial bitset.
                 int first = in.read();

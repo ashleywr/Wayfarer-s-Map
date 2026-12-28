@@ -15,12 +15,22 @@ public final class ChunkRecord {
 
     public int chunkX, chunkZ;
     public int layer;
-    /** When the server received it (milliseconds); 0 in uploads. */
+    /** Time of the last mapping change in the local clock of the sender. */
     public long time;
     public final int[] colors = new int[AREA];
     public final byte[] extra = new byte[AREA];
     /** Biome id + 1 per column (0 = unknown); null for cave layers. */
     public byte[] biomes;
+
+    /** Treat a missing or nonsensical clock as uncalibrated. Bound shifts before adding untrusted times. */
+    public static long clockOffset(long local, long remote) {
+        return remote > 0 && remote <= 4102444800000L ? local - remote : 0;
+    }
+
+    public void translate(long offset, long now) {
+        if (time <= 0 || time > 4102444800000L) time = now;
+        else time = Math.max(1L, Math.min(time + offset, now));
+    }
 
     /** Merge into an incoming record before publication. Previously stored snapshots are immutable. */
     void fillGaps(ChunkRecord previous) {

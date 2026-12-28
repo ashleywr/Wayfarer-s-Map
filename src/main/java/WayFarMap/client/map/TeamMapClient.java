@@ -79,7 +79,7 @@ public final class TeamMapClient {
     private boolean modern, ready;
     private UUID mapId;
     private MapReceipt receipt;
-    private long nextReady, nextSave;
+    private long nextReady, nextSave, offset;
     private boolean helloSent;
     private boolean serverShares;
     /**
@@ -170,6 +170,7 @@ public final class TeamMapClient {
                     tracking = receipt;
                 }
                 for (ChunkRecord record : chunks.records) {
+                    if (modern) record.translate(offset, System.currentTimeMillis());
                     incoming.add(new Object[] { chunks.dimension, record, tracking });
                 }
             }
@@ -244,6 +245,7 @@ public final class TeamMapClient {
 
     private void onServerHello(ShareNetwork.Hello hello) {
         modern = hello.protocol >= ShareNetwork.MAP_SYNC_PROTOCOL && hello.worldId != null;
+        offset = ChunkRecord.clockOffset(System.currentTimeMillis(), hello.clock);
         MapManager.INSTANCE.identify(hello.worldId);
         if (!serverShares) {
             Log.LOGGER.info("This server shares the map between team members");
@@ -442,6 +444,7 @@ public final class TeamMapClient {
         private int upload(Properties progress, int dimensionId, int layer, File dir, File biomeDir) {
             String key = "dim" + dimensionId + (layer < 0 ? ".surface" : ".cave" + layer);
             long since = parseLong(progress.getProperty(key));
+            if (since > System.currentTimeMillis() + 300000L) since = 0;
             long started = confirm ? cutoff : System.currentTimeMillis();
             skipped = false;
             File[] files = dir.listFiles(

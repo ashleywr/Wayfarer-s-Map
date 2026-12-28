@@ -385,6 +385,9 @@ public final class TeamMapServer {
         if (teamId == null || !message.backfill && message.dimension != player.dimension) {
             return;
         }
+        if (message.backfill && !net.minecraftforge.common.DimensionManager.isDimensionRegistered(message.dimension)) {
+            return;
+        }
         int[] budget = uploadBudget.computeIfAbsent(id, k -> new int[1]);
         RequestLimits limits = RequestLimits.forConnection(player.playerNetServerHandler);
         if (budget[0] >= MAX_UPLOADS_PER_SECOND || !limits.allowUpload(message.packedSize())) return;
@@ -402,6 +405,8 @@ public final class TeamMapServer {
             if (budget[0]++ >= MAX_UPLOADS_PER_SECOND) {
                 break;
             }
+            if (!RequestLimits.withinBorder(record.chunkX, record.chunkZ)) continue;
+            if (message.backfill && !RequestLimits.backfill(id, Config.dailyBackfillChunks, now)) break;
             if (!message.backfill && (Math.abs(record.chunkX - playerChunkX) > MAX_UPLOAD_DISTANCE
                 || Math.abs(record.chunkZ - playerChunkZ) > MAX_UPLOAD_DISTANCE)) {
                 continue;

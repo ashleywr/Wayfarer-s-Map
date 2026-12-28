@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayerMP;
 
 import WayFarMap.WayFarMap;
+import WayFarMap.share.RequestLimits.Kind;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -663,6 +664,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(Waypoints message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.WAYPOINTS)) return null;
             TeamMapServer.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
@@ -694,6 +696,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(LoadDone message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.LOAD_DONE)) return null;
             ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
@@ -703,6 +706,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(LoadChunks message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.LOAD_CHUNKS)) return null;
             ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
@@ -712,6 +716,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(SavedRequest message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.SAVED_REQUEST)) return null;
             ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
@@ -721,6 +726,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(SavedScan message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.SAVED_SCAN)) return null;
             ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
@@ -1009,7 +1015,9 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(MachineAsk message, MessageContext context) {
-            if (message.layer >= 0) {
+            Kind kind = message.layer == MachineList.POLLUTION ? Kind.POLLUTION : Kind.MACHINE;
+            if (!RequestLimits.allow(context.getServerHandler(), kind)) return null;
+            if (message.layer >= 0 && message.layer < MachineList.LAYERS) {
                 MachineServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             }
             return null;
@@ -1029,6 +1037,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(TeleportRequest message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.TELEPORT)) return null;
             TeleportServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
@@ -1038,6 +1047,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(Hello message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.HELLO)) return null;
             TeamMapServer.receive(context.getServerHandler().playerEntity, message);
             WirelessServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             MachineServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
@@ -1049,6 +1059,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(Chunks message, MessageContext context) {
+            if (!RequestLimits.allow(context.getServerHandler(), Kind.UPLOAD)) return null;
             TeamMapServer.receive(context.getServerHandler().playerEntity, message);
             return null;
         }

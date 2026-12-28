@@ -41,6 +41,18 @@ public final class BiomePalette {
         this.file = new File(directory, FILE);
     }
 
+    public static void forget(File directory) {
+        synchronized (PALETTES) {
+            PALETTES.remove(directory.getAbsolutePath());
+        }
+    }
+
+    public static void forgetAll() {
+        synchronized (PALETTES) {
+            PALETTES.clear();
+        }
+    }
+
     /** The palette of the biome map in the folder. */
     public static BiomePalette of(File directory) {
         String key = directory.getAbsolutePath();

@@ -1152,6 +1152,7 @@ public class MapManager implements IResourceManagerReloadListener {
         long closed = System.nanoTime();
         // Opened again by the next tick, as when a world is joined.
         delete.run();
+        BiomePalette.forgetAll();
         FlatLog.note(
             "CLEAN_DONE " + what
                 + " closeMs="
@@ -1206,6 +1207,7 @@ public class MapManager implements IResourceManagerReloadListener {
         // Saves the blocks of the 3D map and waits for it too.
         IsoMap.INSTANCE.close();
         FlatLog.close();
+        BiomePalette.forgetAll();
         // The maps of this world must not be faded from into the next world's.
         MapDrawer.forgetShownMaps();
         BiomeHighlight.clear();

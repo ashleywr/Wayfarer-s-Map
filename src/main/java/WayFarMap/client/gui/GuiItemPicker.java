@@ -20,8 +20,8 @@ import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.client.gui.ui.Smooth;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.gui.ui.WindowHeader;
-import WayFarMap.client.waypoint.Symbols;
 import WayFarMap.client.waypoint.ItemSprites;
+import WayFarMap.client.waypoint.Symbols;
 import WayFarMap.client.waypoint.WaypointRenderer;
 import cpw.mods.fml.common.registry.GameData;
 
@@ -110,7 +110,8 @@ public class GuiItemPicker extends ScaledScreen {
                 allNames.add(
                     (name + " "
                         + GameData.getItemRegistry()
-                            .getNameForObject(item)).toLowerCase(Locale.ROOT));
+                            .getNameForObject(item))
+                        .toLowerCase(Locale.ROOT));
             }
         }
     }

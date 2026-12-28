@@ -8,9 +8,9 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.regex.Matcher;
@@ -27,9 +27,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import WayFarMap.Log;
-import WayFarMap.io.SafeFile;
 import WayFarMap.client.waypoint.Waypoint;
 import WayFarMap.client.waypoint.WaypointManager;
+import WayFarMap.io.SafeFile;
 
 /**
  * Copies a single player world's JourneyMap map and waypoints into this mod's, once, the first time the world is
@@ -65,14 +65,15 @@ public final class JourneyMapImport {
     static CompletableFuture<JourneyMapImport> begin(Minecraft mc, File directory, Executor worker) {
         IntegratedServer server = mc.getIntegratedServer();
         if (!mc.isSingleplayer() || server == null) return null;
-        ACTIVE.values().removeIf(CompletableFuture::isDone);
+        ACTIVE.values()
+            .removeIf(CompletableFuture::isDone);
         CompletableFuture<JourneyMapImport> running = ACTIVE.get(directory);
         if (running != null) return running;
         if (new File(directory, DONE_FILE).exists()) return null;
         File source = findWorld(mc, server);
         if (source == null) return null;
-        CompletableFuture<JourneyMapImport> task = CompletableFuture.supplyAsync(
-            () -> new JourneyMapImport(source, directory), worker);
+        CompletableFuture<JourneyMapImport> task = CompletableFuture
+            .supplyAsync(() -> new JourneyMapImport(source, directory), worker);
         ACTIVE.put(directory, task);
         return task;
     }
@@ -115,10 +116,17 @@ public final class JourneyMapImport {
             File retry = new File(worldDirectory, "journeymap-import-failed.txt");
             if (failed.isEmpty()) {
                 Files.deleteIfExists(retry.toPath());
-                SafeFile.replace(new File(worldDirectory, DONE_FILE),
-                    out -> out.write(source.getName().getBytes(StandardCharsets.UTF_8)));
+                SafeFile.replace(
+                    new File(worldDirectory, DONE_FILE),
+                    out -> out.write(
+                        source.getName()
+                            .getBytes(StandardCharsets.UTF_8)));
             } else {
-                SafeFile.replace(retry, out -> out.write(String.join("\n", failed).getBytes(StandardCharsets.UTF_8)));
+                SafeFile.replace(
+                    retry,
+                    out -> out.write(
+                        String.join("\n", failed)
+                            .getBytes(StandardCharsets.UTF_8)));
                 Log.LOGGER.warn("JourneyMap import incomplete. Retrying next session. See {}", retry);
             }
             if (regions > 0 || waypoints > 0) {
@@ -165,13 +173,16 @@ public final class JourneyMapImport {
         String folder = server.getFolderName();
         File exact = child(sp, folder);
         if (exact != null) return exact;
-        if (server.worldServers == null || server.worldServers.length == 0 || server.worldServers[0] == null) return null;
-        String display = server.worldServers[0].getWorldInfo().getWorldName();
+        if (server.worldServers == null || server.worldServers.length == 0 || server.worldServers[0] == null)
+            return null;
+        String display = server.worldServers[0].getWorldInfo()
+            .getWorldName();
         File fallback = child(sp, display);
         if (fallback == null) return null;
         try {
             boolean found = false;
-            for (Object entry : mc.getSaveLoader().getSaveList()) {
+            for (Object entry : mc.getSaveLoader()
+                .getSaveList()) {
                 net.minecraft.world.storage.SaveFormatComparator save = (net.minecraft.world.storage.SaveFormatComparator) entry;
                 if (folder.equals(save.getFileName())) {
                     found = true;
@@ -188,8 +199,11 @@ public final class JourneyMapImport {
     }
 
     private static File child(File root, String name) {
-        if (name == null || name.isEmpty() || ".".equals(name) || "..".equals(name)
-            || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return null;
+        if (name == null || name.isEmpty()
+            || ".".equals(name)
+            || "..".equals(name)
+            || name.indexOf('/') >= 0
+            || name.indexOf('\\') >= 0) return null;
         File child = new File(root, name);
         return Files.isDirectory(child.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) ? child : null;
     }
@@ -277,31 +291,37 @@ public final class JourneyMapImport {
                 JsonElement element = new JsonParser().parse(reader);
                 if (!element.isJsonObject()) throw new IOException("Expected a waypoint object");
                 JsonObject json = element.getAsJsonObject();
-            String name = string(json, "name", "");
-            int x = json.get("x").getAsInt(), y = json.get("y").getAsInt(), z = json.get("z").getAsInt();
-            int color = (number(json, "r") & 0xFF) << 16 | (number(json, "g") & 0xFF) << 8 | number(json, "b") & 0xFF;
-            boolean enabled = !json.has("enable") || json.get("enable")
-                .getAsBoolean();
-            List<Integer> dimensions = new ArrayList<>();
-            JsonElement dims = json.get("dimensions");
-            if (dims != null && dims.isJsonArray()) {
-                for (JsonElement dim : (JsonArray) dims) {
-                    dimensions.add(dim.getAsInt());
+                String name = string(json, "name", "");
+                int x = json.get("x")
+                    .getAsInt(),
+                    y = json.get("y")
+                        .getAsInt(),
+                    z = json.get("z")
+                        .getAsInt();
+                int color = (number(json, "r") & 0xFF) << 16 | (number(json, "g") & 0xFF) << 8
+                    | number(json, "b") & 0xFF;
+                boolean enabled = !json.has("enable") || json.get("enable")
+                    .getAsBoolean();
+                List<Integer> dimensions = new ArrayList<>();
+                JsonElement dims = json.get("dimensions");
+                if (dims != null && dims.isJsonArray()) {
+                    for (JsonElement dim : (JsonArray) dims) {
+                        dimensions.add(dim.getAsInt());
+                    }
                 }
-            }
-            if (dimensions.isEmpty()) {
-                dimensions.add(0);
-            }
-            for (int dimension : dimensions) {
-                if (exists(added, name, x, y, z, dimension)) {
-                    continue;
+                if (dimensions.isEmpty()) {
+                    dimensions.add(0);
                 }
-                Waypoint waypoint = new Waypoint(name, x, y, z, dimension);
-                waypoint.outlineColor = color;
-                waypoint.enabled = enabled;
-                waypoint.group = GROUP;
-                added.add(waypoint);
-            }
+                for (int dimension : dimensions) {
+                    if (exists(added, name, x, y, z, dimension)) {
+                        continue;
+                    }
+                    Waypoint waypoint = new Waypoint(name, x, y, z, dimension);
+                    waypoint.outlineColor = color;
+                    waypoint.enabled = enabled;
+                    waypoint.group = GROUP;
+                    added.add(waypoint);
+                }
             } catch (IOException | RuntimeException e) {
                 failed.add(file.getPath());
                 Log.LOGGER.warn("Could not read the JourneyMap waypoint {}", file, e);

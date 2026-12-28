@@ -74,7 +74,8 @@ public final class MapTransfer implements IMessage {
 
         @Override
         public IMessage onMessage(MapTransfer message, MessageContext context) {
-            if (message.kind == READY || message.kind == CHECKPOINT || message.kind == UPLOAD_RESULT) WayFarMap.proxy.receiveTeamMap(message);
+            if (message.kind == READY || message.kind == CHECKPOINT || message.kind == UPLOAD_RESULT)
+                WayFarMap.proxy.receiveTeamMap(message);
             return null;
         }
     }

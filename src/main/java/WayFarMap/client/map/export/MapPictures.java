@@ -370,7 +370,10 @@ public final class MapPictures {
 
     private static void removePreview(File file) {
         File preview = PngPreview.file(file);
-        if (!inside(preview) || java.nio.file.Files.isSymbolicLink(preview.getParentFile().toPath())) return;
+        if (!inside(preview) || java.nio.file.Files.isSymbolicLink(
+            preview.getParentFile()
+                .toPath()))
+            return;
         try {
             java.nio.file.Files.deleteIfExists(preview.toPath());
         } catch (IOException failure) {
@@ -383,7 +386,8 @@ public final class MapPictures {
 
     /** Counts of removed exports and other entries left alone. */
     public static int[] deleteAll() {
-        File[] files = MapExport.folder().listFiles();
+        File[] files = MapExport.folder()
+            .listFiles();
         if (files == null) return new int[2];
         int deleted = 0;
         for (File file : files) {
@@ -393,7 +397,9 @@ public final class MapPictures {
             } else if (!file.isDirectory() || !new File(file, "index.html").isFile()) {
                 continue;
             }
-            if (NAME.matcher(name).find() && inside(file) && !java.nio.file.Files.isSymbolicLink(file.toPath())) {
+            if (NAME.matcher(name)
+                .find() && inside(file)
+                && !java.nio.file.Files.isSymbolicLink(file.toPath())) {
                 boolean picture = file.isFile();
                 TilePyramid.deleteTree(file);
                 if (!file.exists()) {

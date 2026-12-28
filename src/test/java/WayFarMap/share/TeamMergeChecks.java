@@ -11,7 +11,8 @@ public final class TeamMergeChecks {
     private TeamMergeChecks() {}
 
     public static void run(Path root) throws Exception {
-        File shared = root.resolve("teams/everyone").toFile();
+        File shared = root.resolve("teams/everyone")
+            .toFile();
         check(new TeamMerge(shared).next() == null);
         Path dir = Files.createDirectories(root.resolve("teams/aa01/dim-1/cave12"));
         Files.write(dir.resolve("r.-1.4.bin"), new byte[] { 1 });
@@ -31,7 +32,9 @@ public final class TeamMergeChecks {
         check(resumed.next().file.equals(second.file));
         resumed.commit(resumed.next());
         check(resumed.next() == null && new TeamMerge(shared).next() == null);
-        check(Files.readAllLines(new File(shared, "merged-teams.txt").toPath()).contains("aa01"));
+        check(
+            Files.readAllLines(new File(shared, "merged-teams.txt").toPath())
+                .contains("aa01"));
     }
 
     private static void check(boolean valid) {

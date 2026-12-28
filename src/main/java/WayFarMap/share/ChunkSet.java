@@ -100,7 +100,8 @@ final class ChunkSet {
         for (int i = 0; i < data.length;) {
             long key = (long) data[i++] << 32 | data[i++] & 0xFFFFFFFFL;
             long[] words = new long[16];
-            if (result.regions.put(key, words) != null) throw new IllegalArgumentException("Duplicate selection region");
+            if (result.regions.put(key, words) != null)
+                throw new IllegalArgumentException("Duplicate selection region");
             for (int j = 0; j < words.length; j++) {
                 words[j] = (long) data[i++] << 32 | data[i++] & 0xFFFFFFFFL;
                 result.size += Long.bitCount(words[j]);

@@ -17,10 +17,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import WayFarMap.share.ChunkKey;
-import WayFarMap.io.SafeFile;
-import WayFarMap.Log;
 import WayFarMap.Development;
+import WayFarMap.Log;
+import WayFarMap.io.SafeFile;
+import WayFarMap.share.ChunkKey;
 
 /**
  * The blocks of the explored chunks of one dimension, for the 3D map: {@code dim<id>/blocks/r.X.Z.wfb}, one file per
@@ -100,6 +100,7 @@ public final class BlockStore {
         byte[][] current() {
             return blobs != null ? blobs : overlay;
         }
+
         boolean dirty;
         /**
          * Being written to its file (by the saver, while the writer keeps storing chunks): its chunks stay in memory,
@@ -251,7 +252,8 @@ public final class BlockStore {
                         remaining -= length;
                         if (names.translation != null) {
                             try {
-                                blob = ChunkBlocks.decode(blob, names.translation).encode();
+                                blob = ChunkBlocks.decode(blob, names.translation)
+                                    .encode();
                                 if (blob.length > MAX_CHUNK_BYTES) throw new IOException("Translated chunk too large");
                                 // Previous column caches contain numeric IDs from the other registry.
                                 check.times[i]++;
@@ -419,7 +421,8 @@ public final class BlockStore {
         synchronized (region) {
             loaded = loadBlobs(region);
             times = region.times.clone();
-            blobs = region.current().clone();
+            blobs = region.current()
+                .clone();
         }
         long read = loaded ? System.nanoTime() - start : 0;
         if (loaded) {
@@ -735,8 +738,8 @@ public final class BlockStore {
         trimBlobs(null);
     }
 
-    private static void write(File file, long[] times, short[] yMin, short[] yMax, int[] lengths, byte[][] blobs, BitSet blockIds)
-        throws IOException {
+    private static void write(File file, long[] times, short[] yMin, short[] yMax, int[] lengths, byte[][] blobs,
+        BitSet blockIds) throws IOException {
         SafeFile.replace(file, stream -> {
             try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(stream, 1 << 16))) {
                 out.writeInt(MAGIC);

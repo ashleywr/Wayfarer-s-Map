@@ -3,23 +3,23 @@ package WayFarMap.client.waypoint;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.util.IIcon;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -114,7 +114,9 @@ public final class ItemSprites {
     private static final Set<String> BROKEN_ITEMS = new HashSet<>();
 
     private static String itemKey(ItemStack stack) {
-        return GameData.getItemRegistry().getNameForObject(stack.getItem()) + ":" + stack.getItemDamage();
+        return GameData.getItemRegistry()
+            .getNameForObject(stack.getItem()) + ":"
+            + stack.getItemDamage();
     }
 
     /**

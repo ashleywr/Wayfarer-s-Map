@@ -236,8 +236,10 @@ public final class MachineServer {
             ? Chargers.enderIoRange()
             : 0;
         for (int[] p : positions) {
-            if (p[0] != player.dimension || p[2] < 0 || p[2] >= 256
-                || Math.abs(p[1] - player.posX) > 256 || Math.abs(p[3] - player.posZ) > 256) continue;
+            if (p[0] != player.dimension || p[2] < 0
+                || p[2] >= 256
+                || Math.abs(p[1] - player.posX) > 256
+                || Math.abs(p[3] - player.posZ) > 256) continue;
             TileEntity tile = loadedTile(p[0], p[1], p[2], p[3]);
             if (tile == null) {
                 continue;

@@ -39,8 +39,8 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkWatchEvent;
 
 import WayFarMap.Config;
-import WayFarMap.Perf;
 import WayFarMap.Log;
+import WayFarMap.Perf;
 import WayFarMap.io.SafeFile;
 import WayFarMap.mixins.early.AnvilAccess;
 import WayFarMap.mixins.early.ProviderAccess;
@@ -170,7 +170,8 @@ public final class ChunkLoadServer {
             if (lastCell != null) {
                 index = 0;
                 done = 0;
-                while (index < batches() && compareCells(order[index * 2], order[index * 2 + 1], lastCell[0], lastCell[1]) <= 0) {
+                while (index < batches()
+                    && compareCells(order[index * 2], order[index * 2 + 1], lastCell[0], lastCell[1]) <= 0) {
                     int[] box = inner(index++);
                     done += (long) (box[2] - box[0] + 1) * (box[3] - box[1] + 1);
                 }
@@ -535,7 +536,8 @@ public final class ChunkLoadServer {
                 return;
             }
         }
-        if (target != null || jobs.isEmpty()) sender.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.none"));
+        if (target != null || jobs.isEmpty())
+            sender.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.none"));
     }
 
     private void stop(EntityPlayerMP player) {
@@ -610,7 +612,8 @@ public final class ChunkLoadServer {
                 try {
                     ThreadedFileIOBase.threadedIOInstance.waitForFinish();
                 } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+                    Thread.currentThread()
+                        .interrupt();
                     throw new java.util.concurrent.CompletionException(e);
                 }
             });
@@ -942,7 +945,8 @@ public final class ChunkLoadServer {
             if (job.selected.isEmpty()) {
                 jobs.remove(job.player);
                 ended(player, job.seq, false);
-                if (player != null) player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.picked_none"));
+                if (player != null)
+                    player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.picked_none"));
                 return;
             }
             job.selectionOrder();
@@ -1150,7 +1154,10 @@ public final class ChunkLoadServer {
                 } catch (RuntimeException e) {
                     job.packetErrors++;
                     if (job.failedTiles.add(tileEntity.getClass())) {
-                        Log.LOGGER.warn("Chunkload could not send " + tileEntity.getClass().getName(), e);
+                        Log.LOGGER.warn(
+                            "Chunkload could not send " + tileEntity.getClass()
+                                .getName(),
+                            e);
                     }
                 }
             }
@@ -1257,7 +1264,8 @@ public final class ChunkLoadServer {
         AnvilAccess loader = anvil(world);
         if (loader != null) {
             synchronized (loader.wayfarerLock()) {
-                if (loader.wayfarerPending().contains(new ChunkCoordIntPair(x, z))) return true;
+                if (loader.wayfarerPending()
+                    .contains(new ChunkCoordIntPair(x, z))) return true;
             }
         }
         RegionHeaders.Header header = HEADERS.read(world.getChunkSaveLocation(), x >> 5, z >> 5);
@@ -1289,8 +1297,7 @@ public final class ChunkLoadServer {
             && Math.abs(((int) Math.floor(player.posZ) >> 4) - z) <= view) {
             return;
         }
-        Log.LOGGER.debug(
-            "Chunkload unwatch {},{} for {} at {},{}", x, z, job.player, player.posX, player.posZ);
+        Log.LOGGER.debug("Chunkload unwatch {},{} for {} at {},{}", x, z, job.player, player.posX, player.posZ);
         Watching.unwatch(world, player, x, z);
     }
 
@@ -1355,8 +1362,7 @@ public final class ChunkLoadServer {
                         }
                     }
                 } catch (ReflectiveOperationException | RuntimeException e) {
-                    Log.LOGGER
-                        .warn("/wf chunkload can't make the player watch the chunks it sends: {}", e.toString());
+                    Log.LOGGER.warn("/wf chunkload can't make the player watch the chunks it sends: {}", e.toString());
                     watcher = null;
                 }
             }

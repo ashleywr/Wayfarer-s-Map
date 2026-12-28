@@ -27,10 +27,9 @@ import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Config;
 import WayFarMap.Development;
+import WayFarMap.Log;
 import WayFarMap.Perf;
 import WayFarMap.Tags;
-import WayFarMap.Log;
-import WayFarMap.io.SafeFile;
 import WayFarMap.client.IsoEntityDrawer;
 import WayFarMap.client.KeyHandler;
 import WayFarMap.client.Lang;
@@ -40,28 +39,21 @@ import WayFarMap.client.TeamMates;
 import WayFarMap.client.Teleport;
 import WayFarMap.client.gui.ui.FlatButton;
 import WayFarMap.client.gui.ui.FlatTextField;
-import WayFarMap.client.gui.ui.ScrollPane;
 import WayFarMap.client.gui.ui.IconButton;
 import WayFarMap.client.gui.ui.Icons;
 import WayFarMap.client.gui.ui.ScaledScreen;
+import WayFarMap.client.gui.ui.ScrollPane;
 import WayFarMap.client.gui.ui.Smooth;
 import WayFarMap.client.gui.ui.Theme;
-import WayFarMap.client.integration.ChargersLayer;
 import WayFarMap.client.integration.ClaimsLayer;
-import WayFarMap.client.integration.CoverageDrawer;
 import WayFarMap.client.integration.CoverageHover;
-import WayFarMap.client.integration.DronesLayer;
-import WayFarMap.client.integration.FlightLayer;
-import WayFarMap.client.integration.GuardsLayer;
 import WayFarMap.client.integration.MapLayers;
 import WayFarMap.client.integration.MapViewport;
 import WayFarMap.client.integration.Mods;
 import WayFarMap.client.integration.OpisLayer;
-import WayFarMap.client.integration.PollutionLayer;
 import WayFarMap.client.integration.PowerfailLayer;
 import WayFarMap.client.integration.ProspectingLayer;
 import WayFarMap.client.integration.ThaumcraftNodes;
-import WayFarMap.client.integration.WirelessLayer;
 import WayFarMap.client.map.BiomeHighlight;
 import WayFarMap.client.map.ChunkLoadClient;
 import WayFarMap.client.map.ChunkLoadMissing;
@@ -82,6 +74,7 @@ import WayFarMap.client.waypoint.WaypointManager;
 import WayFarMap.client.waypoint.WaypointPresets;
 import WayFarMap.client.waypoint.WaypointRenderer;
 import WayFarMap.client.waypoint.WaypointShare;
+import WayFarMap.io.SafeFile;
 
 /** Fullscreen world map: drag to pan, mouse wheel to zoom. */
 public class GuiWorldMap extends ScaledScreen {
@@ -175,6 +168,7 @@ public class GuiWorldMap extends ScaledScreen {
         chunkloadView = false;
         isoCut = FreeView.NO_CUT;
     }
+
     private boolean draggingCaveSlider;
 
     /** One line of the right click menu. */
@@ -1103,8 +1097,14 @@ public class GuiWorldMap extends ScaledScreen {
     private int[] blockAt(int mouseX, int mouseY) {
         if (isoShown()) {
             IsoProjection p = isoProjection();
-            int[] hit = FreeView.INSTANCE
-                .pick(viewDimension(), p, camera.centerX, camera.centerZ, camera.scale, mouseX - width / 2.0, mouseY - height / 2.0);
+            int[] hit = FreeView.INSTANCE.pick(
+                viewDimension(),
+                p,
+                camera.centerX,
+                camera.centerZ,
+                camera.scale,
+                mouseX - width / 2.0,
+                mouseY - height / 2.0);
             if (hit != null) {
                 return hit;
             }
@@ -1197,7 +1197,9 @@ public class GuiWorldMap extends ScaledScreen {
         String query = searchAvailable() ? searchText : "";
         BiomeHighlight.setQuery(biomeViewShown() ? query : "");
         if (Mods.isVisualProspectingLoaded()) {
-            MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.setSearch(prospectingLayerShown() ? query : ""));
+            MapLayers.run(
+                Mods.Addon.VISUAL_PROSPECTING,
+                () -> ProspectingLayer.setSearch(prospectingLayerShown() ? query : ""));
         }
         if (Mods.isPowerfailsAvailable()) {
             MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.setSearch(powerfailsShown() ? query : ""));
@@ -1308,7 +1310,11 @@ public class GuiWorldMap extends ScaledScreen {
             what = Config.showPlants ? "2d" : "bare";
         }
         File world = MapManager.INSTANCE.getWorldDirectory();
-        String name = (world == null || world.getParentFile() == null ? "map" : world.getParentFile().getName()) + "_" + MapManager.INSTANCE.getViewedDimensionName();
+        String name = (world == null || world.getParentFile() == null ? "map"
+            : world.getParentFile()
+                .getName())
+            + "_"
+            + MapManager.INSTANCE.getViewedDimensionName();
         mc.displayGuiScreen(
             new GuiMapPictures(
                 this,
@@ -1530,7 +1536,8 @@ public class GuiWorldMap extends ScaledScreen {
         List<MenuEntry> entries = new ArrayList<>();
         int current = currentMode();
         for (int mode = 0; mode < MODE_KEYS.length; mode++) {
-            if (mode == MODE_CHUNKLOAD && (!ChunkLoadView.isAllowed() || MapManager.INSTANCE.isViewingOtherDimension())) {
+            if (mode == MODE_CHUNKLOAD
+                && (!ChunkLoadView.isAllowed() || MapManager.INSTANCE.isViewingOtherDimension())) {
                 // Loading from the map is for operators: the mode isn't offered to others.
                 continue;
             }
@@ -1838,7 +1845,16 @@ public class GuiWorldMap extends ScaledScreen {
         boolean model = false;
         if (live) {
             // The recorded blocks drawn live: at any angle, cut, and the same at the four views.
-            FreeView.INSTANCE.draw(dimensionId, isoProjection(), camera.centerX, camera.centerZ, camera.scale, width, height, isoCut, true);
+            FreeView.INSTANCE.draw(
+                dimensionId,
+                isoProjection(),
+                camera.centerX,
+                camera.centerZ,
+                camera.scale,
+                width,
+                height,
+                isoCut,
+                true);
             if (!otherDimension) {
                 // The mobs in sight and the player as their 3D models, in the map's depth: hidden by the blocks in
                 // front of them the same at any angle, zoom and cut.
@@ -1910,7 +1926,8 @@ public class GuiWorldMap extends ScaledScreen {
     /** The flat map and everything drawn on it (not in 3D). */
     private void drawFlatLayers(MapDimension dimension, int dimensionId, boolean otherDimension, int mouseX, int mouseY,
         float partialTicks) {
-        MapDrawer.drawMap(MapManager.INSTANCE, dimension, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
+        MapDrawer
+            .drawMap(MapManager.INSTANCE, dimension, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         if (chunkloadShown()) {
             // Only the map and its chunks (and the grid when it is on, as on the other 2D maps): no layers or mobs.
             ChunkLoadView.draw(
@@ -1939,24 +1956,56 @@ public class GuiWorldMap extends ScaledScreen {
         boolean prospecting = Mods.isVisualProspectingLoaded();
         // Search: gray over everything that doesn't match; matching biomes keep their color and get an outline.
         if (biomeViewShown() && BiomeHighlight.isActive()) {
-            BiomeHighlight.draw(MapManager.INSTANCE.getViewBiomeMap(), camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
-        } else if (prospecting && prospectingLayerShown() && MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isSearchActive(), false)) {
-            Theme.fill(0, 0, width, height, 0xB0202428);
-        }
+            BiomeHighlight.draw(
+                MapManager.INSTANCE.getViewBiomeMap(),
+                camera.centerX,
+                camera.centerZ,
+                camera.scale,
+                0,
+                0,
+                width,
+                height);
+        } else if (prospecting && prospectingLayerShown()
+            && MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isSearchActive(), false)) {
+                Theme.fill(0, 0, width, height, 0xB0202428);
+            }
         if (Config.chunkGrid) {
             MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
         }
-        MapLayers.drawAll(new MapViewport(
-            dimensionId, camera.centerX, camera.centerZ, camera.scale, width, height, false, mouseX, mouseY,
-            !otherDimension, claimSelection, claimAction));
+        MapLayers.drawAll(
+            new MapViewport(
+                dimensionId,
+                camera.centerX,
+                camera.centerZ,
+                camera.scale,
+                width,
+                height,
+                false,
+                mouseX,
+                mouseY,
+                !otherDimension,
+                claimSelection,
+                claimAction));
         CoverageHover.endFrame();
         if (!otherDimension) {
             double px = mc.thePlayer.prevPosX + (mc.thePlayer.posX - mc.thePlayer.prevPosX) * partialTicks;
             double pz = mc.thePlayer.prevPosZ + (mc.thePlayer.posZ - mc.thePlayer.prevPosZ) * partialTicks;
             PlayerTrail.draw(dimensionId, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, px, pz);
             // Items under the mobs.
-            MapDrawer.drawItems(mc, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, 8f, mouseX, mouseY);
-            MapDrawer.drawEntities(mc, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, partialTicks, 8f, true);
+            MapDrawer
+                .drawItems(mc, camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height, 8f, mouseX, mouseY);
+            MapDrawer.drawEntities(
+                mc,
+                camera.centerX,
+                camera.centerZ,
+                camera.scale,
+                0,
+                0,
+                width,
+                height,
+                partialTicks,
+                8f,
+                true);
         }
     }
 
@@ -2068,7 +2117,10 @@ public class GuiWorldMap extends ScaledScreen {
             rightColor = Theme.DANGER;
         }
         if (opisShown() && !iso && !chunkloadShown() && exportStatus == null && loadStatus == null) {
-            OpisLayer.Status opis = MapLayers.query(Mods.Addon.OPIS, () -> OpisLayer.status(dimensionId, Config.showOpisTimes, Config.showOpisLoaded), null);
+            OpisLayer.Status opis = MapLayers.query(
+                Mods.Addon.OPIS,
+                () -> OpisLayer.status(dimensionId, Config.showOpisTimes, Config.showOpisLoaded),
+                null);
             if (opis != null) {
                 boolean alone = right == null || right.isEmpty();
                 right = alone ? opis.text : right + "  ·  " + opis.text;
@@ -2440,8 +2492,12 @@ public class GuiWorldMap extends ScaledScreen {
         dimensionListX = Math.max(2, Math.min(titleX0 - 4, width - dimensionListWidth - 2));
         dimensionSearch = null;
         if (dimensionList.size() > 15) {
-            dimensionSearch = new FlatTextField(fontRendererObj, dimensionListX + 2, HEADER_HEIGHT, dimensionListWidth - 4, 14)
-                .setHint(Lang.format("wayfarmap.gui.search"))
+            dimensionSearch = new FlatTextField(
+                fontRendererObj,
+                dimensionListX + 2,
+                HEADER_HEIGHT,
+                dimensionListWidth - 4,
+                14).setHint(Lang.format("wayfarmap.gui.search"))
                 .setOnCleared(this::filterDimensions);
             dimensionSearch.setFocused(true);
         }
@@ -2449,10 +2505,14 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private void filterDimensions() {
-        String query = dimensionSearch == null ? "" : dimensionSearch.getText().trim().toLowerCase(java.util.Locale.ROOT);
+        String query = dimensionSearch == null ? ""
+            : dimensionSearch.getText()
+                .trim()
+                .toLowerCase(java.util.Locale.ROOT);
         dimensionList = new ArrayList<>();
         for (MapManager.SavedDimension entry : allDimensions) {
-            if (dimensionLabel(entry).toLowerCase(java.util.Locale.ROOT).contains(query)) dimensionList.add(entry);
+            if (dimensionLabel(entry).toLowerCase(java.util.Locale.ROOT)
+                .contains(query)) dimensionList.add(entry);
         }
         int top = HEADER_HEIGHT + (dimensionSearch == null ? 0 : 16);
         dimensionScroll.reset();
@@ -2465,7 +2525,11 @@ public class GuiWorldMap extends ScaledScreen {
 
     private void drawDimensionList(int mouseX, int mouseY) {
         int top = HEADER_HEIGHT - 2;
-        Theme.panel(dimensionListX, top, dimensionListX + dimensionListWidth, dimensionScroll.y(dimensionScroll.end()) + 2);
+        Theme.panel(
+            dimensionListX,
+            top,
+            dimensionListX + dimensionListWidth,
+            dimensionScroll.y(dimensionScroll.end()) + 2);
         if (dimensionSearch != null) dimensionSearch.drawTextBox();
         dimensionScroll.drawBar(dimensionListX + dimensionListWidth - 2);
         int shown = viewDimension();
@@ -2612,27 +2676,42 @@ public class GuiWorldMap extends ScaledScreen {
             ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null)
             : null;
         // Same for the power failure under the mouse.
-        final Object powerfail = flat && powerfailsShown() ? MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.getHovered(), null) : null;
+        final Object powerfail = flat && powerfailsShown()
+            ? MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.getHovered(), null)
+            : null;
         // And for the Thaumcraft node under the mouse.
-        final Object node = flat && powerfail == null && nodesShown() ? MapLayers.query(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.getHovered(), null) : null;
+        final Object node = flat && powerfail == null && nodesShown()
+            ? MapLayers.query(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.getHovered(), null)
+            : null;
         if (node != null) {
             entries.add(
                 new MenuEntry(
-                    Lang.format(MapLayers.query(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.isTracked(node), false) ? "wayfarmap.node.untrack" : "wayfarmap.node.track"),
+                    Lang.format(
+                        MapLayers.query(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.isTracked(node), false)
+                            ? "wayfarmap.node.untrack"
+                            : "wayfarmap.node.track"),
                     true,
                     () -> MapLayers.run(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.toggleTracked(node))));
             entries.add(
-                new MenuEntry(Lang.format("wayfarmap.node.deplete"), true, () -> MapLayers.run(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.markDepleted(node))));
+                new MenuEntry(
+                    Lang.format("wayfarmap.node.deplete"),
+                    true,
+                    () -> MapLayers.run(Mods.Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.markDepleted(node))));
         }
         if (powerfail != null) {
             entries.add(
                 new MenuEntry(
                     Lang.format(
-                        MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.isTracked(powerfail), false) ? "wayfarmap.node.untrack" : "wayfarmap.node.track"),
+                        MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.isTracked(powerfail), false)
+                            ? "wayfarmap.node.untrack"
+                            : "wayfarmap.node.track"),
                     true,
                     () -> MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.toggleTracked(powerfail))));
             entries.add(
-                new MenuEntry(Lang.format("wayfarmap.powerfail.clear"), true, () -> MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.clear(powerfail)))
+                new MenuEntry(
+                    Lang.format("wayfarmap.powerfail.clear"),
+                    true,
+                    () -> MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.clear(powerfail)))
                     .icon(Icons.SMALL_CHECK));
             final int[] at = MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.position(powerfail), null);
             if (at != null) entries.add(
@@ -2640,22 +2719,26 @@ public class GuiWorldMap extends ScaledScreen {
                     Lang.format("wayfarmap.powerfail.waypoint"),
                     true,
                     () -> mc.displayGuiScreen(GuiEditWaypoint.create(this, at[0], at[1] + 1, at[2], at[3])))
-                        .icon(Icons.SMALL_PIN));
+                    .icon(Icons.SMALL_PIN));
         }
         if (vein != null) {
             entries.add(
                 new MenuEntry(
                     Lang.format(
-                        MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isTracked(vein), false) ? "wayfarmap.gui.vein_untrack" : "wayfarmap.gui.vein_track"),
+                        MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isTracked(vein), false)
+                            ? "wayfarmap.gui.vein_untrack"
+                            : "wayfarmap.gui.vein_track"),
                     true,
                     () -> MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleTracked(vein))));
             entries.add(
                 new MenuEntry(
                     Lang.format(
-                        MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isDepleted(vein), false) ? "wayfarmap.gui.vein_restore"
+                        MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.isDepleted(vein), false)
+                            ? "wayfarmap.gui.vein_restore"
                             : "wayfarmap.gui.vein_deplete"),
                     true,
-                    () -> MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleDepleted(vein))).hint("Del / Backspace"));
+                    () -> MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleDepleted(vein)))
+                    .hint("Del / Backspace"));
         }
         int[] block = blockAt(mouseX, mouseY);
         final int bx = block[0];
@@ -2700,7 +2783,10 @@ public class GuiWorldMap extends ScaledScreen {
         }
         final int chunkX = bx >> 4, chunkZ = bz >> 4;
         if (flat && opisShown()
-            && MapLayers.query(Mods.Addon.OPIS, () -> OpisLayer.has(dimension, chunkX, chunkZ, Config.showOpisTimes, Config.showOpisLoaded), false)) {
+            && MapLayers.query(
+                Mods.Addon.OPIS,
+                () -> OpisLayer.has(dimension, chunkX, chunkZ, Config.showOpisTimes, Config.showOpisLoaded),
+                false)) {
             entries.add(new MenuEntry(Lang.format("wayfarmap.opis.teleport"), true, () -> {
                 mc.displayGuiScreen(null);
                 MapLayers.run(Mods.Addon.OPIS, () -> OpisLayer.teleport(dimension, chunkX, chunkZ));
@@ -2713,8 +2799,8 @@ public class GuiWorldMap extends ScaledScreen {
                 () -> mc.displayGuiScreen(
                     GuiEditWaypoint
                         .create(this, bx, safeY > 0 ? safeY : seenY > 0 ? seenY : waypointY(bx, bz), bz, dimension)))
-                            .icon(Icons.SMALL_PLUS)
-                            .key("new_waypoint"));
+                .icon(Icons.SMALL_PLUS)
+                .key("new_waypoint"));
         // A waypoint at once, without its editor: named by its coordinates, no icon.
         final int markY = safeY > 0 ? safeY : seenY > 0 ? seenY : waypointY(bx, bz);
         if (copiedWaypoint != null) {
@@ -2729,8 +2815,8 @@ public class GuiWorldMap extends ScaledScreen {
                 true,
                 () -> WaypointManager.INSTANCE
                     .addWaypoint(new Waypoint(bx + ", " + markY + ", " + bz, bx, markY, bz, dimension)))
-                        .icon(Icons.SMALL_FLAG)
-                        .submenu(presetMenu(bx, markY, bz, dimension)));
+                .icon(Icons.SMALL_FLAG)
+                .submenu(presetMenu(bx, markY, bz, dimension)));
         if (flat) {
             final int rx = bx >> MapRegion.SHIFT, rz = bz >> MapRegion.SHIFT;
             entries.add(
@@ -2738,7 +2824,7 @@ public class GuiWorldMap extends ScaledScreen {
                     Lang.format("wayfarmap.gui.delete_region"),
                     true,
                     () -> confirmDeleteRegion(dimension, rx, rz)).icon(Icons.SMALL_TRASH)
-                        .danger());
+                    .danger());
         }
         showMenu(entries, MENU_MAP, mouseX, mouseY);
     }
@@ -2809,7 +2895,7 @@ public class GuiWorldMap extends ScaledScreen {
                     Lang.format("wayfarmap.gui.remove"),
                     true,
                     () -> WaypointManager.INSTANCE.removeWaypoint(waypoint)).icon(Icons.SMALL_TRASH)
-                        .danger());
+                    .danger());
         }
         showMenu(entries, MENU_WAYPOINT, mouseX, mouseY);
     }
@@ -2908,7 +2994,7 @@ public class GuiWorldMap extends ScaledScreen {
                 Lang.format("wayfarmap.gui.delete_region_yes"),
                 true,
                 () -> MapManager.INSTANCE.deleteFlatRegion(dimension, rx, rz)).icon(Icons.SMALL_TRASH)
-                    .danger());
+                .danger());
         entries.add(new MenuEntry(Lang.format("gui.cancel"), true, () -> {}));
         showMenu(entries, MENU_CONFIRM, menuX, menuY);
     }
@@ -3571,7 +3657,9 @@ public class GuiWorldMap extends ScaledScreen {
             Object vein = hovered == null && !isoShown()
                 && !chunkloadShown()
                 && Mods.isVisualProspectingLoaded()
-                && Config.showOreVeins ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null) : null;
+                && Config.showOreVeins
+                    ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null)
+                    : null;
             if (vein != null) {
                 MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleTracked(vein));
             } else if (hovered == null) {
@@ -3783,7 +3871,7 @@ public class GuiWorldMap extends ScaledScreen {
                 Lang.format(with3d ? "wayfarmap.gui.load_wipe_3d" : "wayfarmap.gui.load_wipe_2d"),
                 true,
                 () -> wipeDimension(dimension, with3d)).icon(Icons.SMALL_TRASH)
-                    .danger());
+                .danger());
         entries.add(new MenuEntry(Lang.format("gui.cancel"), true, () -> {}));
         showMenu(entries, MENU_CONFIRM, mouseX, mouseY + 4);
     }
@@ -4249,8 +4337,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (selection.size() > 10 && (action == ClaimsLayer.UNCLAIM || action == ClaimsLayer.UNLOAD
             || action == ClaimsLayer.UNLOAD_AND_UNCLAIM)) {
             int dimension = viewDimension();
-            String key = action == ClaimsLayer.UNLOAD ? "unload"
-                : action == ClaimsLayer.UNCLAIM ? "unclaim" : "both";
+            String key = action == ClaimsLayer.UNLOAD ? "unload" : action == ClaimsLayer.UNCLAIM ? "unclaim" : "both";
             String question = Lang.format("wayfarmap.gui.confirm_" + key, selection.size());
             mc.displayGuiScreen(new net.minecraft.client.gui.GuiYesNo((yes, id) -> {
                 if (yes && mc.theWorld != null && mc.theWorld.provider.dimensionId == dimension) {
@@ -4361,7 +4448,15 @@ public class GuiWorldMap extends ScaledScreen {
             int mouseY = height - Mouse.getY() * height / mc.displayHeight - 1;
             Object vein = MapLayers.query(
                 Mods.Addon.VISUAL_PROSPECTING,
-                () -> ProspectingLayer.getVeinAt(viewDimension(), camera.centerX, camera.centerZ, camera.scale, width, height, mouseX, mouseY),
+                () -> ProspectingLayer.getVeinAt(
+                    viewDimension(),
+                    camera.centerX,
+                    camera.centerZ,
+                    camera.scale,
+                    width,
+                    height,
+                    mouseX,
+                    mouseY),
                 null);
             if (vein != null) {
                 menu = null;
@@ -4618,7 +4713,8 @@ public class GuiWorldMap extends ScaledScreen {
                 camera.centerZ + halfHeight };
         }
         IsoProjection p = isoProjection();
-        double u0 = p.u(camera.centerX, camera.centerZ), v0 = p.v(camera.centerX, IsoProjection.REFERENCE_Y, camera.centerZ);
+        double u0 = p.u(camera.centerX, camera.centerZ),
+            v0 = p.v(camera.centerX, IsoProjection.REFERENCE_Y, camera.centerZ);
         double[] box = { Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE };
         for (double sx : new double[] { -width / 2.0, width / 2.0 }) {
             for (double sy : new double[] { -height / 2.0, height / 2.0 }) {

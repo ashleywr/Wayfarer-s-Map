@@ -1,19 +1,10 @@
 package WayFarMap.client.map.iso;
 
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
-import java.util.Arrays;
-import java.util.Date;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -21,8 +12,8 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Config;
-import WayFarMap.io.AsyncLog;
 import WayFarMap.Log;
+import WayFarMap.io.AsyncLog;
 
 /**
  * A log of the 3D map while it is open and looked at, for catching what it draws wrong: every view (zoom, turn,

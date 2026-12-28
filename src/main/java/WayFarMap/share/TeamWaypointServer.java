@@ -128,8 +128,11 @@ final class TeamWaypointServer {
             changed.add(put);
         }
         // A retry after the periodic save confirms the deletion. A failed write keeps dirty set.
-        if (server.modern(owner) && !store.dirty && !message.full && !message.ids.isEmpty()
-            && removed.isEmpty() && changed.isEmpty()) {
+        if (server.modern(owner) && !store.dirty
+            && !message.full
+            && !message.ids.isEmpty()
+            && removed.isEmpty()
+            && changed.isEmpty()) {
             ShareNetwork.Waypoints receipt = new ShareNetwork.Waypoints();
             receipt.confirmed = true;
             for (UUID id : message.ids) if (!store.waypoints.containsKey(id)) receipt.ids.add(id);

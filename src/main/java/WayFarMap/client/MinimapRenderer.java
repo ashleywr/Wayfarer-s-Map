@@ -23,21 +23,8 @@ import WayFarMap.client.gui.GuiMinimapPosition;
 import WayFarMap.client.gui.GuiWorldMap;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.client.gui.ui.Skin;
-import WayFarMap.client.integration.ChargersLayer;
-import WayFarMap.client.integration.ClaimsLayer;
-import WayFarMap.client.integration.CoverageDrawer;
-import WayFarMap.client.integration.DronesLayer;
-import WayFarMap.client.integration.FlightLayer;
-import WayFarMap.client.integration.GuardsLayer;
 import WayFarMap.client.integration.MapLayers;
 import WayFarMap.client.integration.MapViewport;
-import WayFarMap.client.integration.Mods;
-import WayFarMap.client.integration.OpisLayer;
-import WayFarMap.client.integration.PollutionLayer;
-import WayFarMap.client.integration.PowerfailLayer;
-import WayFarMap.client.integration.ProspectingLayer;
-import WayFarMap.client.integration.ThaumcraftNodes;
-import WayFarMap.client.integration.WirelessLayer;
 import WayFarMap.client.map.BiomeHighlight;
 import WayFarMap.client.map.MapDimension;
 import WayFarMap.client.map.MapManager;
@@ -559,7 +546,19 @@ public class MinimapRenderer {
                 MapDrawer.drawChunkGrid(px, pz, scale, 0, 0, inner, inner);
             }
             MapLayers.drawAll(
-                new MapViewport(mc.theWorld.provider.dimensionId, px, pz, scale, inner, inner, true, 0, 0, true, null, 0));
+                new MapViewport(
+                    mc.theWorld.provider.dimensionId,
+                    px,
+                    pz,
+                    scale,
+                    inner,
+                    inner,
+                    true,
+                    0,
+                    0,
+                    true,
+                    null,
+                    0));
             PlayerTrail.draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, playerX, playerZ);
             // Items under the mobs.
             MapDrawer.drawItems(mc, px, pz, scale, 0, 0, inner, inner, 6f, -1, -1);

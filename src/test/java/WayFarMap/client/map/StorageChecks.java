@@ -54,7 +54,8 @@ public final class StorageChecks {
         } finally {
             worker.shutdownNow();
             try (java.util.stream.Stream<Path> paths = Files.walk(root)) {
-                for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toArray(Path[]::new)) {
+                for (Path path : paths.sorted(java.util.Comparator.reverseOrder())
+                    .toArray(Path[]::new)) {
                     Files.delete(path);
                 }
             }
@@ -75,12 +76,22 @@ public final class StorageChecks {
     }
 
     private static void transfers(Path root) throws IOException {
-        File address = Files.createDirectories(root.resolve("servers/host")).toFile();
+        File address = Files.createDirectories(root.resolve("servers/host"))
+            .toFile();
         UUID first = UUID.randomUUID(), reset = UUID.randomUUID();
         check(address.equals(WorldIdentity.resolve(address, first)));
-        check(address.equals(WorldIdentity.resolve(root.resolve("servers/alias").toFile(), first)));
+        check(
+            address.equals(
+                WorldIdentity.resolve(
+                    root.resolve("servers/alias")
+                        .toFile(),
+                    first)));
         File second = WorldIdentity.resolve(address, reset);
-        check(second.getName().equals("host-" + reset.toString().substring(0, 8)));
+        check(
+            second.getName()
+                .equals(
+                    "host-" + reset.toString()
+                        .substring(0, 8)));
         File idFile = new File(address, "map-id.txt");
         UUID map = WorldIdentity.readOrCreate(idFile);
         check(map != null && map.equals(WorldIdentity.readOrCreate(idFile)));
@@ -108,7 +119,8 @@ public final class StorageChecks {
     }
 
     private static void shutdown(Path root, ExecutorService worker) throws Exception {
-        File folder = root.resolve("old").toFile();
+        File folder = root.resolve("old")
+            .toFile();
         ExecutorService writer = Executors.newSingleThreadExecutor();
         ExecutorService saver = Executors.newSingleThreadExecutor();
         java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
@@ -121,8 +133,13 @@ public final class StorageChecks {
             });
             saver.submit(() -> step.addAndGet(2));
             WorldWrites.finish(folder, writer, saver, () -> check(step.compareAndSet(3, 4)));
-            WorldWrites.await(root.resolve("new").toFile());
-            Future<?> reopen = worker.submit(() -> WorldWrites.await(root.resolve("old/../old").toFile()));
+            WorldWrites.await(
+                root.resolve("new")
+                    .toFile());
+            Future<?> reopen = worker.submit(
+                () -> WorldWrites.await(
+                    root.resolve("old/../old")
+                        .toFile()));
             check(!reopen.isDone() && step.get() < 3);
             release.countDown();
             reopen.get(5, java.util.concurrent.TimeUnit.SECONDS);
@@ -135,7 +152,8 @@ public final class StorageChecks {
     }
 
     private static void flatExport(Path root, ExecutorService worker) throws Exception {
-        File directory = Files.createDirectory(root.resolve("export")).toFile();
+        File directory = Files.createDirectory(root.resolve("export"))
+            .toFile();
         MapDimension map = new MapDimension(0, directory, worker);
         MapRegion region = map.getRegion(0, 0, true);
         region.setPixel(1, 2, 0xffabcdef, 70);
@@ -146,9 +164,11 @@ public final class StorageChecks {
         File broken = MapRegion.getFile(directory, 1, 0);
         Files.write(broken.toPath(), new byte[] { 1, 2, 3 });
         FlatExport source = new FlatExport(map, 1);
-        File output = root.resolve("picture.png").toFile();
+        File output = root.resolve("picture.png")
+            .toFile();
         long[] end = new long[2];
         int tiles = TilePyramid.writePicture(source, output, new TilePyramid.Progress() {
+
             @Override
             public boolean cancelled() {
                 return false;
@@ -163,7 +183,9 @@ public final class StorageChecks {
         });
         check(end[0] > 0 && end[0] == end[1]);
         check(tiles == 1 && source.skippedRegions() == 1 && broken.isFile());
-        check(javax.imageio.ImageIO.read(output).getRGB(1, 2) == 0xffabcdef);
+        check(
+            javax.imageio.ImageIO.read(output)
+                .getRGB(1, 2) == 0xffabcdef);
     }
 
     private static void diagnostics(Path root) throws IOException {
@@ -175,7 +197,9 @@ public final class StorageChecks {
             log.offer("Снимок " + i);
             log.close();
             log.offer("closed");
-            check(Files.readAllLines(last.toPath()).equals(java.util.Collections.singletonList("Снимок " + i)));
+            check(
+                Files.readAllLines(last.toPath())
+                    .equals(java.util.Collections.singletonList("Снимок " + i)));
         }
         try (java.util.stream.Stream<Path> files = Files.list(directory)) {
             check(files.count() == 5);
@@ -183,7 +207,8 @@ public final class StorageChecks {
     }
 
     private static void replacement(Path root) throws IOException {
-        File file = root.resolve("state").toFile();
+        File file = root.resolve("state")
+            .toFile();
         check(SafeFile.load(file, in -> in.read()).state == SafeFile.State.MISSING);
         SafeFile.replace(file, out -> out.write(42));
         try {
@@ -195,17 +220,16 @@ public final class StorageChecks {
         } catch (IOException expected) {
             check(SafeFile.load(file, in -> in.read()).value == 42);
         }
-        check(SafeFile.load(file, in -> {
-            throw new SafeFile.Newer(42);
-        }).state == SafeFile.State.NEWER);
-        check(SafeFile.load(file, in -> {
-            throw new OutOfMemoryError("test allocation failure");
-        }).state == SafeFile.State.UNAVAILABLE);
+        check(SafeFile.load(file, in -> { throw new SafeFile.Newer(42); }).state == SafeFile.State.NEWER);
+        check(
+            SafeFile.load(file, in -> { throw new OutOfMemoryError("test allocation failure"); }).state
+                == SafeFile.State.UNAVAILABLE);
         check(Files.readAllBytes(file.toPath())[0] == 42);
     }
 
     private static void clearCave(Path root, ExecutorService worker) throws Exception {
-        File directory = root.resolve("dim0/caves/2").toFile();
+        File directory = root.resolve("dim0/caves/2")
+            .toFile();
         MapDimension map = new MapDimension(0, directory, worker);
         MapRegion region = map.getRegion(-1, 0, true);
         region.setPixel(511, 2, 0xffabcdef, 48);
@@ -217,7 +241,8 @@ public final class StorageChecks {
         check(map.requestLod(-1, 0) == null);
         check(map.clearNext(false));
         map.retain((x, z) -> false);
-        worker.submit(() -> {}).get();
+        worker.submit(() -> {})
+            .get();
         check(!map.clearNext(false));
         for (Future<?> job : map.save(worker, true)) job.get();
         MapRegion saved = MapRegion.read(MapRegion.getFile(directory, -1, 0), -1, 0);
@@ -226,7 +251,8 @@ public final class StorageChecks {
     }
 
     private static void regions(Path root, ExecutorService worker) throws Exception {
-        File directory = root.resolve("flat").toFile();
+        File directory = root.resolve("flat")
+            .toFile();
         File png = MapRegion.getFile(directory, 0, 0);
         MapDimension map = new MapDimension(0, directory, worker);
         MapRegion region = map.getRegion(0, 0, true);
@@ -241,7 +267,9 @@ public final class StorageChecks {
         region.saveDone(current.revision, false);
         map.trim(10, 10, 1);
         check(map.getLoadedRegion(0, 0) == region && !region.isSaving() && region.isSaveDirty());
-        check(map.save(worker).isEmpty());
+        check(
+            map.save(worker)
+                .isEmpty());
         for (Future<?> job : map.save(worker, true)) job.get();
         check(!region.isSaveDirty() && png.isFile());
 
@@ -251,7 +279,9 @@ public final class StorageChecks {
         MapRegion partial = MapRegion.read(png, 0, 0);
         check(partial.getExtra(3, 8) == 56 && partial.getLight(3, 8) == 12);
         check(partial.isFromTeammate(0, 0) && !Files.exists(time));
-        check(MapRegion.read(png, 0, 0).isFromTeammate(0, 0));
+        check(
+            MapRegion.read(png, 0, 0)
+                .isFromTeammate(0, 0));
 
         Path saved = root.resolve("old");
         Files.move(png.toPath(), saved);
@@ -259,7 +289,10 @@ public final class StorageChecks {
         MapDimension recovering = new MapDimension(0, directory, worker);
         MapRegion overlay = recovering.getRegion(0, 0, true);
         overlay.setPixel(80, 80, 0xff112233, 7);
-        check(overlay.noSave() && !recovering.isKnownMissing(0, 0) && recovering.save(worker).isEmpty());
+        check(
+            overlay.noSave() && !recovering.isKnownMissing(0, 0)
+                && recovering.save(worker)
+                    .isEmpty());
         Files.delete(png.toPath());
         Files.move(saved, png.toPath());
         for (Future<?> job : recovering.save(worker, true)) job.get();

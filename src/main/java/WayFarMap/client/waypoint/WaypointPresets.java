@@ -41,7 +41,8 @@ public final class WaypointPresets {
         if (presets == null) {
             presets = new ArrayList<>();
             File file = file();
-            SafeFile.Loaded<List<Waypoint>> result = JsonFile.load(file, GSON, new TypeToken<List<Waypoint>>() {}.getType());
+            SafeFile.Loaded<List<Waypoint>> result = JsonFile
+                .load(file, GSON, new TypeToken<List<Waypoint>>() {}.getType());
             readOnly = !result.writable();
             if (result.value != null) {
                 for (Waypoint preset : result.value) {

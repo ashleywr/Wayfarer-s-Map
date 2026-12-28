@@ -13,9 +13,12 @@ public final class PreviewChecks {
     private PreviewChecks() {}
 
     public static void run(Path root) throws Exception {
-        File picture = root.resolve("picture.png").toFile();
-        if (ImageIO.read(PngPreview.file(picture)).getRGB(1, 2) != 0xffabcdef) throw new AssertionError();
-        File legacy = root.resolve("old.png").toFile();
+        File picture = root.resolve("picture.png")
+            .toFile();
+        if (ImageIO.read(PngPreview.file(picture))
+            .getRGB(1, 2) != 0xffabcdef) throw new AssertionError();
+        File legacy = root.resolve("old.png")
+            .toFile();
         int width = 2077, height = 149;
         Random random = new Random(7);
         int[] pixels = new int[width * height];

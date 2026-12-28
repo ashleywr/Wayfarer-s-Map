@@ -3,10 +3,10 @@ package WayFarMap.client.map;
 import java.util.ArrayDeque;
 import java.util.BitSet;
 import java.util.HashMap;
-import java.util.concurrent.Future;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Future;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentTranslation;
@@ -111,9 +111,9 @@ public final class ChunkLoadMissing {
             if (reads.size() >= 16) break;
             long key = item.getKey();
             int x = (int) (key >> 32), z = (int) key;
-            reads.computeIfAbsent(key, k -> surface.mappedChunks(x, z, () -> {
-                if (store != null) store.anyInRegion(x, z);
-            }));
+            reads.computeIfAbsent(
+                key,
+                k -> surface.mappedChunks(x, z, () -> { if (store != null) store.anyInRegion(x, z); }));
         }
         long end = System.nanoTime() + LOOK_NANOS;
         while (!left.isEmpty() && System.nanoTime() < end) {

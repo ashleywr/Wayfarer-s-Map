@@ -240,7 +240,8 @@ public final class MapExport {
             if (files == null) return;
             long cutoff = System.currentTimeMillis() - 86400000L;
             for (File file : files) {
-                if (file.getName().matches("[.]wayfarer-export-[0-9]+") && file.isDirectory()
+                if (file.getName()
+                    .matches("[.]wayfarer-export-[0-9]+") && file.isDirectory()
                     && file.lastModified() < cutoff) TilePyramid.deleteTree(file);
             }
         }, "WayFarMap export cleanup");
@@ -266,7 +267,8 @@ public final class MapExport {
             };
             File root = job.folder.getParentFile();
             Files.createDirectories(root.toPath());
-            staging = Files.createTempDirectory(root.toPath(), WORK_PREFIX).toFile();
+            staging = Files.createTempDirectory(root.toPath(), WORK_PREFIX)
+                .toFile();
             File output = new File(staging, job.site ? "page" : "image.png");
             int tiles = job.site ? TilePyramid.write(request.source, request.info, output, progress)
                 : TilePyramid.writePicture(request.source, output, progress);
@@ -275,9 +277,18 @@ public final class MapExport {
             if (!job.site) {
                 try {
                     File preview = PngPreview.file(job.folder);
-                    Files.createDirectories(preview.getParentFile().toPath());
-                    if (Files.isSymbolicLink(preview.getParentFile().toPath())) throw new IOException("Linked preview directory");
-                    Files.move(PngPreview.file(output).toPath(), preview.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    Files.createDirectories(
+                        preview.getParentFile()
+                            .toPath());
+                    if (Files.isSymbolicLink(
+                        preview.getParentFile()
+                            .toPath()))
+                        throw new IOException("Linked preview directory");
+                    Files.move(
+                        PngPreview.file(output)
+                            .toPath(),
+                        preview.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 } catch (IOException failure) {
                     Log.LOGGER.warn("Could not publish the picture preview", failure);
                 }
@@ -343,7 +354,8 @@ public final class MapExport {
         mc.thePlayer.addChatMessage(message);
     }
 
-    private static final Pattern DETAIL = Pattern.compile("_(?:2d|bare|topo|biomes|caves_[0-9]+-[0-9]+|3d)_[0-9]+px(?:_night)?$");
+    private static final Pattern DETAIL = Pattern
+        .compile("_(?:2d|bare|topo|biomes|caves_[0-9]+-[0-9]+|3d)_[0-9]+px(?:_night)?$");
 
     /** A file name from any text. */
     private static String safe(String name) {

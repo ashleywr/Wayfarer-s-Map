@@ -51,6 +51,7 @@ final class DioramaRenderer {
     static void resetFailures() {
         BROKEN.clear();
     }
+
     private static final DioramaMesh MESH = new DioramaMesh();
 
     private final Minecraft mc;
@@ -106,7 +107,8 @@ final class DioramaRenderer {
         int layer = MapManager.INSTANCE.getActiveCaveLayer();
         boolean underground = layer >= 0 && Config.lightMode(true) != Config.LIGHT_DAY;
         if (underground) {
-            tint = mc.theWorld.provider.hasNoSky ? MapDrawer.isoLightTint(MapManager.INSTANCE, mc, mc.theWorld.provider.dimensionId)
+            tint = mc.theWorld.provider.hasNoSky
+                ? MapDrawer.isoLightTint(MapManager.INSTANCE, mc, mc.theWorld.provider.dimensionId)
                 : CAVE_TINT;
             night = 1f;
         } else {

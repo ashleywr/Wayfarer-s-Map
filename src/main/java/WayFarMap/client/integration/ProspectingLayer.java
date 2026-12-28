@@ -34,12 +34,12 @@ import com.sinthoras.visualprospecting.integration.model.locations.OreVeinLocati
 import com.sinthoras.visualprospecting.integration.model.locations.UndergroundFluidLocation;
 import com.sinthoras.visualprospecting.integration.model.render.DimensionStoneBackground;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.client.waypoint.WaypointRenderer;
+import WayFarMap.share.ChunkKey;
 import gregtech.api.interfaces.IIconContainer;
 
 /**

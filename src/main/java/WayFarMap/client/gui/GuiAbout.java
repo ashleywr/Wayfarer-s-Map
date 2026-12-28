@@ -16,8 +16,8 @@ import org.lwjgl.Sys;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.Tags;
 import WayFarMap.Log;
+import WayFarMap.Tags;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
 import WayFarMap.client.gui.ui.ScaledScreen;

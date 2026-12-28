@@ -38,7 +38,10 @@ public final class ChunkCodecChecks {
         for (int i = 0; i < chunk.colors.length; i++) chunk.colors[i] = random.nextInt();
         byte[] packed = ChunkCodec.encode(Collections.nCopies(32, chunk));
         List<ChunkRecord> decoded = ChunkCodec.decode(packed, ChunkCodec.MAX_BYTES);
-        check(decoded != null && decoded.size() == 32 && decoded.get(31).contentHash() == chunk.contentHash());
+        check(
+            decoded != null && decoded.size() == 32
+                && decoded.get(31)
+                    .contentHash() == chunk.contentHash());
         reject(Arrays.copyOf(packed, packed.length + 1));
         reject(Arrays.copyOf(packed, packed.length - 1));
         reject(new byte[ChunkCodec.MAX_PACKED + 1]);
@@ -49,7 +52,9 @@ public final class ChunkCodecChecks {
         for (int i = 0; i < chunk.bare.length; i++) chunk.bare[i] = random.nextInt();
         byte[] modern = ChunkCodec.encode(Collections.nCopies(ChunkCodec.EXTENDED_RECORDS, chunk), true);
         decoded = ChunkCodec.decode(modern, ChunkCodec.EXTENDED_BYTES, true);
-        check(decoded != null && decoded.get(0).contentHash() == chunk.contentHash());
+        check(
+            decoded != null && decoded.get(0)
+                .contentHash() == chunk.contentHash());
         check(ChunkCodec.decode(modern, ChunkCodec.EXTENDED_BYTES - 1, true) == null);
         check(ChunkCodec.decode(modern, ChunkCodec.MAX_BYTES) == null);
         check(Arrays.equals(packed, ChunkCodec.encode(Collections.nCopies(32, chunk))));
@@ -106,7 +111,9 @@ public final class ChunkCodecChecks {
         ShareNetwork.Chunks batch = new ShareNetwork.Chunks(-1, Collections.singletonList(chunk)).transfer(8, 2, 88);
         ShareNetwork.Chunks packet = roundTrip(batch, new ShareNetwork.Chunks());
         check(packet.unpack() && packet.extended && packet.serial == 8 && packet.sequence == 2 && packet.stamp == 88);
-        check(packet.records.get(0).contentHash() == chunk.contentHash());
+        check(
+            packet.records.get(0)
+                .contentHash() == chunk.contentHash());
         ShareNetwork.Waypoints join = new ShareNetwork.Waypoints();
         join.full = true;
         for (int i = 0; i < 2101; i++) join.ids.add(new UUID(0, i));

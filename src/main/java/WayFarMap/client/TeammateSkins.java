@@ -3,8 +3,8 @@ package WayFarMap.client;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import net.minecraft.client.Minecraft;
@@ -47,11 +47,13 @@ final class TeammateSkins {
         PROFILES.execute(() -> {
             if (CACHE.get(id) != entry) return;
             try {
-                GameProfile profile = mc.func_152347_ac().fillProfileProperties(new GameProfile(id, name), true);
+                GameProfile profile = mc.func_152347_ac()
+                    .fillProfileProperties(new GameProfile(id, name), true);
                 if (profile == null || CACHE.get(id) != entry) return;
-                mc.func_152342_ad().func_152790_a(profile, (type, location) -> {
-                    if (type == MinecraftProfileTexture.Type.SKIN) entry.skin = location;
-                }, true);
+                mc.func_152342_ad()
+                    .func_152790_a(profile, (type, location) -> {
+                        if (type == MinecraftProfileTexture.Type.SKIN) entry.skin = location;
+                    }, true);
             } catch (RuntimeException | LinkageError failure) {
                 Log.LOGGER.debug("Using default skin for teammate {}", id, failure);
             }

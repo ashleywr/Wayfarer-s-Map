@@ -74,7 +74,8 @@ public final class MapCleaner {
     /** The flat or 3D map of every dimension of a world (3D: with the pictures of blocks too). */
     public long deleteAll(File worldDirectory, boolean iso) {
         long freed = 0;
-        if (Files.isSymbolicLink(worldDirectory.toPath()) || worldDirectory.list() == null) return failed(worldDirectory);
+        if (Files.isSymbolicLink(worldDirectory.toPath()) || worldDirectory.list() == null)
+            return failed(worldDirectory);
         for (File dimension : dimensions(worldDirectory)) {
             freed += iso ? delete3d(dimension) : delete2d(dimension);
         }
@@ -87,8 +88,9 @@ public final class MapCleaner {
     /** The {@code dim<id>} folders of a world, also of players' own maps of it. */
     public static File[] dimensions(File worldDirectory) {
         File[] found = worldDirectory.listFiles(
-            f -> !Files.isSymbolicLink(f.toPath()) && f.isDirectory() && f.getName()
-                .matches("dim-?\\d+"));
+            f -> !Files.isSymbolicLink(f.toPath()) && f.isDirectory()
+                && f.getName()
+                    .matches("dim-?\\d+"));
         return found == null ? new File[0] : found;
     }
 

@@ -135,8 +135,7 @@ public final class AngelicaFeedback {
             }
             if (!logged && given + missed >= 4096) {
                 logged = true;
-                Log.LOGGER
-                    .info("3D map: Angelica's feedback given textures, {} vertices of {}", given, given + missed);
+                Log.LOGGER.info("3D map: Angelica's feedback given textures, {} vertices of {}", given, given + missed);
             }
         } catch (Throwable t) {
             broken = true;

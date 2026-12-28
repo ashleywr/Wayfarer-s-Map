@@ -154,7 +154,8 @@ public final class TeamWaypoints {
             }
         }
         if (!gone.isEmpty() && modern) {
-            sent.keySet().removeAll(gone);
+            sent.keySet()
+                .removeAll(gone);
             sendDeletions();
         } else if (!gone.isEmpty()) {
             ShareNetwork.Waypoints message = new ShareNetwork.Waypoints();

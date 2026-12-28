@@ -25,11 +25,11 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
 import WayFarMap.Config;
+import WayFarMap.Development;
 import WayFarMap.Log;
 import WayFarMap.client.map.ChunkScanner;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.io.WorldWrites;
-import WayFarMap.Development;
 
 /**
  * The 3D (isometric) world map, drawn like Dynmap's HD maps from the blocks themselves: while playing, the blocks
@@ -935,7 +935,8 @@ public final class IsoMap implements BlockStore.Listener {
             long modelsUntil = unloading || forLoad ? t0 + BlockModels.BUDGET_NANOS : deadline;
             blocks = BlockCapture.capture(world, chunk, whole || Config.isoWholeChunks, modelsUntil);
             t1 = System.nanoTime();
-            if (Development.TOOLS.tracing()) Development.TOOLS.step("copied", cx, cz, "(copy " + (t1 - t0) / 1_000_000 + " ms)");
+            if (Development.TOOLS.tracing())
+                Development.TOOLS.step("copied", cx, cz, "(copy " + (t1 - t0) / 1_000_000 + " ms)");
             if (blocks != null) {
                 signature = blocks.signature();
                 Long stored = signatures.get(key);
@@ -981,7 +982,12 @@ public final class IsoMap implements BlockStore.Listener {
                         // left as they are too.
                         signatures.put(key, signature);
                         quietSignatures.put(key, quietOnDisk);
-                        IsoLog.noise(cx, cz, "stored copy (only noise since an earlier game)", System.nanoTime() - t0, NOISY_RECAPTURE_MS);
+                        IsoLog.noise(
+                            cx,
+                            cz,
+                            "stored copy (only noise since an earlier game)",
+                            System.nanoTime() - t0,
+                            NOISY_RECAPTURE_MS);
                         return true;
                     }
                     IsoLog.log(
@@ -1117,11 +1123,14 @@ public final class IsoMap implements BlockStore.Listener {
                 if (!force && before != null && !before.legacyMetadata && blocks.sameAs(before)) {
                     IsoLog.log("STORE_SKIPPED " + cx + "," + cz + " same as stored");
                     if (!partial && !blocks.modelsPending) {
-                        writerResults.add(new long[] { epoch, key, UNCHANGED, blocks.signature(), blocks.quietSignature() });
+                        writerResults
+                            .add(new long[] { epoch, key, UNCHANGED, blocks.signature(), blocks.quietSignature() });
                     }
                     return;
                 }
-                if (!force && mayBeNoise && before != null && !before.legacyMetadata
+                if (!force && mayBeNoise
+                    && before != null
+                    && !before.legacyMetadata
                     && blocks.onlyNoiseChanged(before)
                     && System.currentTimeMillis() - dimension.store.time(cx, cz) < NOISE_STORE_MS) {
                     // Fluids flowing or drawing back, leaves, light: the stored copy stays a while longer. Its
@@ -1134,8 +1143,9 @@ public final class IsoMap implements BlockStore.Listener {
                 int[] box = blocks.changedBox(before);
                 dimension.store.put(cx, cz, blocks, timing, box);
                 if (!partial && !blocks.modelsPending) {
-                    writerResults.add(new long[] { epoch, key, timing[5] == 0 ? UNCHANGED : STORED,
-                        blocks.signature(), blocks.quietSignature() });
+                    writerResults.add(
+                        new long[] { epoch, key, timing[5] == 0 ? UNCHANGED : STORED, blocks.signature(),
+                            blocks.quietSignature() });
                 }
                 if (timing[5] != 0 && before != null) {
                     IsoLog.chunkDiff(cx, cz, trace, before, blocks);

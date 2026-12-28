@@ -38,7 +38,9 @@ public final class FileQueue {
     }
 
     private static Path key(File file) {
-        return file.toPath().toAbsolutePath().normalize();
+        return file.toPath()
+            .toAbsolutePath()
+            .normalize();
     }
 
     public <T> SafeFile.Loaded<T> read(File file, Gson gson, Class<T> type) {
@@ -91,7 +93,8 @@ public final class FileQueue {
             try {
                 TimeUnit.NANOSECONDS.timedWait(this, remaining);
             } catch (InterruptedException stopped) {
-                Thread.currentThread().interrupt();
+                Thread.currentThread()
+                    .interrupt();
                 return false;
             }
         }

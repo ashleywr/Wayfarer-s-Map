@@ -26,8 +26,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 
-import WayFarMap.io.SafeFile;
 import WayFarMap.client.GlTextures;
+import WayFarMap.io.SafeFile;
 
 /**
  * A 512x512 block area of the map (32x32 chunks). Pixels are ARGB; a pixel with alpha 0 has not been explored. Each
@@ -1103,7 +1103,8 @@ public class MapRegion implements PixelSource {
         if (times.state != SafeFile.State.OK) {
             Arrays.fill(region.chunkTimes, 0);
             // A reduced read may already have quarantined the time file before this full read.
-            File[] damaged = timesFile.getAbsoluteFile().getParentFile()
+            File[] damaged = timesFile.getAbsoluteFile()
+                .getParentFile()
                 .listFiles((dir, name) -> name.startsWith(timesFile.getName() + ".bad-"));
             if (times.state == SafeFile.State.DAMAGED || damaged == null || damaged.length != 0) {
                 Arrays.fill(region.fromTeam, -1L);

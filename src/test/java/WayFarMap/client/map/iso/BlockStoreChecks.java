@@ -5,11 +5,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 public final class BlockStoreChecks {
 
@@ -29,7 +29,8 @@ public final class BlockStoreChecks {
         if (old.wholeMeta(0) != 8000 || old.signature() != ore.signature()) throw new AssertionError();
         ore.metas[0] = 8016;
         if (old.signature() == ore.signature() || old.quietSignature() == ore.quietSignature()
-            || old.onlyNoiseChanged(ore) || old.changedBox(ore).length != 6) throw new AssertionError();
+            || old.onlyNoiseChanged(ore)
+            || old.changedBox(ore).length != 6) throw new AssertionError();
 
         legacy(root.resolve("legacy"), air);
         checksum(ore);
@@ -64,7 +65,9 @@ public final class BlockStoreChecks {
         if (store.chunk(0, 0) == null || store.chunk(1, 0) != null) throw new AssertionError();
         store.save();
         if (open(root).chunk(0, 0) == null) throw new AssertionError();
-        if (file.getParent().toFile().list((dir, name) -> name.contains(".bad-")).length != 1) {
+        if (file.getParent()
+            .toFile()
+            .list((dir, name) -> name.contains(".bad-")).length != 1) {
             throw new AssertionError();
         }
     }
@@ -89,7 +92,8 @@ public final class BlockStoreChecks {
             ChunkBlocks.decode(corrupt.toByteArray());
             throw new AssertionError("Corruption with a valid zlib trailer accepted");
         } catch (IOException expected) {
-            if (!expected.getMessage().contains("checksum")) throw expected;
+            if (!expected.getMessage()
+                .contains("checksum")) throw expected;
         }
     }
 
@@ -107,7 +111,8 @@ public final class BlockStoreChecks {
             packed = data.toByteArray();
             if (!ChunkBlocks.decode(packed).legacyMetadata) throw new AssertionError();
         }
-        Path file = Files.createDirectories(root.resolve("blocks")).resolve("r.0.0.wfb");
+        Path file = Files.createDirectories(root.resolve("blocks"))
+            .resolve("r.0.0.wfb");
         try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(file))) {
             out.writeInt(0x57464231);
             out.writeLong(1);
@@ -140,8 +145,8 @@ public final class BlockStoreChecks {
             if (data.releaseDecoded(1) != first.weight() || data.weight() != initial) throw new AssertionError();
             ChunkBlocks second = data.get(0);
             if (first == second || first.signature() != second.signature()) throw new AssertionError();
-            java.util.List<long[]> tiles = java.util.Arrays.asList(
-                new long[] { FreePipeline.TILE, 1, -3, 0, 0 }, new long[] { FreePipeline.TILE, 1, 0, 2, 1 });
+            java.util.List<long[]> tiles = java.util.Arrays
+                .asList(new long[] { FreePipeline.TILE, 1, -3, 0, 0 }, new long[] { FreePipeline.TILE, 1, 0, 2, 1 });
             long important = FreePipeline.Job.id(FreePipeline.TILE, 1, -3, 0);
             java.util.Set<Long> admitted = pipeline.columns.batch(tiles);
             if (admitted.size() != 1 || !admitted.contains(important)) throw new AssertionError();

@@ -32,10 +32,10 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
-import WayFarMap.share.ChunkKey;
+import WayFarMap.Development;
 import WayFarMap.Log;
 import WayFarMap.client.gui.ui.ScaledScreen;
-import WayFarMap.Development;
+import WayFarMap.share.ChunkKey;
 
 /**
  * The 3D map, drawn from the recorded blocks at any angle, zoom and cut: the only way the 3D map is drawn, so turning,
@@ -1591,7 +1591,8 @@ public final class FreeView {
         for (long[] chunk : chunks) {
             Near near = nears.get(key((int) chunk[0], (int) chunk[1]));
             long cost = near == null || !near.ready ? estimate : near.bytes;
-            long limit = fits < detailLimit ? MemoryBudget.share(MemoryBudget.NEAR_BYTES) : MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 9 / 10;
+            long limit = fits < detailLimit ? MemoryBudget.share(MemoryBudget.NEAR_BYTES)
+                : MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 9 / 10;
             if (fits >= MAX_NEAR || bytes + cost > limit) {
                 break;
             }
@@ -2066,8 +2067,10 @@ public final class FreeView {
             && store.timeIfKnown(cx + 1, cz) >= 0
             && store.timeIfKnown(cx, cz - 1) >= 0
             && store.timeIfKnown(cx, cz + 1) >= 0
-            && store.timeIfKnown(cx - 1, cz - 1) >= 0 && store.timeIfKnown(cx - 1, cz + 1) >= 0
-            && store.timeIfKnown(cx + 1, cz - 1) >= 0 && store.timeIfKnown(cx + 1, cz + 1) >= 0;
+            && store.timeIfKnown(cx - 1, cz - 1) >= 0
+            && store.timeIfKnown(cx - 1, cz + 1) >= 0
+            && store.timeIfKnown(cx + 1, cz - 1) >= 0
+            && store.timeIfKnown(cx + 1, cz + 1) >= 0;
     }
 
     /** {@link FreeMesher#around} from what is known now. */
@@ -2466,8 +2469,7 @@ public final class FreeView {
             }
             if (!BlockModels.take(tessellator, target) && !failed) {
                 failed = true;
-                Log.LOGGER
-                    .warn("3D map: the blocks drawn by the game's renderers can't be taken from the tessellator");
+                Log.LOGGER.warn("3D map: the blocks drawn by the game's renderers can't be taken from the tessellator");
             }
         }
 
@@ -2884,7 +2886,8 @@ public final class FreeView {
             List<Near> all = new ArrayList<>(nears.values());
             all.sort((a, b) -> Integer.compare(a.lastFrame, b.lastFrame));
             for (Near near : all) {
-                if (nearBytes <= MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 9 / 10 || !resizing && near.lastFrame >= frame - 60) {
+                if (nearBytes <= MemoryBudget.share(MemoryBudget.NEAR_BYTES) * 9 / 10
+                    || !resizing && near.lastFrame >= frame - 60) {
                     break;
                 }
                 nearBytes -= near.bytes;
@@ -2899,7 +2902,8 @@ public final class FreeView {
             }
             all.sort((a, b) -> Integer.compare(a.lastFrame, b.lastFrame));
             for (Tile tile : all) {
-                if (tileBytes <= MemoryBudget.share(MemoryBudget.TILE_BYTES) * 9 / 10 || !resizing && tile.lastFrame >= frame - 60) {
+                if (tileBytes <= MemoryBudget.share(MemoryBudget.TILE_BYTES) * 9 / 10
+                    || !resizing && tile.lastFrame >= frame - 60) {
                     break;
                 }
                 tileBytes -= tile.bytes;
@@ -3850,7 +3854,8 @@ public final class FreeView {
      * their block. For finding blocks on the map that aren't in the world, or that are see-through.
      */
     public void inspect(int dimensionId, int x, int y, int z) {
-        FreeViewDebug.inspect(dimensionId, x, y, z, dimension, store, access, pipeline, nears.get(key(x >> 4, z >> 4)), broken);
+        FreeViewDebug
+            .inspect(dimensionId, x, y, z, dimension, store, access, pipeline, nears.get(key(x >> 4, z >> 4)), broken);
     }
 
     // ---------------------------------------------------------------- how it goes (for tests)

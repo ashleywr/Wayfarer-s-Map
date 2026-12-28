@@ -1,6 +1,5 @@
 package WayFarMap.client.map.iso;
 
-import WayFarMap.share.ChunkKey;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteOrder;
@@ -25,6 +24,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
 import WayFarMap.Log;
+import WayFarMap.share.ChunkKey;
 
 /**
  * The 3D models of the blocks whose look the map can't work out from its recorded blocks alone: those drawn from their
@@ -457,8 +457,7 @@ final class BlockModels {
                 for (int pass = 0; pass < 2; pass++) {
                     for (int i = 0; i < cells.length; i++) {
                         int cell = cells[i];
-                        if (ChunkBlocks.blockId(cell) == 0
-                            || FreeBlocks.draw(blocks, i) != FreeBlocks.DRAW_SPECIAL) {
+                        if (ChunkBlocks.blockId(cell) == 0 || FreeBlocks.draw(blocks, i) != FreeBlocks.DRAW_SPECIAL) {
                             continue;
                         }
                         if (ChunkBlocks.deep(cells, i)) {
@@ -1803,8 +1802,7 @@ final class BlockModels {
                         shadeFeedback(v, n);
                     }
                     if (DEBUG && size == 0) {
-                        Log.LOGGER
-                            .info("3D map models: first polygon {}", Arrays.toString(Arrays.copyOf(v, n * 11)));
+                        Log.LOGGER.info("3D map models: first polygon {}", Arrays.toString(Arrays.copyOf(v, n * 11)));
                     }
                     for (int c = 0; c < n; c++) {
                         given.add(corner(v, c));
@@ -2323,7 +2321,8 @@ final class BlockModels {
                     net.minecraft.util.ResourceLocation location = new net.minecraft.util.ResourceLocation(
                         names[t].substring(TEXTURE.length()));
                     texture = manager.getTexture(location);
-                    if (texture == null && location.getResourcePath().startsWith("skins/")) {
+                    if (texture == null && location.getResourcePath()
+                        .startsWith("skins/")) {
                         texture = manager.getTexture(net.minecraft.client.entity.AbstractClientPlayer.locationStevePng);
                     }
                 } catch (RuntimeException e) {
@@ -2366,7 +2365,8 @@ final class BlockModels {
             try {
                 net.minecraft.util.ResourceLocation location = new net.minecraft.util.ResourceLocation(
                     name.substring(TEXTURE.length()));
-                if (location.getResourcePath().startsWith("skins/")) {
+                if (location.getResourcePath()
+                    .startsWith("skins/")) {
                     location = net.minecraft.client.entity.AbstractClientPlayer.locationStevePng;
                 }
                 if (manager.getTexture(location) == null) {

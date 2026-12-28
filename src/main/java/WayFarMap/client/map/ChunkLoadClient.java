@@ -10,8 +10,8 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.chunk.Chunk;
 
 import WayFarMap.Config;
-import WayFarMap.Perf;
 import WayFarMap.Log;
+import WayFarMap.Perf;
 import WayFarMap.client.Lang;
 import WayFarMap.client.Teleport;
 import WayFarMap.client.map.iso.IsoLog;
@@ -415,8 +415,7 @@ public final class ChunkLoadClient {
                     }
                     if (world.getChunkProvider()
                         .chunkExists(x, z)) {
-                        Log.LOGGER.debug(
-                            "Chunkload drop {},{} at {},{}", x, z, mc.thePlayer.posX, mc.thePlayer.posZ);
+                        Log.LOGGER.debug("Chunkload drop {},{} at {},{}", x, z, mc.thePlayer.posX, mc.thePlayer.posZ);
                         world.doPreChunk(x, z, false);
                     }
                 }

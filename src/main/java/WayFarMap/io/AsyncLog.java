@@ -62,11 +62,14 @@ public final class AsyncLog {
         if (last == null) return;
         last.timer.cancel(false);
         try {
-            WRITER.submit(last::finish).get(5, TimeUnit.SECONDS);
+            WRITER.submit(last::finish)
+                .get(5, TimeUnit.SECONDS);
         } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
+            Thread.currentThread()
+                .interrupt();
         } catch (Exception failure) {
-            java.util.logging.Logger.getLogger(name).warning("Log is still closing: " + failure);
+            java.util.logging.Logger.getLogger(name)
+                .warning("Log is still closing: " + failure);
         }
     }
 
@@ -91,7 +94,8 @@ public final class AsyncLog {
                 for (int n = queue.size(); n > 0 && !closed; n--) write(queue.poll());
                 if (!closed) stream.flush();
             } catch (IOException e) {
-                java.util.logging.Logger.getLogger(AsyncLog.class.getName()).warning("Map log stopped: " + e);
+                java.util.logging.Logger.getLogger(AsyncLog.class.getName())
+                    .warning("Map log stopped: " + e);
                 stop();
             }
         }

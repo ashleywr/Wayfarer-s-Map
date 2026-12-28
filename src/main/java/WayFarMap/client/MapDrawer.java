@@ -91,8 +91,8 @@ public final class MapDrawer {
      * @param centerZ world Z shown at the center of the rectangle
      * @param scale   screen pixels per block
      */
-    public static void drawMap(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
-        int width, int height) {
+    public static void drawMap(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale,
+        int x, int y, int width, int height) {
         drawMap(lighting, dimension, centerX, centerZ, scale, x, y, width, height, false);
     }
 
@@ -123,8 +123,8 @@ public final class MapDrawer {
      * @param minimap drawn by the minimap (kept apart in the flat map log). A switch to another map of the same
      *                dimension (a cave layer, the surface) fades over {@link Config#layerFadeMs}.
      */
-    public static void drawMap(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
-        int width, int height, boolean minimap) {
+    public static void drawMap(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale,
+        int x, int y, int width, int height, boolean minimap) {
         Fade fade = minimap ? MINIMAP_FADE : WORLD_MAP_FADE;
         long now = System.currentTimeMillis();
         long duration = Config.layerFadeMs;
@@ -190,8 +190,8 @@ public final class MapDrawer {
      * Draws one map at the given opacity, with the unexplored land's pattern under it if asked. Returns how many of its
      * regions in view aren't drawn yet (still being read, or waiting for their texture).
      */
-    private static int drawLayer(Lighting lighting, MapDimension dimension, double centerX, double centerZ, double scale, int x, int y,
-        int width, int height, boolean minimap, float alpha, boolean pattern) {
+    private static int drawLayer(Lighting lighting, MapDimension dimension, double centerX, double centerZ,
+        double scale, int x, int y, int width, int height, boolean minimap, float alpha, boolean pattern) {
         long frameStart = System.nanoTime();
         int drawnCount = 0, loadingCount = 0, missingCount = 0, textureLimited = 0;
         double left = centerX - width / 2.0 / scale;
@@ -566,7 +566,10 @@ public final class MapDrawer {
         return nightAmount(lighting, mc, false);
     }
 
-    /** As {@link #nightAmount(Lighting, Minecraft)}; {@code surface}: for the surface map, which follows the sun in any mode. */
+    /**
+     * As {@link #nightAmount(Lighting, Minecraft)}; {@code surface}: for the surface map, which follows the sun in any
+     * mode.
+     */
     private static float nightAmount(Lighting lighting, Minecraft mc, boolean surface) {
         float day;
         if (Config.lightMode(minimapPass) == Config.LIGHT_DAY) {

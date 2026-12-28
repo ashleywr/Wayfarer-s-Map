@@ -26,9 +26,9 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.shader.Framebuffer;
-import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.util.ResourceLocation;
 
@@ -220,9 +220,10 @@ public final class MobIcons {
         }
         StringBuilder key = new StringBuilder(
             entity.getClass()
-                .getName()).append('|')
-                    .append(texture)
-                    .append(entity.isChild() ? "|child" : "");
+                .getName())
+            .append('|')
+            .append(texture)
+            .append(entity.isChild() ? "|child" : "");
         if (entity instanceof EntitySheep) {
             EntitySheep sheep = (EntitySheep) entity;
             key.append("|wool")

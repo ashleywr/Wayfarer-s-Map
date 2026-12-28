@@ -41,7 +41,8 @@ public final class PictureLibrary {
         return FILES.submit(() -> {
             try {
                 T result = read.get();
-                if (!Thread.currentThread().isInterrupted()) finished.add(() -> apply.accept(result));
+                if (!Thread.currentThread()
+                    .isInterrupted()) finished.add(() -> apply.accept(result));
             } catch (RuntimeException | OutOfMemoryError failure) {
                 Log.LOGGER.warn("Could not update the map gallery", failure);
                 finished.add(() -> apply.accept(null));

@@ -154,7 +154,8 @@ public final class TeamMapClient {
                 MapTransfer transfer = (MapTransfer) message;
                 if (transfer.kind == MapTransfer.READY && transfer.mapId.equals(mapId)) ready = true;
                 if (transfer.kind == MapTransfer.UPLOAD_RESULT && backfill != null) backfill.result(transfer);
-                if (transfer.kind == MapTransfer.CHECKPOINT && receipt != null && receipt.serial == transfer.serial
+                if (transfer.kind == MapTransfer.CHECKPOINT && receipt != null
+                    && receipt.serial == transfer.serial
                     && receipt.dimension == transfer.dimension) receipt.finish(transfer.count, transfer.stamp);
             } else if (message instanceof ShareNetwork.Chunks && isActive()) {
                 ShareNetwork.Chunks chunks = (ShareNetwork.Chunks) message;
@@ -165,7 +166,8 @@ public final class TeamMapClient {
                         receipt = new MapReceipt(chunks.serial, chunks.dimension);
                         incoming.removeIf(queued -> queued[2] != null);
                     }
-                    if (receipt == null || receipt.serial != chunks.serial || receipt.dimension != chunks.dimension
+                    if (receipt == null || receipt.serial != chunks.serial
+                        || receipt.dimension != chunks.dimension
                         || !receipt.accept(chunks.sequence, chunks.records.size())) continue;
                     tracking = receipt;
                 }
@@ -221,8 +223,13 @@ public final class TeamMapClient {
 
         if (receipt != null) {
             if (receipt.stored()) {
-                ShareNetwork.sendToServer(new MapTransfer(MapTransfer.STORED, receipt.dimension, receipt.serial,
-                    receipt.stamp, receipt.count()));
+                ShareNetwork.sendToServer(
+                    new MapTransfer(
+                        MapTransfer.STORED,
+                        receipt.dimension,
+                        receipt.serial,
+                        receipt.stamp,
+                        receipt.count()));
                 receipt = null;
             } else if (receipt.complete() && now >= nextSave) {
                 MapManager.INSTANCE.saveAll();
@@ -282,7 +289,12 @@ public final class TeamMapClient {
             return;
         }
         // What was mapped so far may still be only in memory: saved first, and the upload reads the files after.
-        backfill = new Backfill(worldDirectory, team, modern, System.currentTimeMillis(), MapManager.INSTANCE.saveAll());
+        backfill = new Backfill(
+            worldDirectory,
+            team,
+            modern,
+            System.currentTimeMillis(),
+            MapManager.INSTANCE.saveAll());
         Thread thread = new Thread(backfill, "WayFarMap team map upload");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
@@ -317,9 +329,15 @@ public final class TeamMapClient {
         if (record == null) {
             return;
         }
-        if (modern) addDetails(record, region, map.plantless() == null ? null : map.plantless().getLoadedRegion(rx, rz));
+        if (modern) addDetails(
+            record,
+            region,
+            map.plantless() == null ? null
+                : map.plantless()
+                    .getLoadedRegion(rx, rz));
         record.time = modern ? region.getChunkTime(chunkX & 31, chunkZ & 31) : System.currentTimeMillis();
-        if (modern && (record.time <= 0 || backfill != null && backfill.confirmed(dimension, layer, record.time))) return;
+        if (modern && (record.time <= 0 || backfill != null && backfill.confirmed(dimension, layer, record.time)))
+            return;
         long key = ((long) chunkX << 36) ^ ((long) (chunkZ & 0xFFFFFFFL) << 4) ^ (layer + 1);
         int hash = record.contentHash();
         Integer previous = sent.get(key);
@@ -393,8 +411,10 @@ public final class TeamMapClient {
             long through = parseLong(progress.getProperty(key));
             return through <= System.currentTimeMillis() + 300000L && time <= through;
         }
+
         private final long cutoff;
-        private long serial = java.util.concurrent.ThreadLocalRandom.current().nextLong(Long.MAX_VALUE / 2);
+        private long serial = java.util.concurrent.ThreadLocalRandom.current()
+            .nextLong(Long.MAX_VALUE / 2);
         private ShareNetwork.Chunks inFlight;
         private long retryAt;
         private volatile boolean skipped;
@@ -405,8 +425,9 @@ public final class TeamMapClient {
             this.confirm = confirm;
             this.cutoff = cutoff;
             // Older clients advanced before acknowledgement, so start a fresh progress file.
-            this.progressFile = new File(worldDirectory, "team-" + team.replaceAll("[^a-zA-Z0-9_-]", "_")
-                + (confirm ? ".v3.dat" : ".v2.dat"));
+            this.progressFile = new File(
+                worldDirectory,
+                "team-" + team.replaceAll("[^a-zA-Z0-9_-]", "_") + (confirm ? ".v3.dat" : ".v2.dat"));
             this.saves = saves;
         }
 
@@ -443,7 +464,9 @@ public final class TeamMapClient {
             for (File dimensionDir : dimensions) {
                 int dimensionId;
                 try {
-                    dimensionId = Integer.parseInt(dimensionDir.getName().substring(3));
+                    dimensionId = Integer.parseInt(
+                        dimensionDir.getName()
+                            .substring(3));
                 } catch (NumberFormatException malformed) {
                     continue;
                 }
@@ -559,8 +582,10 @@ public final class TeamMapClient {
                 if (!complete || cancelled || skipped) return count;
                 progress.setProperty(key, String.valueOf(started));
                 try {
-                    SafeFile.replace(progressFile, out ->
-                        progress.store(out, "WayFarMap: map already uploaded to this team, per dimension and layer"));
+                    SafeFile.replace(
+                        progressFile,
+                        out -> progress
+                            .store(out, "WayFarMap: map already uploaded to this team, per dimension and layer"));
                 } catch (IOException e) {
                     Log.LOGGER.warn("Team map: could not save " + progressFile, e);
                 }

@@ -51,7 +51,10 @@ final class MapReceipt {
     }
 
     boolean stored() {
-        writes.entrySet().removeIf(entry -> entry.getKey().stored(entry.getValue()));
+        writes.entrySet()
+            .removeIf(
+                entry -> entry.getKey()
+                    .stored(entry.getValue()));
         return complete() && writes.isEmpty();
     }
 }

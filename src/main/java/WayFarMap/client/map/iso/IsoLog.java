@@ -1,28 +1,21 @@
 package WayFarMap.client.map.iso;
 
-import WayFarMap.share.ChunkKey;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import WayFarMap.Config;
-import WayFarMap.io.AsyncLog;
-import WayFarMap.Perf;
 import WayFarMap.Log;
+import WayFarMap.Perf;
+import WayFarMap.io.AsyncLog;
+import WayFarMap.share.ChunkKey;
 
 /**
  * A detailed log of how chunks get onto the 3D map, for finding why some take long: every step of a chunk (seen by
@@ -1701,11 +1694,7 @@ public final class IsoLog {
                     + ")");
         }
         if (isoDraw > 4) {
-            advice.add(
-                "the 3D view takes " + f1(isoDraw)
-                    + "ms a frame (uploads "
-                    + f1(upload)
-                    + "ms)");
+            advice.add("the 3D view takes " + f1(isoDraw) + "ms a frame (uploads " + f1(upload) + "ms)");
         }
         if (minimap > 2) {
             advice.add("the minimap takes " + f1(minimap) + "ms a frame: a smaller minimap or zoom, fewer mob icons");

@@ -11,10 +11,10 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.client.map.iso.IsoMap;
+import WayFarMap.share.ChunkKey;
 import WayFarMap.share.ShareNetwork;
 
 /**
@@ -590,7 +590,8 @@ public final class ChunkLoadView {
      */
     public static void ended(int upTo) {
         for (Map<Long, Pick> pending : PENDING_CHUNKS.values()) {
-            pending.values().removeIf(pick -> pick.seq <= upTo);
+            pending.values()
+                .removeIf(pick -> pick.seq <= upTo);
         }
         REGION_STATES.clear();
     }

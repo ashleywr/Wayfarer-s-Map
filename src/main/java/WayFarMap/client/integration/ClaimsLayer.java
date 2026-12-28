@@ -17,9 +17,9 @@ import org.lwjgl.opengl.GL11;
 
 import com.gtnewhorizon.gtnhlib.util.CoordinatePacker;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.ScaledScreen;
+import WayFarMap.share.ChunkKey;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongList;

@@ -223,8 +223,8 @@ public final class ShareNetwork {
         }
 
         boolean unpack() {
-            List<ChunkRecord> decoded = ChunkCodec.decode(encoded,
-                extended ? ChunkCodec.EXTENDED_BYTES : ChunkCodec.MAX_BYTES, extended);
+            List<ChunkRecord> decoded = ChunkCodec
+                .decode(encoded, extended ? ChunkCodec.EXTENDED_BYTES : ChunkCodec.MAX_BYTES, extended);
             if (decoded == null) return false;
             records.clear();
             records.addAll(decoded);
@@ -327,10 +327,17 @@ public final class ShareNetwork {
         private static final java.util.concurrent.atomic.AtomicBoolean WARNED = new java.util.concurrent.atomic.AtomicBoolean();
 
         private boolean validBounds() {
-            return outerX0 >= -1875000 && outerX1 < 1875000 && outerZ0 >= -1875000 && outerZ1 < 1875000
-                && outerX0 <= innerX0 && innerX0 <= innerX1 && innerX1 <= outerX1
-                && outerZ0 <= innerZ0 && innerZ0 <= innerZ1 && innerZ1 <= outerZ1
-                && outerX1 - outerX0 < 64 && outerZ1 - outerZ0 < 64;
+            return outerX0 >= -1875000 && outerX1 < 1875000
+                && outerZ0 >= -1875000
+                && outerZ1 < 1875000
+                && outerX0 <= innerX0
+                && innerX0 <= innerX1
+                && innerX1 <= outerX1
+                && outerZ0 <= innerZ0
+                && innerZ0 <= innerZ1
+                && innerZ1 <= outerZ1
+                && outerX1 - outerX0 < 64
+                && outerZ1 - outerZ0 < 64;
         }
 
         @Override
@@ -785,7 +792,8 @@ public final class ShareNetwork {
         @Override
         public IMessage onMessage(LoadChunks message, MessageContext context) {
             if (!RequestLimits.allow(context.getServerHandler(), Kind.LOAD_CHUNKS)) return null;
-            if (message.chunks.length > 0) ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
+            if (message.chunks.length > 0)
+                ChunkLoadServer.INSTANCE.receive(context.getServerHandler().playerEntity, message);
             return null;
         }
     }

@@ -77,8 +77,8 @@ public final class TeleportServer {
             return;
         }
         int x = request.x, z = request.z;
-        if (!DimensionManager.isDimensionRegistered(request.dimension)
-            || Math.abs((long) x) >= 30000000 || Math.abs((long) z) >= 30000000) {
+        if (!DimensionManager.isDimensionRegistered(request.dimension) || Math.abs((long) x) >= 30000000
+            || Math.abs((long) z) >= 30000000) {
             player.addChatMessage(new ChatComponentTranslation("wayfarmap.tp.invalid"));
             return;
         }
@@ -123,11 +123,14 @@ public final class TeleportServer {
     }
 
     private static boolean safe(World world, int x, int y, int z, boolean water) {
-        Material ground = world.getBlock(x, y - 1, z).getMaterial();
+        Material ground = world.getBlock(x, y - 1, z)
+            .getMaterial();
         if (!ground.blocksMovement() || ground == Material.cactus) return false;
         for (int dy = 0; dy <= 1; dy++) {
-            Material m = world.getBlock(x, y + dy, z).getMaterial();
-            if (m.blocksMovement() || m == Material.lava || m == Material.fire
+            Material m = world.getBlock(x, y + dy, z)
+                .getMaterial();
+            if (m.blocksMovement() || m == Material.lava
+                || m == Material.fire
                 || (m.isLiquid() && !(water && m == Material.water))) return false;
         }
         return true;

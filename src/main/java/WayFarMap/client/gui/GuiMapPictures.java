@@ -38,12 +38,12 @@ import WayFarMap.client.gui.ui.Smooth;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.gui.ui.WindowHeader;
 import WayFarMap.client.map.FlatExport;
-import WayFarMap.client.map.export.PictureLibrary;
 import WayFarMap.client.map.MapDimension;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.MapRegion;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.export.MapPictures;
+import WayFarMap.client.map.export.PictureLibrary;
 import WayFarMap.client.map.export.TilePyramid;
 import WayFarMap.client.map.iso.IsoExport;
 
@@ -385,16 +385,17 @@ public class GuiMapPictures extends ScaledScreen {
         counting = library.submit(() -> {
             List<long[]> sizes = new ArrayList<>();
             for (IsoExport export : exports) {
-                if (Thread.currentThread().isInterrupted()) return sizes;
+                if (Thread.currentThread()
+                    .isInterrupted()) return sizes;
                 if (export == null) continue;
                 Set<Long> tiles = export.tiles();
                 long[] picture = TilePyramid.pictureSize(tiles, export.tileSize());
-                sizes.add(new long[] { picture[0], picture[1], tiles.size(), export.threads(), (long) export.pixelsPerBlock() });
+                sizes.add(
+                    new long[] { picture[0], picture[1], tiles.size(), export.threads(),
+                        (long) export.pixelsPerBlock() });
             }
             return sizes;
-        }, sizes -> {
-            if (version == countVersion) finishCount(sizes);
-        });
+        }, sizes -> { if (version == countVersion) finishCount(sizes); });
     }
 
     private void finishCount(List<long[]> sizes) {
@@ -405,8 +406,12 @@ public class GuiMapPictures extends ScaledScreen {
             double minutes = picture[2] * SECONDS_PER_TILE / picture[3] / 60;
             String time = minutes < 1 ? Lang.format("wayfarmap.pictures.under_minute")
                 : Lang.format("wayfarmap.pictures.minutes", (int) Math.ceil(minutes));
-            isoChoices.add(new Quality(level--, Lang.format("wayfarmap.pictures.pixels", picture[4]),
-                picture[0] + "×" + picture[1] + " · " + time, picture[2] != 0));
+            isoChoices.add(
+                new Quality(
+                    level--,
+                    Lang.format("wayfarmap.pictures.pixels", picture[4]),
+                    picture[0] + "×" + picture[1] + " · " + time,
+                    picture[2] != 0));
         }
         isoQuality = Math.min(isoQuality, Math.max(0, isoChoices.size() - 1));
         boolean any = false;
@@ -1694,7 +1699,9 @@ public class GuiMapPictures extends ScaledScreen {
             boolean none = allPictures.isEmpty();
             Theme.centered(
                 fontRendererObj,
-                Lang.format(listing ? "wayfarmap.pictures.counting" : none ? "wayfarmap.pictures.empty" : "wayfarmap.pictures.empty_filter"),
+                Lang.format(
+                    listing ? "wayfarmap.pictures.counting"
+                        : none ? "wayfarmap.pictures.empty" : "wayfarmap.pictures.empty_filter"),
                 cx,
                 cy - 4,
                 Theme.TEXT_MUTED);

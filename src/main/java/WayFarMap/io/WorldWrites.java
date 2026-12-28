@@ -18,7 +18,9 @@ public final class WorldWrites {
     private WorldWrites() {}
 
     private static Path key(File folder) {
-        return folder.toPath().toAbsolutePath().normalize();
+        return folder.toPath()
+            .toAbsolutePath()
+            .normalize();
     }
 
     /** Flush after both the final captured chunk and all previous checkpoints. */
@@ -49,15 +51,20 @@ public final class WorldWrites {
         CompletableFuture<Void> done = PENDING.get(path);
         if (done == null) return;
         Log.LOGGER.info("Waiting for the previous map save in {}", folder);
-        done.handle((value, error) -> null).join();
+        done.handle((value, error) -> null)
+            .join();
         PENDING.remove(path, done);
     }
 
     public static void shutdown() {
         try {
-            CompletableFuture.allOf(PENDING.values().toArray(new CompletableFuture<?>[0])).get(60, TimeUnit.SECONDS);
+            CompletableFuture.allOf(
+                PENDING.values()
+                    .toArray(new CompletableFuture<?>[0]))
+                .get(60, TimeUnit.SECONDS);
         } catch (InterruptedException stopped) {
-            Thread.currentThread().interrupt();
+            Thread.currentThread()
+                .interrupt();
         } catch (Exception failure) {
             Log.LOGGER.warn("Map saves did not finish cleanly at shutdown", failure);
         }

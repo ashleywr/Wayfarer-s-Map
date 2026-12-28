@@ -13,12 +13,12 @@ import javax.imageio.ImageIO;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureUtil;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
-import cpw.mods.fml.common.registry.EntityRegistry;
+import net.minecraft.util.ResourceLocation;
 
 import WayFarMap.Log;
+import cpw.mods.fml.common.registry.EntityRegistry;
 
 /** Ready-made icons for the flat map and minimap, looked up by the same mob key as in the texture dump. */
 public final class MobMapIcons {

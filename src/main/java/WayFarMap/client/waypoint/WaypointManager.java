@@ -85,7 +85,8 @@ public class WaypointManager {
         }
         SafeFile.Loaded<Waypoint[]> stored = JsonFile.load(teamFile, GSON, Waypoint[].class);
         teamReadOnly = !stored.writable();
-        migrating = data.waypoints.stream().anyMatch(Waypoint::isForeign);
+        migrating = data.waypoints.stream()
+            .anyMatch(Waypoint::isForeign);
         if (stored.value != null) {
             java.util.Set<String> known = new java.util.HashSet<>();
             for (Waypoint w : data.waypoints) if (w.isForeign()) known.add(w.shareId);
@@ -371,8 +372,10 @@ public class WaypointManager {
     }
 
     boolean sameDeath(Waypoint marker) {
-        return data.lastDeath != 0 && data.deathDimension == marker.dimension && data.deathX == marker.x
-            && data.deathY == marker.y && data.deathZ == marker.z;
+        return data.lastDeath != 0 && data.deathDimension == marker.dimension
+            && data.deathX == marker.x
+            && data.deathY == marker.y
+            && data.deathZ == marker.z;
     }
 
     void respawned() {

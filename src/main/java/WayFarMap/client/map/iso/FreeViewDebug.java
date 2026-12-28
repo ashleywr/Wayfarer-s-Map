@@ -217,8 +217,8 @@ final class FreeViewDebug {
         }
     }
 
-    private static void describe(ChunkBlocks blocks, net.minecraft.world.World world, boolean loaded, int x, int y, int z,
-        String what, java.util.Set<Block> broken) {
+    private static void describe(ChunkBlocks blocks, net.minecraft.world.World world, boolean loaded, int x, int y,
+        int z, String what, java.util.Set<Block> broken) {
         StringBuilder r = new StringBuilder(what).append(' ')
             .append(y)
             .append(": ");

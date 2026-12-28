@@ -708,8 +708,11 @@ public final class ChunkBlocks {
         // Buffered: the models are read an int at a time, each byte of which went through the inflater on its own
         // (most of the time a chunk took to unpack).
         try (DataInputStream in = new DataInputStream(
-            new java.util.zip.CheckedInputStream(new java.io.BufferedInputStream(
-                new InflaterInputStream(new ByteArrayInputStream(data), inflater, 8192), 16384), checksum))) {
+            new java.util.zip.CheckedInputStream(
+                new java.io.BufferedInputStream(
+                    new InflaterInputStream(new ByteArrayInputStream(data), inflater, 8192),
+                    16384),
+                checksum))) {
             int format = in.readUnsignedByte();
             if (format < FORMAT_PLAIN || format > FORMAT) {
                 throw new IOException("Unknown chunk format " + format);
@@ -797,7 +800,12 @@ public final class ChunkBlocks {
 
     /** Memory it takes, roughly, in ints. */
     int weight() {
-        return cells.length + 4 * 256 + (metas == null ? 0 : metas.length / 2)
-            + modelCells.length + modelShapes.length + modelOffsets.length + modelData.length + modelSprites.length * 2;
+        return cells.length + 4 * 256
+            + (metas == null ? 0 : metas.length / 2)
+            + modelCells.length
+            + modelShapes.length
+            + modelOffsets.length
+            + modelData.length
+            + modelSprites.length * 2;
     }
 }

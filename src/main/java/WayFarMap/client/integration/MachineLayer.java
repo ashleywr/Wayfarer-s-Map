@@ -14,7 +14,8 @@ import WayFarMap.io.SafeFile;
 /** The game thread owns live machines. Only detached, layer-specific records go to the writer. */
 abstract class MachineLayer<T> implements MachineScanner.Layer {
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting()
+        .create();
     private final String fileName;
     private final Class<T> type;
     private File file;

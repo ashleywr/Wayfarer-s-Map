@@ -15,9 +15,7 @@ public final class ChunkSetChecks {
         if (set.size() != 300000 || snapshot.length * 4 > 45000 || set.radius(0, 0) != 300) throw new AssertionError();
         ChunkSet restored = ChunkSet.read(snapshot);
         if (restored.size() != set.size()) throw new AssertionError();
-        restored.forEach(chunk -> {
-            if (!set.remove(chunk)) throw new AssertionError();
-        });
+        restored.forEach(chunk -> { if (!set.remove(chunk)) throw new AssertionError(); });
         if (!set.isEmpty() || set.snapshot().length != 0) throw new AssertionError();
     }
 

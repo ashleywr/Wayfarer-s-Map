@@ -49,7 +49,8 @@ final class RegionHeaders {
             }
             if (attrs.size() < 4096) return null;
             Header header = new Header(attrs);
-            try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(file.toPath()), 4096))) {
+            try (DataInputStream in = new DataInputStream(
+                new BufferedInputStream(Files.newInputStream(file.toPath()), 4096))) {
                 for (int i = 0; i < 1024; i++) {
                     if (in.readInt() != 0) header.bits[i >> 6] |= 1L << (i & 63);
                 }

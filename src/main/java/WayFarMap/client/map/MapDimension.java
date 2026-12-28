@@ -13,11 +13,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.Log;
-import WayFarMap.io.SafeFile;
 import WayFarMap.io.SafeFile.Loaded;
 import WayFarMap.io.SafeFile.State;
+import WayFarMap.share.ChunkKey;
 
 /** All map regions of one dimension of one world or server. */
 public class MapDimension {
@@ -348,7 +347,9 @@ public class MapDimension {
 
     boolean clearNext(boolean flush) {
         if (clearing.isEmpty()) return false;
-        long key = clearing.keySet().iterator().next();
+        long key = clearing.keySet()
+            .iterator()
+            .next();
         if (flush) {
             clearPending(key, getRegion(rx(key), rz(key), false));
         } else {
@@ -474,7 +475,8 @@ public class MapDimension {
         try {
             return future.get();
         } catch (Exception e) {
-            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            if (e instanceof InterruptedException) Thread.currentThread()
+                .interrupt();
             Log.LOGGER.warn("Could not load map region", e);
             FlatLog.problem("READ_FAILED", label, rx, rz, "background read threw " + e);
             return new Loaded<>(State.UNAVAILABLE, null);
@@ -516,7 +518,13 @@ public class MapDimension {
         Loaded<MapRegion> result = MapRegion.load(file, rx, rz, trace);
         if (FlatLog.on()) {
             FlatLog.png(false, trace.pngNanos());
-            FlatLog.read(label, rx, rz, System.nanoTime() - start, MapRegion.bytesOnDisk(file), trace.toString(),
+            FlatLog.read(
+                label,
+                rx,
+                rz,
+                System.nanoTime() - start,
+                MapRegion.bytesOnDisk(file),
+                trace.toString(),
                 result.state + queue);
             if (trace.warnings() > 0) FlatLog.problem("READ_WARN", label, rx, rz, trace.firstWarning());
         }
@@ -595,12 +603,8 @@ public class MapDimension {
                             + " changesSinceLastSave="
                             + changed);
                     if (result.startsWith("FAILED")) {
-                        FlatLog.problem(
-                            "SAVE_FAILED",
-                            name,
-                            region.rx,
-                            region.rz,
-                            result.substring(7) + " (will retry)");
+                        FlatLog
+                            .problem("SAVE_FAILED", name, region.rx, region.rz, result.substring(7) + " (will retry)");
                     } else if (trace.warnings() > 0) {
                         FlatLog.problem(
                             "SAVE_WARN",

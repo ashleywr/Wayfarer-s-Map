@@ -18,10 +18,10 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.client.GlTextures;
 import WayFarMap.client.Lang;
+import WayFarMap.share.ChunkKey;
 import WayFarMap.share.ShareNetwork;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;

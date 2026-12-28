@@ -13,11 +13,16 @@ public final class HeaderChecks {
         Path file = root.resolve("region/r.-1.0.mca");
         if (cache.read(root.toFile(), -1, 0) != null || Files.exists(file)) throw new AssertionError();
         Files.createDirectories(file.getParent());
-        Files.write(file, ByteBuffer.allocate(4096).putInt(31 * 4, 513).array());
+        Files.write(
+            file,
+            ByteBuffer.allocate(4096)
+                .putInt(31 * 4, 513)
+                .array());
         RegionHeaders.Header header = cache.read(root.toFile(), -1, 0);
         if (!header.contains(-1, 0) || header.contains(0, 0)) throw new AssertionError();
         Files.write(file, new byte[8192]);
-        if (cache.read(root.toFile(), -1, 0).contains(-1, 0)) throw new AssertionError();
+        if (cache.read(root.toFile(), -1, 0)
+            .contains(-1, 0)) throw new AssertionError();
         Files.write(file, new byte[200]);
         if (cache.read(root.toFile(), -1, 0) != null) throw new AssertionError();
     }

@@ -69,7 +69,6 @@ import com.google.gson.GsonBuilder;
 
 import WayFarMap.Log;
 
-
 /**
  * {@code /wfmobicons [filter]}: everything needed to see why a mob's icon on the map looks as it does, for every mob
  * the game knows (vanilla and mods), or those whose "mod/name" contains the filter. Per mob: the generated icon
@@ -214,7 +213,9 @@ public final class MobIconDump extends CommandBase {
                     done.add(mob);
                     for (int shot = 0; shot < SHOTS.length; shot++) {
                         if (mob.shots[shot] != null) {
-                            write(mob.shots[shot], new File(new File(folder, SHOTS[shot]), MobMapIcons.safe(mob.key) + ".png"));
+                            write(
+                                mob.shots[shot],
+                                new File(new File(folder, SHOTS[shot]), MobMapIcons.safe(mob.key) + ".png"));
                         }
                     }
                     write(card(mob), new File(new File(folder, "cards"), MobMapIcons.safe(mob.key) + ".png"));
@@ -1082,6 +1083,5 @@ public final class MobIconDump extends CommandBase {
         }
         return kinds;
     }
-
 
 }

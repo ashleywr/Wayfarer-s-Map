@@ -40,10 +40,13 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init(FMLInitializationEvent event) {
         super.init(event);
-        Runtime.getRuntime().addShutdownHook(new Thread(Config::flush, "WayFarMap settings"));
+        Runtime.getRuntime()
+            .addShutdownHook(new Thread(Config::flush, "WayFarMap settings"));
 
-        Runtime.getRuntime().addShutdownHook(new Thread(WorldWrites::shutdown, "WayFarMap final saves"));
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> FileQueue.LAYERS.finish(15000), "WayFarMap layer saves"));
+        Runtime.getRuntime()
+            .addShutdownHook(new Thread(WorldWrites::shutdown, "WayFarMap final saves"));
+        Runtime.getRuntime()
+            .addShutdownHook(new Thread(() -> FileQueue.LAYERS.finish(15000), "WayFarMap layer saves"));
 
         KeyHandler keyHandler = new KeyHandler();
         keyHandler.register();

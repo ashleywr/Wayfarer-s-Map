@@ -19,16 +19,28 @@ public final class WaypointChecks {
             String old = "{\"waypoints\":[{\"name\":\"Home\"},{\"name\":\"Remote\",\"owner\":\"Mate\",\"shareId\":\"123\"}]}";
             Files.write(mixed, old.getBytes(StandardCharsets.UTF_8));
             manager.load(legacy.toFile());
-            check(manager.getWaypoints().size() == 2 && manager.getMapWaypoints(0).size() == 1);
+            check(
+                manager.getWaypoints()
+                    .size() == 2
+                    && manager.getMapWaypoints(0)
+                        .size() == 1);
             check(Files.isRegularFile(legacy.resolve("team-waypoints.json")));
             check(!new String(Files.readAllBytes(mixed), StandardCharsets.UTF_8).contains("Remote"));
             manager.unload();
             manager.load(legacy.toFile());
-            check(manager.getWaypoints().size() == 2);
-            manager.removeWaypoint(manager.getWaypoints().get(1));
+            check(
+                manager.getWaypoints()
+                    .size() == 2);
+            manager.removeWaypoint(
+                manager.getWaypoints()
+                    .get(1));
             manager.unload();
             manager.load(legacy.toFile());
-            check(manager.getWaypoints().size() == 1 && "Home".equals(manager.getWaypoints().get(0).name));
+            check(
+                manager.getWaypoints()
+                    .size() == 1 && "Home".equals(
+                        manager.getWaypoints()
+                            .get(0).name));
             manager.unload();
             manager.load(directory.toFile());
             manager.addWaypoint(new Waypoint("Портал", 10, 64, 15, -1));
@@ -39,7 +51,11 @@ public final class WaypointChecks {
             manager.unload();
             Files.write(primary, "{\"waypoints\":[".getBytes(StandardCharsets.UTF_8));
             manager.load(directory.toFile());
-            check(manager.getWaypoints().size() == 1 && "Портал".equals(manager.getWaypoints().get(0).name));
+            check(
+                manager.getWaypoints()
+                    .size() == 1 && "Портал".equals(
+                        manager.getWaypoints()
+                            .get(0).name));
             check(!Files.exists(primary));
             Waypoint newest = null;
             for (int time : new int[] { 200, 100, 300 }) {
@@ -50,8 +66,13 @@ public final class WaypointChecks {
             manager.unload();
             manager.load(directory.toFile());
             check(manager.sameDeath(newest));
-            check(manager.getWaypointsInGroup("Death").size() == 2);
-            check(manager.getWaypointsInGroup("Death").stream().noneMatch(w -> w.diedAt == 100));
+            check(
+                manager.getWaypointsInGroup("Death")
+                    .size() == 2);
+            check(
+                manager.getWaypointsInGroup("Death")
+                    .stream()
+                    .noneMatch(w -> w.diedAt == 100));
             manager.respawned();
             manager.unload();
             manager.load(directory.toFile());
@@ -62,16 +83,26 @@ public final class WaypointChecks {
             manager.removeWaypoint(share);
             manager.unload();
             manager.load(directory.toFile());
-            check(manager.pendingDeletions().contains(share.shareId));
+            check(
+                manager.pendingDeletions()
+                    .contains(share.shareId));
             manager.restoreShares(Collections.singletonList(share));
-            check(!manager.getWaypoints().contains(share));
+            check(
+                !manager.getWaypoints()
+                    .contains(share));
             manager.confirmDeletions(Collections.singleton(share.shareId));
             manager.unload();
             manager.load(directory.toFile());
-            check(manager.pendingDeletions().isEmpty());
+            check(
+                manager.pendingDeletions()
+                    .isEmpty());
             manager.restoreShares(Collections.singletonList(share));
             manager.restoreShares(Collections.singletonList(share));
-            check(manager.getWaypoints().stream().filter(w -> w.isShared()).count() == 1);
+            check(
+                manager.getWaypoints()
+                    .stream()
+                    .filter(w -> w.isShared())
+                    .count() == 1);
             manager.unload();
 
             // A temporarily inaccessible path must stay read-only even when it becomes writable.

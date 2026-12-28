@@ -7,7 +7,8 @@ public final class CameraChecks {
     private CameraChecks() {}
 
     public static void run() {
-        for (IsoProjection projection : new IsoProjection[] { null, IsoProjection.of(0), IsoProjection.free(137, 51) }) {
+        for (IsoProjection projection : new IsoProjection[] { null, IsoProjection.of(0),
+            IsoProjection.free(137, 51) }) {
             MapCamera camera = new MapCamera(0.125);
             camera.centerOn(-1000.25, IsoProjection.REFERENCE_Y, 231.5, projection);
             double[] move = camera.offset(-190.5, 64.5, projection);

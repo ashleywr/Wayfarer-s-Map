@@ -11,7 +11,9 @@ final class RequestLimits {
     private static final Map<Object, RequestLimits> CONNECTIONS = new WeakHashMap<>();
     private static final int MAX_BAD = 3;
     private static final int BYTES_PER_SECOND = 1024 * 1024;
+
     enum Kind {
+
         HELLO(1, 5),
         MAP_READY(4, 5),
         STORED(40, 1),

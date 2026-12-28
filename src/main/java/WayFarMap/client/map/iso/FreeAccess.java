@@ -1,6 +1,5 @@
 package WayFarMap.client.map.iso;
 
-import WayFarMap.share.ChunkKey;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,6 +13,8 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.EmptyChunk;
 import net.minecraftforge.common.util.ForgeDirection;
+
+import WayFarMap.share.ChunkKey;
 
 /**
  * The recorded blocks of one dimension as a world the game's block code can read (icons, colors, which sides show).

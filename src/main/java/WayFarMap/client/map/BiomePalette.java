@@ -124,7 +124,8 @@ public final class BiomePalette {
             BiomeGenBase[] biomes = BiomeGenBase.getBiomeGenArray();
             String line;
             while ((line = reader.readLine()) != null) {
-                text.append(line).append('\n');
+                text.append(line)
+                    .append('\n');
                 line = line.trim();
                 if (line.isEmpty() || line.startsWith("#")) {
                     continue;
@@ -165,8 +166,17 @@ public final class BiomePalette {
         int length = text.length();
         try {
             if (length == 0) text.append("# Biomes: value id name\n");
-            text.append(value).append(' ').append(biome.biomeID).append(' ').append(biome.biomeName).append('\n');
-            SafeFile.replace(file, out -> out.write(text.toString().getBytes(StandardCharsets.UTF_8)));
+            text.append(value)
+                .append(' ')
+                .append(biome.biomeID)
+                .append(' ')
+                .append(biome.biomeName)
+                .append('\n');
+            SafeFile.replace(
+                file,
+                out -> out.write(
+                    text.toString()
+                        .getBytes(StandardCharsets.UTF_8)));
             return true;
         } catch (IOException e) {
             text.setLength(length);

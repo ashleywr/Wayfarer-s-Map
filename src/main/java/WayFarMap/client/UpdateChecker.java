@@ -22,8 +22,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import WayFarMap.Config;
-import WayFarMap.Tags;
 import WayFarMap.Log;
+import WayFarMap.Tags;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 

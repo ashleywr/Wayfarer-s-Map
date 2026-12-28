@@ -89,7 +89,8 @@ public final class IsoExport implements TilePyramid.Source {
         addRegions(new File(dimension.directory, "blocks"), regions);
         Set<Long> tiles = new HashSet<>();
         for (long region : regions) {
-            if (Thread.currentThread().isInterrupted()) break;
+            if (Thread.currentThread()
+                .isInterrupted()) break;
             int rx = (int) (region >> 32), rz = (int) region;
             for (int cz = rz * 32; cz < rz * 32 + 32; cz++) {
                 for (int cx = rx * 32; cx < rx * 32 + 32; cx++) {

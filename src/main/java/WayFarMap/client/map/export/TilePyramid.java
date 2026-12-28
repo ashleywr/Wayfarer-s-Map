@@ -1,6 +1,5 @@
 package WayFarMap.client.map.export;
 
-import WayFarMap.share.ChunkKey;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +23,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 
 import javax.imageio.ImageIO;
+
+import WayFarMap.share.ChunkKey;
 
 /**
  * Writes a map as a pyramid of PNG tiles with a page that shows it in a browser, zooming from the whole map down to
@@ -172,14 +173,9 @@ public final class TilePyramid {
         }
 
         writePreview(levels, tiles, size, new File(folder, "preview.png"));
-        writeOverview(
-            finest,
-            new File(tiles, "0"),
-            size,
-            new File(folder, "overview.png"),
-            null,
-            progress,
-            () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
+        writeOverview(finest, new File(tiles, "0"), size, new File(folder, "overview.png"), null, progress, () -> {
+            progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1));
+        });
         writeScript(levels, size, info, new File(folder, "map.js"));
         copyViewer(new File(folder, "index.html"));
         progress.progress(total[0], total[0]);
@@ -203,14 +199,9 @@ public final class TilePyramid {
             int[] b = bounds(finest);
             long rowWeight = rowWork(b);
             total[0] = done.get() + overviewWork(finest) + 1;
-            writeOverview(
-                finest,
-                work,
-                size,
-                file,
-                PngPreview.file(file),
-                progress,
-                () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
+            writeOverview(finest, work, size, file, PngPreview.file(file), progress, () -> {
+                progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1));
+            });
             progress.progress(total[0], total[0]);
             return finest.size();
         } finally {
@@ -308,7 +299,8 @@ public final class TilePyramid {
                     interrupted = true;
                 }
             }
-            if (interrupted) Thread.currentThread().interrupt();
+            if (interrupted) Thread.currentThread()
+                .interrupt();
         }
         if (progress.cancelled()) {
             throw new CancelledException();
@@ -434,7 +426,9 @@ public final class TilePyramid {
             throw new IOException("Could not write " + file);
         }
         if (preview != null) {
-            Files.createDirectories(thumbnail.getParentFile().toPath());
+            Files.createDirectories(
+                thumbnail.getParentFile()
+                    .toPath());
             preview.write(thumbnail);
         }
     }
@@ -444,8 +438,12 @@ public final class TilePyramid {
         StringBuilder s = new StringBuilder();
         s.append("var WFM = {\n");
         com.google.gson.Gson json = new com.google.gson.Gson();
-        s.append("  title: ").append(json.toJson(info.title)).append(",\n");
-        s.append("  mode: ").append(json.toJson(info.mode)).append(",\n");
+        s.append("  title: ")
+            .append(json.toJson(info.title))
+            .append(",\n");
+        s.append("  mode: ")
+            .append(json.toJson(info.mode))
+            .append(",\n");
         s.append("  tile: ")
             .append(size)
             .append(",\n");

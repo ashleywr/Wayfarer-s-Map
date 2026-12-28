@@ -46,7 +46,8 @@ public final class ScrollPane {
         if (visible == 0 || visible == rows || row(mouseY) < 0) return false;
         int range = visible * rowHeight - thumbHeight();
         int offset = mouseY - top - thumbHeight() / 2;
-        first = Math.max(0, Math.min(rows - visible, Math.round((float) offset * (rows - visible) / Math.max(1, range))));
+        first = Math
+            .max(0, Math.min(rows - visible, Math.round((float) offset * (rows - visible) / Math.max(1, range))));
         return true;
     }
 

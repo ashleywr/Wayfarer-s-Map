@@ -36,12 +36,15 @@ final class PngPreview {
 
     static File file(File picture) {
         String name = picture.getName();
-        return new File(new File(picture.getParentFile(), ".previews"), name.substring(0, name.length() - 4) + ".preview.png");
+        return new File(
+            new File(picture.getParentFile(), ".previews"),
+            name.substring(0, name.length() - 4) + ".preview.png");
     }
 
     /** The format written by PngStream uses only non-interlaced RGBA rows and the Up filter. */
     static BufferedImage read(File file, int maxSide) throws IOException {
-        try (DataInputStream input = new DataInputStream(new BufferedInputStream(Files.newInputStream(file.toPath())))) {
+        try (
+            DataInputStream input = new DataInputStream(new BufferedInputStream(Files.newInputStream(file.toPath())))) {
             if (input.readLong() != 0x89504E470D0A1A0AL || input.readInt() != 13 || input.readInt() != 0x49484452) {
                 throw new IOException("Invalid PNG header");
             }
@@ -55,7 +58,8 @@ final class PngPreview {
             byte[] delta = new byte[8192];
             try (DataInputStream rows = new DataInputStream(new InflaterInputStream(new ImageData(input)))) {
                 for (int y = 0; y < height; y++) {
-                    if (Thread.currentThread().isInterrupted()) throw new IOException("Preview cancelled");
+                    if (Thread.currentThread()
+                        .isInterrupted()) throw new IOException("Preview cancelled");
                     int filter = rows.readUnsignedByte();
                     if (filter != 0 && filter != 2) throw new IOException("Unexpected map PNG filter");
                     for (int i = 0; i < previous.length; i += delta.length) {
@@ -69,7 +73,8 @@ final class PngPreview {
                     for (int x = 0; x < preview.image.getWidth(); x++) {
                         int i = x * preview.step * 4;
                         int color = previous[i + 3] << 24 | (previous[i] & 255) << 16
-                            | (previous[i + 1] & 255) << 8 | previous[i + 2] & 255;
+                            | (previous[i + 1] & 255) << 8
+                            | previous[i + 2] & 255;
                         preview.image.setRGB(x, y / preview.step, color);
                     }
                 }

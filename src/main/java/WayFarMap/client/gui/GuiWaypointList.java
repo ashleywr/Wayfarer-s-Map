@@ -1714,8 +1714,16 @@ public class GuiWaypointList extends ScaledScreen {
         if (waypoint.isForeign()) {
             if (WaypointManager.INSTANCE.canRemove(waypoint)) {
                 boolean pending = isPendingDelete(waypoint);
-                action(x, y, Icons.SMALL_TRASH, pending ? Theme.TEXT : Theme.DANGER, pending ? Theme.DANGER : 0,
-                    lit, background, mouseX, mouseY,
+                action(
+                    x,
+                    y,
+                    Icons.SMALL_TRASH,
+                    pending ? Theme.TEXT : Theme.DANGER,
+                    pending ? Theme.DANGER : 0,
+                    lit,
+                    background,
+                    mouseX,
+                    mouseY,
                     () -> confirmDelete(waypoint, () -> WaypointManager.INSTANCE.removeWaypoint(waypoint)),
                     Lang.format(pending ? "wayfarmap.gui.delete_sure" : "wayfarmap.gui.delete"));
                 x -= ACTION_STEP;

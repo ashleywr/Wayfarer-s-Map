@@ -12,8 +12,8 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Log;
-import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.OwnFramebuffer;
+import WayFarMap.client.map.export.MapExport;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -278,8 +278,15 @@ public final class FreeShots {
                 GL11.glReadPixels(0, 0, side, side, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, read);
                 finish(block, split(read, look.tileSize), null);
             } else if (System.nanoTime() - block.started > MAX_WAIT_MS * 1_000_000L) {
-                finish(block, null, "Incomplete 3D picture at block " + block.bu + "," + block.bv
-                    + " (no progress for " + MAX_WAIT_MS / 1000 + " s)");
+                finish(
+                    block,
+                    null,
+                    "Incomplete 3D picture at block " + block.bu
+                        + ","
+                        + block.bv
+                        + " (no progress for "
+                        + MAX_WAIT_MS / 1000
+                        + " s)");
             }
         } finally {
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, alignment);

@@ -19,8 +19,8 @@ import java.util.zip.Inflater;
 
 import net.minecraft.client.Minecraft;
 
-import WayFarMap.io.SafeFile;
 import WayFarMap.Log;
+import WayFarMap.io.SafeFile;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
 
@@ -73,6 +73,7 @@ final class FreeColumnsCache {
     void releaseLoader() {
         inflater.end();
     }
+
     private boolean failed;
 
     long chunksRead, chunksWritten, filesRead, filesWritten, readNanos, writeNanos;
@@ -291,8 +292,7 @@ final class FreeColumnsCache {
                         count++;
                     }
                 }
-                try (DataOutputStream out = new DataOutputStream(
-                    new BufferedOutputStream(stream, 65536))) {
+                try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(stream, 65536))) {
                     out.writeInt(MAGIC);
                     out.writeInt(signature);
                     out.writeInt(count);

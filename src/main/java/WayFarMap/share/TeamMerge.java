@@ -20,7 +20,8 @@ import WayFarMap.io.SafeFile;
 /** Writer-thread cursor. A checkpoint is committed only after the destination region has been replaced. */
 final class TeamMerge {
 
-    private static final Pattern REGION = Pattern.compile("dim(-?\\d+)/(surface|cave\\d+)/r\\.(-?\\d+)\\.(-?\\d+)\\.bin");
+    private static final Pattern REGION = Pattern
+        .compile("dim(-?\\d+)/(surface|cave\\d+)/r\\.(-?\\d+)\\.(-?\\d+)\\.bin");
 
     static final class Entry {
 
@@ -52,8 +53,12 @@ final class TeamMerge {
         if (!Files.notExists(completed.toPath())) {
             merged.addAll(Files.readAllLines(completed.toPath(), StandardCharsets.UTF_8));
         }
-        if (Files.notExists(shared.getParentFile().toPath())) return;
-        File[] dirs = shared.getParentFile().listFiles();
+        if (Files.notExists(
+            shared.getParentFile()
+                .toPath()))
+            return;
+        File[] dirs = shared.getParentFile()
+            .listFiles();
         if (dirs == null) throw new IOException("Cannot list " + shared.getParent());
         Arrays.sort(dirs);
         for (File dir : dirs) {
@@ -76,17 +81,22 @@ final class TeamMerge {
     }
 
     private void openTeam() throws IOException {
-        Path root = teams.remove().toPath();
-        team = root.getFileName().toString();
+        Path root = teams.remove()
+            .toPath();
+        team = root.getFileName()
+            .toString();
         checkpoint = new File(shared, "merge-" + team + ".txt");
         String after = Files.notExists(checkpoint.toPath()) ? ""
             : new String(Files.readAllBytes(checkpoint.toPath()), StandardCharsets.UTF_8);
         try (Stream<Path> paths = Files.walk(root, 3)) {
-            Iterator<Path> files = paths.sorted().iterator();
+            Iterator<Path> files = paths.sorted()
+                .iterator();
             boolean skip = !after.isEmpty();
             while (files.hasNext()) {
                 Path file = files.next();
-                String relative = root.relativize(file).toString().replace(File.separatorChar, '/');
+                String relative = root.relativize(file)
+                    .toString()
+                    .replace(File.separatorChar, '/');
                 Matcher match = REGION.matcher(relative);
                 if (!match.matches()) continue;
                 if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid " + file);

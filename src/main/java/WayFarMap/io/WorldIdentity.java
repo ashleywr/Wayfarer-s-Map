@@ -40,7 +40,11 @@ public final class WorldIdentity {
         if (read.value != null || !read.writable()) return read.value;
         UUID id = UUID.randomUUID();
         try {
-            SafeFile.replace(file, out -> out.write(id.toString().getBytes(StandardCharsets.US_ASCII)));
+            SafeFile.replace(
+                file,
+                out -> out.write(
+                    id.toString()
+                        .getBytes(StandardCharsets.US_ASCII)));
             return id;
         } catch (IOException failure) {
             Log.LOGGER.warn("Could not save map identity " + file, failure);
@@ -54,8 +58,8 @@ public final class WorldIdentity {
         String name = safe(address.getName()) ? address.getName() : "unknown";
         if (id == null) return new File(root, name);
         File index = new File(root, "worlds.json");
-        SafeFile.Loaded<Map<String, String>> read = JsonFile.load(index, JSON,
-            new TypeToken<Map<String, String>>() {}.getType());
+        SafeFile.Loaded<Map<String, String>> read = JsonFile
+            .load(index, JSON, new TypeToken<Map<String, String>>() {}.getType());
         Map<String, String> folders = read.value == null ? new HashMap<>() : read.value;
         String key = id.toString();
         String known = folders.get(key);
@@ -86,7 +90,10 @@ public final class WorldIdentity {
     }
 
     private static boolean safe(String name) {
-        return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
-            && name.matches("[a-zA-Z0-9._-]+") && !name.equalsIgnoreCase("worlds.json");
+        return name != null && !name.isEmpty()
+            && !name.equals(".")
+            && !name.equals("..")
+            && name.matches("[a-zA-Z0-9._-]+")
+            && !name.equalsIgnoreCase("worlds.json");
     }
 }

@@ -123,8 +123,12 @@ public final class SafeFile {
         try {
             InputStream raw;
             try {
-                if (!Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes.class,
-                    java.nio.file.LinkOption.NOFOLLOW_LINKS).isRegularFile()) {
+                if (!Files
+                    .readAttributes(
+                        file.toPath(),
+                        java.nio.file.attribute.BasicFileAttributes.class,
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                    .isRegularFile()) {
                     throw new IOException("Not a regular save file: " + file);
                 }
                 raw = Files.newInputStream(file.toPath());
@@ -176,12 +180,14 @@ public final class SafeFile {
 
     /** The writer may close its encoder. Keep the underlying descriptor open until the data has been synced. */
     public static boolean replace(File file, Writer writer) throws IOException {
-        Path target = file.toPath().toAbsolutePath();
+        Path target = file.toPath()
+            .toAbsolutePath();
         Path dir = Files.createDirectories(target.getParent());
         Path tmp = Files.createTempFile(dir, ".wayfarer-", ".tmp");
         try {
             try (FileOutputStream stream = new FileOutputStream(tmp.toFile())) {
                 writer.write(new FilterOutputStream(stream) {
+
                     @Override
                     public void write(byte[] bytes, int off, int len) throws IOException {
                         out.write(bytes, off, len);
@@ -192,9 +198,10 @@ public final class SafeFile {
                         flush();
                     }
                 });
-                stream.getFD().sync();
+                stream.getFD()
+                    .sync();
             }
-            for (int attempt = 1; ; attempt++) {
+            for (int attempt = 1;; attempt++) {
                 try {
                     try {
                         Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -208,7 +215,8 @@ public final class SafeFile {
                     try {
                         Thread.sleep(50);
                     } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
+                        Thread.currentThread()
+                            .interrupt();
                         throw new InterruptedIOException("Interrupted replacing " + file);
                     }
                 }

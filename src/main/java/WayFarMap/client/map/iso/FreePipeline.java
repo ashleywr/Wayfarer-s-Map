@@ -15,9 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
 import WayFarMap.Log;
+import WayFarMap.share.ChunkKey;
 
 /**
  * How the free 3D view's drawings get made, for one dimension's recorded blocks: one loader thread reads and unpacks
@@ -143,8 +143,7 @@ final class FreePipeline {
                 long change = b == null ? -(blob.length / 4) : b.weight();
                 if (u != null) {
                     synchronized (u) {
-                        if (u.data == this && u.ints.get() >= 0
-                            && account(u, change) * 4 > regionBudget()) {
+                        if (u.data == this && u.ints.get() >= 0 && account(u, change) * 4 > regionBudget()) {
                             changed = true;
                             wake();
                         }
@@ -262,7 +261,12 @@ final class FreePipeline {
             List<long[]> areas = new ArrayList<>();
             for (long[] item : wanted) {
                 if (item[0] != TILE) continue;
-                Job tile = new Job(TILE, (int) item[1], (int) item[2], (int) item[3], item[4],
+                Job tile = new Job(
+                    TILE,
+                    (int) item[1],
+                    (int) item[2],
+                    (int) item[3],
+                    item[4],
                     item.length > 5 ? item[5] : 0);
                 if (doneSincePlan.contains(tile.id) || delayed(tile) || admitted.contains(tile.id)) continue;
                 int chunks = FreeLod.tileChunks(tile.level);
@@ -297,6 +301,7 @@ final class FreePipeline {
             }
             return admitted;
         }
+
         private long bytes;
         /** Changes each time columns are added: tiles waiting for columns are looked at again. */
         final AtomicLong version = new AtomicLong();
@@ -333,13 +338,18 @@ final class FreePipeline {
         }
 
         private void trimColumns() {
-                while (bytes > columnsBudget && !map.isEmpty()) {
-                    // In an unusually dense tile even the active batch can exceed its estimate.
-                    // Keep the hard cap. The next loader pass uses the measured column size.
-                    Long victim = evictable.isEmpty() ? map.keySet().iterator().next() : evictable.iterator().next();
-                    evictable.remove(victim);
-                    bytes -= map.remove(victim).bytes();
-                }
+            while (bytes > columnsBudget && !map.isEmpty()) {
+                // In an unusually dense tile even the active batch can exceed its estimate.
+                // Keep the hard cap. The next loader pass uses the measured column size.
+                Long victim = evictable.isEmpty() ? map.keySet()
+                    .iterator()
+                    .next()
+                    : evictable.iterator()
+                        .next();
+                evictable.remove(victim);
+                bytes -= map.remove(victim)
+                    .bytes();
+            }
         }
 
         void put(long key, FreeColumns c) {
@@ -1221,7 +1231,8 @@ final class FreePipeline {
         List<Unpacked> candidates = new ArrayList<>(resident.values());
         candidates.removeIf(u -> u.empty || u.users.get() != 0);
         candidates.sort((a, b) -> {
-            int order = Long.compare(priority.getOrDefault(key(b.rx, b.rz), Long.MAX_VALUE),
+            int order = Long.compare(
+                priority.getOrDefault(key(b.rx, b.rz), Long.MAX_VALUE),
                 priority.getOrDefault(key(a.rx, a.rz), Long.MAX_VALUE));
             return order != 0 ? order : Long.compare(a.lastUsed, b.lastUsed);
         });
@@ -1357,8 +1368,9 @@ final class FreePipeline {
 
     /** Totals since the start: {regions read, chunks unpacked, chunks drawn block by block, columns, tiles}. */
     long[] totals() {
-        return new long[] { measurements.regionsRead.get(), measurements.chunksDecoded.get(), measurements.built[NEAR].get(),
-            measurements.built[COLUMNS].get() + measurements.columnsBuilt.get(), measurements.built[TILE].get() };
+        return new long[] { measurements.regionsRead.get(), measurements.chunksDecoded.get(),
+            measurements.built[NEAR].get(), measurements.built[COLUMNS].get() + measurements.columnsBuilt.get(),
+            measurements.built[TILE].get() };
     }
 
     /** Builder time: {busy, idle with nothing to do, idle waiting for data, processor time busy}, all builders. */
@@ -1387,7 +1399,8 @@ final class FreePipeline {
     synchronized String line() {
         long now = System.nanoTime();
         double seconds = Math.max(1e-3, (now - measurements.lastLine) / 1e9);
-        long[] counts = { measurements.chunksDecoded.get(), measurements.built[COLUMNS].get() + measurements.columnsBuilt.get(), measurements.built[NEAR].get(),
+        long[] counts = { measurements.chunksDecoded.get(),
+            measurements.built[COLUMNS].get() + measurements.columnsBuilt.get(), measurements.built[NEAR].get(),
             measurements.built[TILE].get() };
         StringBuilder b = new StringBuilder();
         b.append(
@@ -1405,7 +1418,8 @@ final class FreePipeline {
                 measurements.bytesRead.get() / 1048576.0,
                 measurements.readNanos.get() / 1e6,
                 measurements.chunkDecodeNanos.get() / 1e6,
-                measurements.chunksDecoded.get() == 0 ? 0 : measurements.chunkDecodeNanos.get() / 1e6 / measurements.chunksDecoded.get(),
+                measurements.chunksDecoded.get() == 0 ? 0
+                    : measurements.chunkDecodeNanos.get() / 1e6 / measurements.chunksDecoded.get(),
                 measurements.headersRead.get(),
                 measurements.headerNanos.get() / 1e6,
                 measurements.chunksRefreshed.get(),

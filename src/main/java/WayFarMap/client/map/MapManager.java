@@ -38,19 +38,19 @@ import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
-import WayFarMap.share.ChunkKey;
 import WayFarMap.Config;
-import WayFarMap.Perf;
 import WayFarMap.Log;
+import WayFarMap.Perf;
 import WayFarMap.client.MapDrawer;
-import WayFarMap.io.SafeFile;
-import WayFarMap.io.WorldIdentity;
-import WayFarMap.io.WorldWrites;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.iso.FreeView;
 import WayFarMap.client.map.iso.IsoLog;
 import WayFarMap.client.map.iso.IsoMap;
 import WayFarMap.client.waypoint.WaypointManager;
+import WayFarMap.io.SafeFile;
+import WayFarMap.io.WorldIdentity;
+import WayFarMap.io.WorldWrites;
+import WayFarMap.share.ChunkKey;
 import WayFarMap.share.ChunkRecord;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -96,6 +96,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             if (mc.theWorld != null) open(mc, mc.theWorld);
         }
     }
+
     private net.minecraft.client.network.NetHandlerPlayClient connection;
     private File dimensionDirectory;
     private MapDimension surface;
@@ -817,7 +818,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         if (importing != null && world != null && world == currentWorld) {
             if (!importing.isDone()) return;
             try {
-                importing.join().finish();
+                importing.join()
+                    .finish();
             } catch (RuntimeException failure) {
                 Log.LOGGER.warn("JourneyMap import interrupted, will retry next session", failure);
             }
@@ -837,8 +839,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             FlatLog.hitch(
                 tickStart - lastTickEnd,
                 lastMapTick,
-                (mapScreenOpen ? "worldMapOpen" : "inGame")
-                    + (Config.isometric ? " 3D" : " 2D")
+                (mapScreenOpen ? "worldMapOpen" : "inGame") + (Config.isometric ? " 3D" : " 2D")
                     + (ChunkLoadClient.INSTANCE.statusText() != null ? " chunkload" : ""));
         }
         long isoStart = System.nanoTime();
@@ -1261,8 +1262,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     }
 
     private boolean sameConnection(Minecraft mc) {
-        return currentWorld != null && surface != null && connection != null && mc.getNetHandler() == connection
-            && connection.getNetworkManager().isChannelOpen();
+        return currentWorld != null && surface != null
+            && connection != null
+            && mc.getNetHandler() == connection
+            && connection.getNetworkManager()
+                .isChannelOpen();
     }
 
     private void changeDimension(Minecraft mc, WorldClient world) {
@@ -2139,8 +2143,8 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                         int interval = distance <= 1 ? 200 : distance <= 4 ? 600 : 1200;
                         int changedInterval = distance <= 1 || incomplete.contains(key) ? NEAR_CHANGED_RESCAN_TICKS
                             : CHANGED_RESCAN_TICKS;
-                        changed = tick - last >= changedInterval
-                            && ((!surface && caveChanged.contains(key)) || world.getChunkFromChunkCoords(cx, cz).isModified);
+                        changed = tick - last >= changedInterval && ((!surface && caveChanged.contains(key))
+                            || world.getChunkFromChunkCoords(cx, cz).isModified);
                         if (tick - last < interval && !changed) {
                             continue;
                         }

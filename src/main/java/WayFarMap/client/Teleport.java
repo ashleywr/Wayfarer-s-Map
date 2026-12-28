@@ -149,11 +149,10 @@ public final class Teleport {
         // The top of a block: a roof if open space with a floor is right under a few blocks of it.
         Block roof = world.getBlock(x, y, z);
         Material material = roof.getMaterial();
-        // Natural ground and water are stood on (a cave or a lake bed under them is not a floor to go to).
+        // Dirt, grass and water are ground. Stone can also be the thin roof of a building.
         boolean ground = material.isLiquid() || material == Material.grass
             || material == Material.ground
             || material == Material.sand
-            || material == Material.rock
             || material == Material.clay
             || material == Material.snow
             || material == Material.craftedSnow;

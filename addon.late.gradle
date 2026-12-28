@@ -216,3 +216,22 @@ tasks.register('storageChecks', JavaExec) {
     mainClass.set('WayFarMap.client.map.StorageChecks')
     systemProperty 'java.awt.headless', 'true'
 }
+
+// Keep test commands and scripted renderer runs out of the shipped mod.
+sourceSets {
+    dev {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+if (providers.gradleProperty('wayfarerDev').map { it.toBoolean() }.getOrElse(false)) {
+    tasks.withType(JavaExec).matching { it.name in ['runClient', 'runServer'] }.configureEach {
+        dependsOn tasks.named('devClasses')
+        classpath sourceSets.dev.output
+        ['devStress', 'bench3d', '3dMapTest'].each { option ->
+            def key = "wayfarmap.${option}"
+            systemProperty key, System.getProperty(key, 'false')
+        }
+    }
+}

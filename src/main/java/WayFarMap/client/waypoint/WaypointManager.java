@@ -1,6 +1,8 @@
 package WayFarMap.client.waypoint;
 
 import java.io.File;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -207,13 +209,7 @@ public class WaypointManager {
             }
         }
         try {
-            File parent = target.getParentFile();
-            if (parent != null) {
-                parent.mkdirs();
-            }
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(target), StandardCharsets.UTF_8)) {
-                GSON.toJson(out, writer);
-            }
+            JsonFile.write(target, GSON.toJson(out));
             return out.waypoints.size();
         } catch (Exception e) {
             WayFarMap.LOG.warn("Could not export waypoints to " + target, e);
@@ -228,7 +224,7 @@ public class WaypointManager {
      */
     public int[] importFrom(File source) {
         Data in;
-        try (Reader reader = new InputStreamReader(new FileInputStream(source), StandardCharsets.UTF_8)) {
+        try (Reader reader = Files.newBufferedReader(source.toPath(), StandardCharsets.UTF_8)) {
             in = GSON.fromJson(reader, Data.class);
         } catch (Exception e) {
             WayFarMap.LOG.warn("Could not import waypoints from " + source, e);

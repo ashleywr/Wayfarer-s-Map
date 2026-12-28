@@ -27,6 +27,7 @@ import WayFarMap.client.map.iso.FreeShots;
 import WayFarMap.client.waypoint.DeathMarker;
 import WayFarMap.client.waypoint.WaypointRenderer;
 import WayFarMap.client.waypoint.WaypointShare;
+import WayFarMap.io.FileQueue;
 import WayFarMap.io.WorldWrites;
 import WayFarMap.share.ShareNetwork;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -42,6 +43,7 @@ public class ClientProxy extends CommonProxy {
         Runtime.getRuntime().addShutdownHook(new Thread(Config::flush, "WayFarMap settings"));
 
         Runtime.getRuntime().addShutdownHook(new Thread(WorldWrites::shutdown, "WayFarMap final saves"));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> FileQueue.LAYERS.finish(15000), "WayFarMap layer saves"));
 
         KeyHandler keyHandler = new KeyHandler();
         keyHandler.register();

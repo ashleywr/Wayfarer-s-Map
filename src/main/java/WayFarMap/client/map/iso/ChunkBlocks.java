@@ -749,6 +749,7 @@ public final class ChunkBlocks {
 
     /** Memory it takes, roughly, in ints. */
     int weight() {
-        return cells.length + 4 * 256;
+        return cells.length + 4 * 256 + (metas == null ? 0 : metas.length / 2)
+            + modelCells.length + modelShapes.length + modelOffsets.length + modelData.length + modelSprites.length * 2;
     }
 }

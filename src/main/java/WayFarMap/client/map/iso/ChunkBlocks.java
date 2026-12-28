@@ -329,6 +329,15 @@ public final class ChunkBlocks {
         return (cell >>> 24) & 15;
     }
 
+    private long metadataHash(long h) {
+        if (metas != null) {
+            for (short meta : metas) {
+                h = (h ^ (meta & 0xFFFF)) * 0x100000001B3L;
+            }
+        }
+        return h;
+    }
+
     /** Key of a block look: id and metadata. */
     public static int lookKey(int cell) {
         return cell & 0xFFFFF;
@@ -347,7 +356,7 @@ public final class ChunkBlocks {
                 h = (h ^ value) * 0x100000001B3L;
             }
         }
-        h = modelHash(h, false);
+        h = modelHash(metadataHash(h), false);
         // 0 stands for "no signature".
         return h == 0 ? 1 : h;
     }
@@ -368,7 +377,7 @@ public final class ChunkBlocks {
                 h = (h ^ value) * 0x100000001B3L;
             }
         }
-        h = modelHash(h, true);
+        h = modelHash(metadataHash(h), true);
         return h == 0 ? 1 : h;
     }
 
@@ -382,6 +391,7 @@ public final class ChunkBlocks {
             || !Arrays.equals(old.grass, grass)
             || !Arrays.equals(old.foliage, foliage)
             || !Arrays.equals(old.water, water)
+            || !Arrays.equals(old.metas, metas)
             || old.modelHash(0, true) != modelHash(0, true)) {
             return false;
         }
@@ -410,7 +420,7 @@ public final class ChunkBlocks {
         }
         int[] box = { 16, 256, 16, -1, -1, -1 };
         for (int i = 0; i < cells.length; i++) {
-            if (old.cells[i] != cells[i]) {
+            if (old.cells[i] != cells[i] || old.wholeMeta(i) != wholeMeta(i)) {
                 include(box, i);
             }
         }

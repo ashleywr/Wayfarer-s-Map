@@ -74,11 +74,16 @@ public final class TeleportServer {
         if (player.ridingEntity != null) {
             player.mountEntity(null);
         }
-        if (player.dimension != request.dimension) {
+        int from = player.dimension;
+        if (from != request.dimension) {
             server.getConfigurationManager()
                 .transferPlayerToDimension(player, request.dimension, new NoPortal(world));
         }
         player.playerNetServerHandler.setPlayerLocation(x + 0.5, y, z + 0.5, player.rotationYaw, player.rotationPitch);
+        if (from == 1 && from != request.dimension && !world.playerEntities.contains(player)) {
+            world.spawnEntityInWorld(player);
+            world.updateEntityWithOptionalForce(player, false);
+        }
         player.fallDistance = 0;
     }
 

@@ -82,6 +82,8 @@ public final class IsoMap implements BlockStore.Listener {
      */
     private ExecutorService saver;
     private final Map<Long, Long> lastCapture = new HashMap<>();
+    private long lastSave;
+    private Future<?> checkpoint;
     private int lastCaptureDimension = Integer.MIN_VALUE;
     /**
      * Chunks the surface map scanned that are due to be copied, oldest first. All of them get copied over the next
@@ -190,6 +192,8 @@ public final class IsoMap implements BlockStore.Listener {
         this.worldDirectory = worldDirectory;
         IsoLog.open(Minecraft.getMinecraft().mcDataDir, worldDirectory);
         OldPictures.delete(Minecraft.getMinecraft().mcDataDir, worldDirectory);
+        lastSave = System.nanoTime();
+        checkpoint = null;
         writer = backgroundThread("WayFarMap 3D writer");
         saver = backgroundThread("WayFarMap 3D saver");
     }
@@ -305,6 +309,10 @@ public final class IsoMap implements BlockStore.Listener {
     /** Called once per client tick (render thread): copies the chunks that are due, for a few milliseconds. */
     public void tick(World world) {
         long start = System.nanoTime();
+        if (writer != null && start - lastSave >= TimeUnit.SECONDS.toNanos(30)
+            && (checkpoint == null || checkpoint.isDone())) {
+            save();
+        }
         boolean outOfTime = false;
         try {
             outOfTime = tickCapture(world);
@@ -1270,7 +1278,9 @@ public final class IsoMap implements BlockStore.Listener {
         if (writer == null) {
             return null;
         }
-        return saver.submit(saveTask());
+        lastSave = System.nanoTime();
+        checkpoint = saver.submit(saveTask());
+        return checkpoint;
     }
 
     /** Resource packs changed: blocks look different. */

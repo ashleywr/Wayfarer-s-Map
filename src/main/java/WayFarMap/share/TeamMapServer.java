@@ -4,7 +4,6 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -611,10 +610,8 @@ public final class TeamMapServer {
         if (any) {
             try {
                 shared.dir.mkdirs();
-                java.nio.file.Files.write(
-                    mergedFile.toPath(),
-                    String.join("\n", merged)
-                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                SafeFile.replace(mergedFile,
+                    out -> out.write(String.join("\n", merged).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             } catch (IOException e) {
                 WayFarMap.LOG.warn("Team map: could not save " + mergedFile, e);
             }
@@ -938,7 +935,8 @@ public final class TeamMapServer {
             if (lastSyncsDirty && lastSyncs != null) {
                 try {
                     dir.mkdirs();
-                    CompressedStreamTools.safeWrite(lastSyncs, new File(dir, "players.dat"));
+                    SafeFile.replace(new File(dir, "players.dat"),
+                        out -> CompressedStreamTools.write(lastSyncs, new DataOutputStream(out)));
                     lastSyncsDirty = false;
                 } catch (IOException e) {
                     WayFarMap.LOG.warn("Team map: could not save " + dir, e);
@@ -961,27 +959,20 @@ public final class TeamMapServer {
 
         /** Writer thread. */
         private static void write(File file, long newest, List<StoredChunk> chunks) throws IOException {
-            File tmp = new File(file.getPath() + ".tmp");
-            file.getParentFile()
-                .mkdirs();
-            try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(tmp)))) {
-                out.writeInt(FILE_MAGIC);
-                out.writeInt(FILE_VERSION);
-                out.writeLong(newest);
-                out.writeInt(chunks.size());
-                for (StoredChunk chunk : chunks) {
-                    out.writeLong(chunk.author.getMostSignificantBits());
-                    out.writeLong(chunk.author.getLeastSignificantBits());
-                    out.writeLong(chunk.received);
-                    chunk.record.write(out);
+            SafeFile.replace(file, stream -> {
+                try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(stream))) {
+                    out.writeInt(FILE_MAGIC);
+                    out.writeInt(FILE_VERSION);
+                    out.writeLong(newest);
+                    out.writeInt(chunks.size());
+                    for (StoredChunk chunk : chunks) {
+                        out.writeLong(chunk.author.getMostSignificantBits());
+                        out.writeLong(chunk.author.getLeastSignificantBits());
+                        out.writeLong(chunk.received);
+                        chunk.record.write(out);
+                    }
                 }
-            }
-            if (file.exists() && !file.delete()) {
-                throw new IOException("Could not replace " + file);
-            }
-            if (!tmp.renameTo(file)) {
-                throw new IOException("Could not rename " + tmp);
-            }
+            });
         }
 
         private static SafeFile.Loaded<StoredRegion> read(File file) {

@@ -2,10 +2,8 @@ package WayFarMap.share;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -40,6 +38,7 @@ import net.minecraftforge.event.world.ChunkWatchEvent;
 import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.WayFarMap;
+import WayFarMap.io.SafeFile;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -1516,12 +1515,8 @@ public final class ChunkLoadServer {
         }
         NBTTagCompound root = new NBTTagCompound();
         root.setTag("jobs", list);
-        File parent = file.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-            return;
-        }
-        try (OutputStream out = new FileOutputStream(file)) {
-            CompressedStreamTools.writeCompressed(root, out);
+        try {
+            SafeFile.replace(file, out -> CompressedStreamTools.writeCompressed(root, out));
         } catch (IOException e) {
             WayFarMap.LOG.warn("Could not save " + file, e);
         }

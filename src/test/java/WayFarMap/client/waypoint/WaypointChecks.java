@@ -56,6 +56,22 @@ public final class WaypointChecks {
             manager.unload();
             manager.load(directory.toFile());
             check(!manager.sameDeath(newest));
+            Waypoint share = new Waypoint("Old base", 1, 2, 3, 0);
+            WaypointManager.setShared(share, true);
+            manager.addWaypoint(share);
+            manager.removeWaypoint(share);
+            manager.unload();
+            manager.load(directory.toFile());
+            check(manager.pendingDeletions().contains(share.shareId));
+            manager.restoreShares(Collections.singletonList(share));
+            check(!manager.getWaypoints().contains(share));
+            manager.confirmDeletions(Collections.singleton(share.shareId));
+            manager.unload();
+            manager.load(directory.toFile());
+            check(manager.pendingDeletions().isEmpty());
+            manager.restoreShares(Collections.singletonList(share));
+            manager.restoreShares(Collections.singletonList(share));
+            check(manager.getWaypoints().stream().filter(w -> w.isShared()).count() == 1);
             manager.unload();
 
             // A temporarily inaccessible path must stay read-only even when it becomes writable.

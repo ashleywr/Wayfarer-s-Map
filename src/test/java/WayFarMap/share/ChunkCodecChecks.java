@@ -9,6 +9,10 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.zip.DeflaterOutputStream;
 
+import cpw.mods.fml.common.network.simpleimpl.IMessage;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+
 public final class ChunkCodecChecks {
 
     private ChunkCodecChecks() {}
@@ -55,6 +59,7 @@ public final class ChunkCodecChecks {
         chunk.time = Long.MAX_VALUE;
         chunk.translate(100, 1000);
         check(chunk.time == 1000);
+        packets(chunk);
         chunk.biomes = null;
         reject(ChunkCodec.encode(Collections.nCopies(33, chunk)));
         chunk.layer = -2;
@@ -81,6 +86,50 @@ public final class ChunkCodecChecks {
         check(RequestLimits.backfill(player, 4, 86400000L, 3));
         check(RequestLimits.withinBorder(-1875000, 1874999));
         check(!RequestLimits.withinBorder(Integer.MIN_VALUE, 0) && !RequestLimits.withinBorder(0, 1875000));
+    }
+
+    private static void packets(ChunkRecord chunk) {
+        UUID id = UUID.randomUUID();
+        ShareNetwork.Hello hello = new ShareNetwork.Hello("team", "group");
+        hello.worldId = id;
+        hello.clock = 123456;
+        hello.dailyLimit = 12;
+        ShareNetwork.Hello modern = roundTrip(hello, new ShareNetwork.Hello());
+        check(id.equals(modern.worldId) && modern.clock == 123456 && modern.dailyLimit == 12);
+        hello.protocol = 5;
+        ShareNetwork.Hello legacy = roundTrip(hello, new ShareNetwork.Hello());
+        check(legacy.worldId == null && "group".equals(legacy.mapGroup) && "team".equals(legacy.team));
+        check(id.equals(roundTrip(MapTransfer.ready(id), new MapTransfer()).mapId));
+        ShareNetwork.Chunks upload = new ShareNetwork.Chunks(-1, Collections.singletonList(chunk), true);
+        ShareNetwork.Chunks old = roundTrip(upload, new ShareNetwork.Chunks());
+        check(old.unpack() && !old.extended && old.records.get(0).bare == null);
+        ShareNetwork.Chunks batch = new ShareNetwork.Chunks(-1, Collections.singletonList(chunk)).transfer(8, 2, 88);
+        ShareNetwork.Chunks packet = roundTrip(batch, new ShareNetwork.Chunks());
+        check(packet.unpack() && packet.extended && packet.serial == 8 && packet.sequence == 2 && packet.stamp == 88);
+        check(packet.records.get(0).contentHash() == chunk.contentHash());
+        ShareNetwork.Waypoints join = new ShareNetwork.Waypoints();
+        join.full = true;
+        for (int i = 0; i < 2101; i++) join.ids.add(new UUID(0, i));
+        int offset = 0;
+        for (ShareNetwork.Waypoints group : join.split(true)) {
+            ShareNetwork.Waypoints part = roundTrip(group, new ShareNetwork.Waypoints());
+            check(part.full && part.part == offset / 500 && part.ids.size() <= 500);
+            for (UUID key : part.ids) check(key.equals(join.ids.get(offset++)));
+            check(part.last == (offset == join.ids.size()));
+        }
+        check(offset == join.ids.size());
+    }
+
+    private static <T extends IMessage> T roundTrip(T in, T out) {
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            in.toBytes(buffer);
+            out.fromBytes(buffer);
+            check(buffer.readableBytes() == 0);
+            return out;
+        } finally {
+            buffer.release();
+        }
     }
 
     private static void reject(byte[] data) {

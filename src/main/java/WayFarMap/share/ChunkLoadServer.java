@@ -1281,6 +1281,8 @@ public final class ChunkLoadServer {
             && Math.abs(((int) Math.floor(player.posZ) >> 4) - z) <= view) {
             return;
         }
+        WayFarMap.LOG.debug(
+            "Chunkload unwatch {},{} for {} at {},{}", x, z, job.player, player.posX, player.posZ);
         Watching.unwatch(world, player, x, z);
     }
 

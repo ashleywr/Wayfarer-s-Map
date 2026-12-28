@@ -415,6 +415,8 @@ public final class ChunkLoadClient {
                     }
                     if (world.getChunkProvider()
                         .chunkExists(x, z)) {
+                        WayFarMap.LOG.debug(
+                            "Chunkload drop {},{} at {},{}", x, z, mc.thePlayer.posX, mc.thePlayer.posZ);
                         world.doPreChunk(x, z, false);
                     }
                 }

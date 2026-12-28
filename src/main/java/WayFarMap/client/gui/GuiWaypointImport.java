@@ -11,11 +11,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
-import org.lwjgl.Sys;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-import WayFarMap.Log;
+import WayFarMap.client.DesktopLinks;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.FlatButton;
 import WayFarMap.client.gui.ui.Icons;
@@ -109,18 +108,7 @@ public class GuiWaypointImport extends ScaledScreen {
     private void openFolder() {
         File folder = folder(mc);
         folder.mkdirs();
-        try {
-            java.awt.Desktop.getDesktop()
-                .open(folder);
-        } catch (Throwable t) {
-            try {
-                Sys.openURL(
-                    "file://" + folder.getAbsolutePath()
-                        .replace('\\', '/'));
-            } catch (Throwable t2) {
-                Log.LOGGER.warn("Could not open " + folder, t2);
-            }
-        }
+        DesktopLinks.open(folder);
     }
 
     @Override

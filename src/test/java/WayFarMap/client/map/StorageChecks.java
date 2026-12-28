@@ -14,6 +14,7 @@ import WayFarMap.Config;
 import WayFarMap.Options;
 import WayFarMap.client.WorldEventsChecks;
 import WayFarMap.client.gui.CameraChecks;
+import WayFarMap.client.gui.ui.ThemeImageChecks;
 import WayFarMap.client.integration.MachineRequestChecks;
 import WayFarMap.client.map.export.PreviewChecks;
 import WayFarMap.client.map.export.TilePyramid;
@@ -41,6 +42,7 @@ public final class StorageChecks {
             settings();
             WorldEventsChecks.run();
             CameraChecks.run();
+            ThemeImageChecks.run();
             MachineRequestChecks.run();
             transfers(root);
             replacement(root);

@@ -393,7 +393,7 @@ public class MapManager implements IResourceManagerReloadListener {
     public List<Future<?>> saveAll() {
         List<Future<?>> pending = new ArrayList<>();
         for (MapDimension map : allMaps()) {
-            pending.addAll(map.save(saveExecutor));
+            pending.addAll(map.save(saveExecutor, true));
         }
         Future<?> blocks = IsoMap.INSTANCE.save();
         if (blocks != null) {
@@ -1186,7 +1186,7 @@ public class MapManager implements IResourceManagerReloadListener {
         List<Future<?>> pending = new ArrayList<>();
         int maps = 0;
         for (MapDimension map : allMaps()) {
-            pending.addAll(map.save(saveExecutor));
+            pending.addAll(map.save(saveExecutor, true));
             maps++;
         }
         // Wait so the data is on disk even if the game exits right after leaving the world.

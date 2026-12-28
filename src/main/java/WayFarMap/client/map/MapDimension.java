@@ -471,11 +471,15 @@ public class MapDimension {
 
     /** Queues all modified regions for writing on the given executor. */
     public List<Future<?>> save(ExecutorService executor) {
+        return save(executor, false);
+    }
+
+    List<Future<?>> save(ExecutorService executor, boolean flush) {
         List<Future<?>> futures = new ArrayList<>();
         long copyTotal = 0;
         final String name = label;
         for (MapRegion region : regions.values()) {
-            if (!region.readyToSave()) {
+            if (flush ? !region.isSaveDirty() : region.isSaving() || !region.readyToSave()) {
                 continue;
             }
             final int changed = region.getChanges() - region.changesAtSave;

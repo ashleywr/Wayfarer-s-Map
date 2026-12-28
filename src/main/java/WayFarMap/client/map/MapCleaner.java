@@ -2,6 +2,7 @@ package WayFarMap.client.map;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Arrays;
 
 import WayFarMap.Log;
 import WayFarMap.io.WorldIdentity;
@@ -121,6 +122,11 @@ public final class MapCleaner {
             }
         }
         return sum;
+    }
+
+    /** The two parts shown for a dimension. Both cleanup actions preserve dimension.txt. */
+    public static long[] deletableSizes(File dimension) {
+        return Arrays.copyOf(sizes(dimension), 2);
     }
 
     /** Flat map, recorded 3D data, and dimension metadata. Visit each child exactly once. */

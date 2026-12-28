@@ -392,7 +392,7 @@ public class GuiMapData extends ScaledScreen {
                 int id = Integer.parseInt(
                     dimension.getName()
                         .substring(3));
-                data.dimensions.put(id, MapCleaner.sizes(dimension));
+                data.dimensions.put(id, MapCleaner.deletableSizes(dimension));
             } catch (NumberFormatException e) {
                 // Not a dimension folder.
             }
@@ -779,15 +779,16 @@ public class GuiMapData extends ScaledScreen {
     /** A bar split in parts of the colors, in proportion to the sizes; {@code reveal} of it drawn, from the left. */
     private static void stackedBar(int x0, int y0, int x1, int y1, long[] sizes, int[] colors, double reveal) {
         Theme.fill(x0, y0, x1, y1, Theme.CONTROL);
+        int parts = Math.min(sizes.length, colors.length);
         long total = 0;
-        for (long size : sizes) {
-            total += size;
+        for (int i = 0; i < parts; i++) {
+            total += sizes[i];
         }
         if (total <= 0) {
             return;
         }
         double width = (x1 - x0) * reveal, start = 0;
-        for (int i = 0; i < sizes.length; i++) {
+        for (int i = 0; i < parts; i++) {
             double end = start + width * sizes[i] / total;
             int from = x0 + (int) Math.round(start), to = x0 + (int) Math.round(end);
             if (sizes[i] > 0) {

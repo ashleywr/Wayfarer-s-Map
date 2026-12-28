@@ -119,6 +119,7 @@ public final class StorageChecks {
         Files.write(dim.resolve("r.0.0.png"), new byte[11]);
         Files.write(columns.resolve("r.0.0.dat"), new byte[13]);
         check(Arrays.equals(MapCleaner.sizes(dim.toFile()), new long[] { 11, 13, 7 }));
+        check(Arrays.equals(MapCleaner.deletableSizes(dim.toFile()), new long[] { 11, 13 }));
         File localMap = world.resolve("map-id.txt")
             .toFile();
         UUID previous = WorldIdentity.readOrCreate(localMap);
@@ -126,6 +127,8 @@ public final class StorageChecks {
         UUID next = WorldIdentity.readOrCreate(localMap);
         check(next != null && !next.equals(previous));
         check(cleaner.deleteAll(world.toFile(), true) == 13 && !Files.exists(columns));
+        check(Arrays.equals(MapCleaner.deletableSizes(dim.toFile()), new long[] { 0, 0 }));
+        check(Arrays.equals(MapCleaner.sizes(dim.toFile()), new long[] { 0, 0, 7 }));
         check(next.equals(WorldIdentity.readOrCreate(localMap)));
         check(cleaner.failures() == 0 && Files.exists(info) && Files.exists(outside));
         try {

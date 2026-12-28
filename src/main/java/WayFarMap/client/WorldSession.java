@@ -5,6 +5,7 @@ import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.world.World;
 
 import WayFarMap.Config;
+import WayFarMap.client.gui.GuiItemPicker;
 import WayFarMap.client.gui.GuiWorldMap;
 import WayFarMap.client.integration.ClaimsLayer;
 import WayFarMap.client.integration.Mods;
@@ -58,6 +59,7 @@ public final class WorldSession {
         events.onLeave(ProspectingLayer::reset);
         events.onLeave(() -> { if (Mods.isClaimsAvailable()) ClaimsLayer.reset(); });
         events.onLeave(() -> { if (Mods.isOpisAvailable()) OpisLayer.reset(); });
+        events.onLeave(GuiItemPicker::resetItems);
         events.onLeave(GuiWorldMap::leaveWorld);
     }
 

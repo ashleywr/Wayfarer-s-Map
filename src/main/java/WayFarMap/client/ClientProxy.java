@@ -9,6 +9,7 @@ import net.minecraftforge.common.MinecraftForge;
 import WayFarMap.CommonProxy;
 import WayFarMap.Config;
 import WayFarMap.Development;
+import WayFarMap.client.gui.GuiItemPicker;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.integration.ChargersLayer;
 import WayFarMap.client.integration.ClaimsLayer;
@@ -75,6 +76,7 @@ public class ClientProxy extends CommonProxy {
                 .registerReloadListener(reloaded -> MinimapRenderer.onResourcesReloaded());
             // Resource packs can change the mod's translations.
             ((IReloadableResourceManager) resourceManager).registerReloadListener(reloaded -> Lang.reload());
+            ((IReloadableResourceManager) resourceManager).registerReloadListener(reloaded -> GuiItemPicker.resetItems());
             // Resource packs can add themes and change the built-in ones (their colors and pictures); the
             // CustomThemes folder is read with them.
             ((IReloadableResourceManager) resourceManager).registerReloadListener(reloaded -> Theme.reload());

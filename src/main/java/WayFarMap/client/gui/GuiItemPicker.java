@@ -1,6 +1,7 @@
 package WayFarMap.client.gui;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
@@ -50,9 +51,13 @@ public class GuiItemPicker extends ScaledScreen {
     /** How much lower the search and the grid are than under a plain title: room for the header. */
     private static final int SEARCH_DOWN = WindowHeader.HEIGHT - 12;
 
-    /** All item stacks, built once per game session (it can be large in modpacks). */
-    private static List<ItemStack> allStacks;
-    private static List<String> allNames;
+    private static final int ITEMS_PER_TICK = 200;
+    private static final List<ItemStack> allStacks = new ArrayList<>();
+    private static final List<String> allNames = new ArrayList<>();
+    private static final List<ItemStack> variants = new ArrayList<>();
+    private static Iterator<?> registry;
+    private static int nextVariant;
+    private static String language;
 
     private final GuiScreen parent;
     private final Callback callback;
@@ -78,47 +83,64 @@ public class GuiItemPicker extends ScaledScreen {
         return symbolsTab ? filteredSymbols.size() : filtered.size();
     }
 
-    @SuppressWarnings("unchecked")
-    private static void buildItemList() {
-        if (allStacks != null) {
-            return;
-        }
-        allStacks = new ArrayList<>();
-        allNames = new ArrayList<>();
-        for (Object o : GameData.getItemRegistry()) {
-            Item item = (Item) o;
-            List<ItemStack> subItems = new ArrayList<>();
-            try {
-                item.getSubItems(item, item.getCreativeTab(), subItems);
-            } catch (Throwable ignored) {}
-            if (subItems.isEmpty()) {
-                subItems.add(new ItemStack(item));
-            }
-            for (ItemStack stack : subItems) {
-                if (stack == null || stack.getItem() == null || ItemSprites.isUndrawable(stack)) {
-                    continue;
+    public static void resetItems() {
+        language = null;
+        registry = null;
+        variants.clear();
+        allNames.clear();
+        allStacks.clear();
+        nextVariant = 0;
+    }
+
+    private boolean prepareIndex() {
+        String current = mc.gameSettings.language + "/" + Lang.code();
+        if (current.equals(language)) return false;
+        resetItems();
+        registry = GameData.getItemRegistry().iterator();
+        language = current;
+        return true;
+    }
+
+    /** Even a single mod item may supply thousands of variants. Resume inside that list as well. */
+    private void indexItems() {
+        if (registry == null) return;
+        String query = search.getText().trim().toLowerCase(Locale.ROOT);
+        for (int i = 0; i < ITEMS_PER_TICK; i++) {
+            if (nextVariant >= variants.size()) {
+                variants.clear();
+                nextVariant = 0;
+                if (!registry.hasNext()) {
+                    registry = null;
+                    return;
                 }
-                String name;
+                Item item = (Item) registry.next();
+                if (item == null) continue;
                 try {
-                    name = stack.getDisplayName();
-                } catch (Throwable t) {
-                    name = String.valueOf(
-                        GameData.getItemRegistry()
-                            .getNameForObject(item));
+                    item.getSubItems(item, item.getCreativeTab(), variants);
+                } catch (RuntimeException | LinkageError ignored) {
+                    variants.clear();
                 }
-                allStacks.add(stack);
-                allNames.add(
-                    (name + " "
-                        + GameData.getItemRegistry()
-                            .getNameForObject(item))
-                        .toLowerCase(Locale.ROOT));
+                if (variants.isEmpty()) variants.add(new ItemStack(item));
             }
+            ItemStack stack = variants.get(nextVariant++);
+            if (stack == null || stack.getItem() == null || ItemSprites.isUndrawable(stack)) continue;
+            String id = String.valueOf(GameData.getItemRegistry().getNameForObject(stack.getItem()));
+            String name;
+            try {
+                name = stack.getDisplayName();
+            } catch (RuntimeException | LinkageError failure) {
+                name = id;
+            }
+            String text = (name + " " + id).toLowerCase(Locale.ROOT);
+            allStacks.add(stack);
+            allNames.add(text);
+            if (query.isEmpty() || text.contains(query)) filtered.add(stack);
         }
     }
 
     @Override
     public void initGui() {
-        buildItemList();
+        prepareIndex();
         Keyboard.enableRepeatEvents(true);
         columns = Math.max(4, Math.min(24, (width - 40) / CELL));
         rows = Math.max(3, (height - 90 - SEARCH_DOWN) / CELL);
@@ -201,6 +223,8 @@ public class GuiItemPicker extends ScaledScreen {
     @Override
     public void updateScreen() {
         search.updateCursorCounter();
+        if (prepareIndex()) applyFilter();
+        if (!symbolsTab) indexItems();
     }
 
     @Override
@@ -280,7 +304,7 @@ public class GuiItemPicker extends ScaledScreen {
             Lang.format("wayfarmap.gui.pick_icon_title"),
             Lang.format("wayfarmap.gui.pick_icon_hint"),
             Theme.TEXT_MUTED,
-            String.valueOf(count()));
+            String.valueOf(count()) + (!symbolsTab && registry != null ? "…" : ""));
         itemsTab.active = !symbolsTab;
         symbolsTabButton.active = symbolsTab;
         search.drawTextBox();

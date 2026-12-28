@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "Client-side minimap and fullscreen world map in the style of FTB Chunks (map only, no chunk claiming).",
+		"description": "Minimap, 2D and 3D world maps, waypoints and image export. Optional server support enables area mapping and team sharing with ServerUtilities.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "https://github.com/evgengoldwar/Wayfarer-s-Map",

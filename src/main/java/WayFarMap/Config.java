@@ -1943,7 +1943,7 @@ public class Config {
         bool(
             c,
             "shareMapWithEveryone",
-            "Server only: share the map with every player on the server, whatever their ServerUtilities team (or with "
+            "Server only, requires ServerUtilities. Share the map with everyone, whatever their team (or with "
                 + "none). Only the map: waypoints shared with the team stay within the team. Takes effect after a "
                 + "restart.",
             false,

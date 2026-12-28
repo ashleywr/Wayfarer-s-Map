@@ -49,15 +49,14 @@ It is **client-side**: the map is built from the chunks your client loads, so it
 
 ### 🧊 3D map
 
-An isometric view of the world in the style of **Dynmap HD**, ray-traced from the real blocks:
+The 3D map builds meshes from the blocks you explored. Background workers prepare the geometry and the game draws it from vertex buffers.
 
 - Block textures with resource packs and mods, biome-tinted grass, leaves and water, sky light and torch light, shade under trees.
 - Water as one body — shallows show the floor, depth fades to blue.
 - Blocks the game draws specially — **Chisel connected textures, chests, signs, modded machines, GregTech pipes and cables**, crops, beds, rails, redstone — are captured from the game's own renderer, so they look exactly like in game.
-- A day **and** a night version of every tile, with a smooth transition.
-- Hold `Q` / `E` to turn the camera smoothly all the way around and `W` / `S` to tilt it, so buildings can be looked at from any angle. `R` brings back the nearest of the four standard views. The free view draws the explored blocks live; mobs show only in the standard views. `C` (or the button on the right) cuts the map open at a height and takes it apart one block layer at a time, down into caves and ores; with "Keep whole chunks" on, every block down to the bottom of the world is kept for it. The **compass** in the upper left shows the four cardinal directions. The red needle points north.
-- Pick a quality of **8, 16, 32 or 64 px per block**.
-- Tiles render in background threads, nearest first; far zoom levels are cached on disk.
+- Day and night lighting follows the world time. You can also choose a fixed lighting mode.
+- Hold `Q` / `E` to turn the camera smoothly all the way around and `W` / `S` to tilt it, so buildings can be looked at from any angle. `R` brings back the nearest of the four standard views. `C` (or the button on the right) cuts the map open at a height and takes it apart one block layer at a time, down into caves and ores; with "Keep whole chunks" on, every block down to the bottom of the world is kept for it. The **compass** in the upper left shows the four cardinal directions. The red needle points north.
+- Nearby chunks use detailed meshes. At a distance the map uses a smaller representation built from saved block columns.
 
 ### 📍 Waypoints
 
@@ -104,10 +103,14 @@ All integrations are **optional** — buttons appear only when the mod is instal
 With the mod on the **server** together with **ServerUtilities**, every team shares one map:
 
 - 🔄 Join a team and your whole explored map (all dimensions and cave layers) syncs in the background — and you receive the team's.
-- 🕒 Every chunk is timestamped, so the **most recently mapped** version always wins when maps merge.
+- 🕒 Newer observations update explored columns. Columns missing from a partial observation keep their earlier data.
 - 🌍 Dimensions your team explored are browsable right away — without visiting them.
 - 🧑‍🤝‍🧑 **Teammates are always visible** on the map and 2D minimap, even far away or in another dimension; click one in the team list to jump to them.
-- 🔒 Without a team, your map stays yours only. Servers without the mod keep working as before.
+- 🔒 By default, players outside a team keep a private map. Servers without the mod keep working as before.
+
+With ServerUtilities installed, set `shareMapWithEveryone=true` in `server.cfg` and restart to share the map with all players. Shared waypoints remain private to the team. By default, `mergeTeamMapsIntoShared` copies existing team maps into the common map and keeps the originals. Disable it before the first restart to start the common map empty.
+
+When both sides support protocol 6, the server identifies the world with `<world>/wayfarmap/world-id.txt`. A changed server address can reuse your map, and a fresh world at the same address gets a separate folder. The client keeps the folder index in `wayfarmap/multiplayer/worlds.json`. Each local account folder has a separate download history. The server advances it after the client confirms the files were saved.
 
 ### `/wf chunkload`
 
@@ -179,7 +182,9 @@ Every option is available in game from the **gear button** on the world map, gro
 
 ```
 .minecraft/wayfarmap/<singleplayer|multiplayer>/<world or server>/player-<UUID>/
-├── waypoints.json
+├── waypoints.json         # personal waypoints, groups and pending shared deletions
+├── team-waypoints.json    # local copy of teammates’ waypoints
+├── map-id.txt             # local map identity for protocol 6
 ├── ae2_wireless.json      # AE2 wireless access points seen without the mod on the server
 ├── chargers.json          # wireless chargers you have seen
 ├── drones.json            # drone centres you have seen
@@ -189,7 +194,7 @@ Every option is available in game from the **gear button** on the world map, gro
     ├── r.X.Z.png          # 2D map regions, 512×512 blocks each
     ├── caves/<layer>/     # cave layers
     ├── blocks/r.X.Z.wfb   # recorded blocks for the 3D map
-    └── iso/               # cached 3D tiles
+    └── columns/c.X.Z.wfc  # rebuildable 3D column cache
 ```
 
 Each account has its own map and waypoints, so several accounts on one PC never see each other's exploration. The team map is kept on the server in `<world>/wayfarmap/teams/<team>/`.
@@ -210,7 +215,9 @@ cd Wayfarer-s-Map
 
 The jar is written to `build/libs/`. Run `./gradlew spotlessApply` before committing to format the code.
 
-To gather textures for more map icons, run `/wfmobtexturesmissing [mod/name filter]` in game. It saves a ZIP in `wayfarmap/dumps/` for mobs without a ready-made icon. Use `/wfmobtextures` for the full texture dump.
+Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups and packet formats without starting Minecraft. The developer tools live in `src/dev` and are excluded from the release JAR. Use `./gradlew devClasses` to compile them, or `./gradlew -PwayfarerDev=true -Dwayfarmap.devStress=true runClient` to run with the stress and dump commands. The 3D benchmark uses `-Dwayfarmap.bench3d=true` and F9.
+
+To gather textures for more map icons in a development run, use `/wfmobtexturesmissing [mod/name filter]` in game. It saves a ZIP in `wayfarmap/dumps/` for mobs without a ready-made icon. Use `/wfmobtextures` for the full texture dump.
 
 ## 🤝 Contributing
 

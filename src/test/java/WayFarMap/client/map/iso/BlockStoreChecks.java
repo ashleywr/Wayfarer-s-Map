@@ -1,6 +1,13 @@
 package WayFarMap.client.map.iso;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.util.Arrays;
+import java.util.zip.DeflaterOutputStream;
+import java.util.zip.InflaterInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -23,6 +30,13 @@ public final class BlockStoreChecks {
         ore.metas[0] = 8016;
         if (old.signature() == ore.signature() || old.quietSignature() == ore.quietSignature()
             || old.onlyNoiseChanged(ore) || old.changedBox(ore).length != 6) throw new AssertionError();
+
+        legacy(root.resolve("legacy"), air);
+        checksum(ore);
+        MemoryBudget.export(true);
+        if (MemoryBudget.share(32L << 20) != 16L << 20) throw new AssertionError();
+        MemoryBudget.export(false);
+        if (MemoryBudget.share(32L << 20) != 32L << 20) throw new AssertionError();
 
         Path file = root.resolve("blocks/r.0.0.wfb");
         BlockStore store = open(root);
@@ -53,6 +67,65 @@ public final class BlockStoreChecks {
         if (file.getParent().toFile().list((dir, name) -> name.contains(".bad-")).length != 1) {
             throw new AssertionError();
         }
+    }
+
+    private static void checksum(ChunkBlocks ore) throws Exception {
+        byte[] packed = ore.encode();
+        int[] remap = new int[65536];
+        remap[241] = 501;
+        ChunkBlocks moved = ChunkBlocks.decode(packed, remap);
+        if (moved.legacyMetadata || moved.state(0) != (501 | 8016 << 16)) throw new AssertionError();
+        ByteArrayOutputStream raw = new ByteArrayOutputStream();
+        try (InflaterInputStream in = new InflaterInputStream(new ByteArrayInputStream(packed))) {
+            for (int value; (value = in.read()) != -1;) raw.write(value);
+        }
+        byte[] bad = raw.toByteArray();
+        bad[bad.length - 10] ^= 1;
+        ByteArrayOutputStream corrupt = new ByteArrayOutputStream();
+        try (DeflaterOutputStream out = new DeflaterOutputStream(corrupt)) {
+            out.write(bad);
+        }
+        try {
+            ChunkBlocks.decode(corrupt.toByteArray());
+            throw new AssertionError("Corruption with a valid zlib trailer accepted");
+        } catch (IOException expected) {
+            if (!expected.getMessage().contains("checksum")) throw expected;
+        }
+    }
+
+    private static void legacy(Path root, ChunkBlocks air) throws Exception {
+        byte[] packed = null;
+        for (int version = 1; version <= 4; version++) {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            try (DataOutputStream out = new DataOutputStream(new DeflaterOutputStream(data))) {
+                out.writeByte(version);
+                out.writeShort(1);
+                out.writeShort(1);
+                out.write(new byte[256 * 13]);
+                if (version > 1) out.writeLong(0);
+            }
+            packed = data.toByteArray();
+            if (!ChunkBlocks.decode(packed).legacyMetadata) throw new AssertionError();
+        }
+        Path file = Files.createDirectories(root.resolve("blocks")).resolve("r.0.0.wfb");
+        try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(file))) {
+            out.writeInt(0x57464231);
+            out.writeLong(1);
+            out.writeShort(1);
+            out.writeShort(1);
+            out.writeInt(packed.length);
+            out.write(new byte[1023 * 16]);
+            out.write(packed);
+        }
+        byte[] original = Files.readAllBytes(file);
+        BlockStore store = open(root);
+        if (!store.chunk(0, 0).legacyMetadata) throw new AssertionError();
+        store.put(1, 0, air, new long[7], null);
+        store.save();
+        if (!Arrays.equals(original, Files.readAllBytes(file.resolveSibling("r.0.0.wfb.v1.bak"))))
+            throw new AssertionError();
+        BlockStore restored = open(root);
+        if (!restored.chunk(0, 0).legacyMetadata || restored.chunk(1, 0).legacyMetadata) throw new AssertionError();
     }
 
     private static void pipeline(BlockStore store, ChunkBlocks ore) throws Exception {

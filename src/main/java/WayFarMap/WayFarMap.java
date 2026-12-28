@@ -21,7 +21,7 @@ public class WayFarMap {
     public static final String MODID = "wayfarmap";
     public static final Logger LOG = Log.LOGGER;
 
-    @SidedProxy(clientSide = "WayFarMap.ClientProxy", serverSide = "WayFarMap.CommonProxy")
+    @SidedProxy(clientSide = "WayFarMap.client.ClientProxy", serverSide = "WayFarMap.CommonProxy")
     public static CommonProxy proxy;
 
     @Mod.EventHandler

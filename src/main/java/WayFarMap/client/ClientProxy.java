@@ -1,4 +1,4 @@
-package WayFarMap;
+package WayFarMap.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IReloadableResourceManager;
@@ -6,19 +6,7 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 
-import WayFarMap.client.AllBlocksTest;
-import WayFarMap.client.KeyHandler;
-import WayFarMap.client.Lang;
-import WayFarMap.client.MapModelRenderer;
-import WayFarMap.client.MinimapRenderer;
-import WayFarMap.client.MobIconDump;
-import WayFarMap.client.MobMapIcons;
-import WayFarMap.client.MobTextureDump;
-import WayFarMap.client.PerfTicks;
-import WayFarMap.client.PlayerTrail;
-import WayFarMap.client.Teleport;
-import WayFarMap.client.UpdateChecker;
-import WayFarMap.client.WorldCleanup;
+import WayFarMap.CommonProxy;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.integration.ChargersLayer;
 import WayFarMap.client.integration.ClaimsLayer;

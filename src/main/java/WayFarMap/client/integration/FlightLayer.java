@@ -2,10 +2,6 @@ package WayFarMap.client.integration;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,6 +27,8 @@ import com.google.gson.GsonBuilder;
 
 import WayFarMap.Config;
 import WayFarMap.WayFarMap;
+import WayFarMap.io.JsonFile;
+import WayFarMap.io.SafeFile;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
 import WayFarMap.client.map.MapManager;
@@ -105,6 +103,7 @@ public final class FlightLayer implements MachineScanner.Layer {
     private String asked;
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
     private File worldDirectory;
+    private boolean readOnly;
     private boolean inWorld, dirty;
     private long dirtySince;
 
@@ -378,31 +377,27 @@ public final class FlightLayer implements MachineScanner.Layer {
     private void load() {
         seen.clear();
         File file = new File(worldDirectory, FILE_NAME);
-        if (file.isFile()) {
-            try (Reader in = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
-                Saved saved = GSON.fromJson(in, Saved.class);
-                if (saved != null && saved.machines != null) {
-                    for (Saved.Entry e : saved.machines) {
-                        if (e == null) {
-                            continue;
-                        }
-                        int kind = "spire".equals(e.kind) ? FlightZones.KIND_SPIRE : FlightZones.KIND_MAGLEV;
-                        Seen point = seenAt(e.dimension, kind, e.x, e.y, e.z);
-                        point.tier = e.tier;
-                        point.powered = e.powered == 0 || e.powered == 1 ? e.powered : -1;
-                        point.active = e.active;
-                        point.working = e.working;
-                    }
+        SafeFile.Loaded<Saved> loaded = JsonFile.load(file, GSON, Saved.class);
+        readOnly = !loaded.writable();
+        Saved saved = loaded.value;
+        if (saved != null && saved.machines != null) {
+            for (Saved.Entry e : saved.machines) {
+                if (e == null) {
+                    continue;
                 }
-            } catch (IOException | RuntimeException e) {
-                WayFarMap.LOG.warn("Could not read " + file, e);
+                int kind = "spire".equals(e.kind) ? FlightZones.KIND_SPIRE : FlightZones.KIND_MAGLEV;
+                Seen point = seenAt(e.dimension, kind, e.x, e.y, e.z);
+                point.tier = e.tier;
+                point.powered = e.powered == 0 || e.powered == 1 ? e.powered : -1;
+                point.active = e.active;
+                point.working = e.working;
             }
         }
         dirty = false;
     }
 
     private void saveNow() {
-        if (!dirty || worldDirectory == null) {
+        if (!dirty || readOnly || worldDirectory == null) {
             return;
         }
         dirty = false;
@@ -426,15 +421,10 @@ public final class FlightLayer implements MachineScanner.Layer {
         File file = new File(worldDirectory, FILE_NAME);
         String content = GSON.toJson(saved);
         WRITER.execute(() -> {
-            File tmp = new File(file.getPath() + ".tmp");
-            try (Writer out = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8)) {
-                out.write(content);
+            try {
+                JsonFile.write(file, content);
             } catch (IOException e) {
                 WayFarMap.LOG.warn("Could not write " + file, e);
-                return;
-            }
-            if (!(file.delete() || !file.exists()) || !tmp.renameTo(file)) {
-                WayFarMap.LOG.warn("Could not replace " + file);
             }
         });
     }

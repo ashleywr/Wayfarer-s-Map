@@ -2316,6 +2316,9 @@ final class BlockModels {
                     net.minecraft.util.ResourceLocation location = new net.minecraft.util.ResourceLocation(
                         names[t].substring(TEXTURE.length()));
                     texture = manager.getTexture(location);
+                    if (texture == null && location.getResourcePath().startsWith("skins/")) {
+                        texture = manager.getTexture(net.minecraft.client.entity.AbstractClientPlayer.locationStevePng);
+                    }
                 } catch (RuntimeException e) {
                     texture = null;
                 }
@@ -2356,6 +2359,9 @@ final class BlockModels {
             try {
                 net.minecraft.util.ResourceLocation location = new net.minecraft.util.ResourceLocation(
                     name.substring(TEXTURE.length()));
+                if (location.getResourcePath().startsWith("skins/")) {
+                    location = net.minecraft.client.entity.AbstractClientPlayer.locationStevePng;
+                }
                 if (manager.getTexture(location) == null) {
                     manager.bindTexture(location);
                     loaded = true;

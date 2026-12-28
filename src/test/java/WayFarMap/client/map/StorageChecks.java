@@ -11,6 +11,7 @@ import java.util.concurrent.Future;
 
 import WayFarMap.client.map.iso.BlockStoreChecks;
 import WayFarMap.client.waypoint.WaypointChecks;
+import WayFarMap.io.AsyncLog;
 import WayFarMap.io.SafeFile;
 import WayFarMap.share.ChunkCodecChecks;
 import WayFarMap.share.ChunkSetChecks;
@@ -27,6 +28,7 @@ public final class StorageChecks {
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
             replacement(root);
+            diagnostics(root);
             WaypointChecks.run(root);
             regions(root, worker);
             BlockStoreChecks.run(root);
@@ -42,6 +44,22 @@ public final class StorageChecks {
                     Files.delete(path);
                 }
             }
+        }
+    }
+
+    private static void diagnostics(Path root) throws IOException {
+        Path directory = root.resolve("logs");
+        AsyncLog log = new AsyncLog("view");
+        File last = null;
+        for (int i = 0; i < 7; i++) {
+            last = log.open(directory.toFile());
+            log.offer("Снимок " + i);
+            log.close();
+            log.offer("closed");
+            check(Files.readAllLines(last.toPath()).equals(java.util.Collections.singletonList("Снимок " + i)));
+        }
+        try (java.util.stream.Stream<Path> files = Files.list(directory)) {
+            check(files.count() == 5);
         }
     }
 

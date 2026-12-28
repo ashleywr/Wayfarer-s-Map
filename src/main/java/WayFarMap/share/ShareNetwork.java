@@ -75,6 +75,8 @@ public final class ShareNetwork {
         channel.registerMessage(SavedScanToServer.class, SavedScan.class, 19, Side.SERVER);
         channel.registerMessage(SavedScanToClient.class, SavedScan.class, 20, Side.CLIENT);
         channel.registerMessage(PollutionToClient.class, PollutionData.class, 21, Side.CLIENT);
+        channel.registerMessage(MapTransfer.Server.class, MapTransfer.class, 22, Side.SERVER);
+        channel.registerMessage(MapTransfer.Client.class, MapTransfer.class, 23, Side.CLIENT);
     }
 
     public static void sendToServer(IMessage message) {
@@ -172,6 +174,17 @@ public final class ShareNetwork {
          * and compressing it once instead of once per teammate spares the server's tick.
          */
         private byte[] encoded;
+        public boolean extended;
+        public long serial, stamp;
+        public int sequence;
+
+        public Chunks transfer(long round, int part, long highest) {
+            extended = true;
+            serial = round;
+            sequence = part;
+            stamp = highest;
+            return this;
+        }
 
         public Chunks() {}
 
@@ -193,9 +206,16 @@ public final class ShareNetwork {
             dimension = buf.readInt();
             backfill = buf.readBoolean();
             int size = buf.readInt();
-            if (size <= 0 || size > ChunkCodec.MAX_PACKED || size != buf.readableBytes()) return;
+            if (size <= 0 || size > ChunkCodec.MAX_PACKED) return;
+            extended = buf.readableBytes() == size + 20;
+            if (!extended && buf.readableBytes() != size) return;
             encoded = new byte[size];
             buf.readBytes(encoded);
+            if (extended) {
+                serial = buf.readLong();
+                sequence = buf.readInt();
+                stamp = buf.readLong();
+            }
         }
 
         int packedSize() {
@@ -218,6 +238,11 @@ public final class ShareNetwork {
             buf.writeBoolean(backfill);
             buf.writeInt(data.length);
             buf.writeBytes(data);
+            if (extended) {
+                buf.writeLong(serial);
+                buf.writeInt(sequence);
+                buf.writeLong(stamp);
+            }
         }
     }
 

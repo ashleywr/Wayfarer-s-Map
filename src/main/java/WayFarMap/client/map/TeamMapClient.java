@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -22,7 +23,9 @@ import WayFarMap.Log;
 import WayFarMap.client.TeamMates;
 import WayFarMap.client.waypoint.TeamWaypoints;
 import WayFarMap.io.SafeFile;
+import WayFarMap.io.WorldIdentity;
 import WayFarMap.share.ChunkRecord;
+import WayFarMap.share.MapTransfer;
 import WayFarMap.share.ShareNetwork;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -73,6 +76,10 @@ public final class TeamMapClient {
             return size() > SENT_MEMORY;
         }
     };
+    private boolean modern, ready;
+    private UUID mapId;
+    private MapReceipt receipt;
+    private long nextReady, nextSave;
     private boolean helloSent;
     private boolean serverShares;
     /**
@@ -107,6 +114,10 @@ public final class TeamMapClient {
             // Left the server: start over on the next one.
             if (helloSent || serverShares) {
                 helloSent = false;
+                modern = ready = false;
+                mapId = null;
+                nextReady = 0;
+                receipt = null;
                 serverShares = false;
                 team = "";
                 waypointTeam = "";
@@ -139,19 +150,56 @@ public final class TeamMapClient {
                 TeamMates.INSTANCE.update(((ShareNetwork.Teammates) message).mates);
             } else if (message instanceof ShareNetwork.Waypoints) {
                 TeamWaypoints.INSTANCE.receive((ShareNetwork.Waypoints) message);
-            } else if (message instanceof ShareNetwork.Chunks && Config.shareMapWithTeam) {
+            } else if (message instanceof MapTransfer && modern && isActive()) {
+                MapTransfer transfer = (MapTransfer) message;
+                if (transfer.kind == MapTransfer.READY && transfer.mapId.equals(mapId)) ready = true;
+                if (transfer.kind == MapTransfer.CHECKPOINT && receipt != null && receipt.serial == transfer.serial
+                    && receipt.dimension == transfer.dimension) receipt.finish(transfer.count, transfer.stamp);
+            } else if (message instanceof ShareNetwork.Chunks && isActive()) {
                 ShareNetwork.Chunks chunks = (ShareNetwork.Chunks) message;
+                MapReceipt tracking = null;
+                if (chunks.extended && chunks.serial != 0) {
+                    if (!modern) continue;
+                    if (chunks.sequence == 0) {
+                        receipt = new MapReceipt(chunks.serial, chunks.dimension);
+                        incoming.removeIf(queued -> queued[2] != null);
+                    }
+                    if (receipt == null || receipt.serial != chunks.serial || receipt.dimension != chunks.dimension
+                        || !receipt.accept(chunks.sequence, chunks.records.size())) continue;
+                    tracking = receipt;
+                }
                 for (ChunkRecord record : chunks.records) {
-                    incoming.add(new Object[] { chunks.dimension, record });
+                    incoming.add(new Object[] { chunks.dimension, record, tracking });
                 }
             }
         }
         TeamWaypoints.INSTANCE.tick();
-        if (backfill == null && isActive()) {
+        if (!isActive()) {
+            ready = false;
+            receipt = null;
+            nextReady = 0;
+            incoming.clear();
+            outgoing.clear();
+            if (backfill != null) stopBackfill();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (modern && !ready) {
+            File directory = MapManager.INSTANCE.getWorldDirectory();
+            if (directory != null && now >= nextReady) {
+                if (mapId == null) {
+                    mapId = WorldIdentity.readOrCreate(new File(directory, "map-id.txt"));
+                    if (mapId == null) mapId = UUID.randomUUID();
+                }
+                ShareNetwork.sendToServer(MapTransfer.ready(mapId));
+                nextReady = now + 5000;
+            }
+            return;
+        }
+        if (backfill == null) {
             // Sharing was turned back on, or the world folder is ready now.
             startBackfill();
-        } else if (backfill != null && !isActive()) {
-            stopBackfill();
+
         }
 
         // Teammates' chunks: written as their regions are ready, without waiting for disk reads. By time: a burst
@@ -160,16 +208,24 @@ public final class TeamMapClient {
         int size = incoming.size();
         for (int i = 0; i < size && !incoming.isEmpty() && (i < APPLY_PER_TICK || System.nanoTime() < applyEnd); i++) {
             Object[] next = incoming.peek();
-            if (!MapManager.INSTANCE.applySharedChunk((Integer) next[0], (ChunkRecord) next[1])) {
+            if (!MapManager.INSTANCE.applySharedChunk((Integer) next[0], (ChunkRecord) next[1], (MapReceipt) next[2])) {
                 // Its region is still loading; move it to the back and go on with the others.
                 incoming.add(incoming.poll());
                 continue;
             }
+            if (next[2] != null) ((MapReceipt) next[2]).applied();
             incoming.poll();
         }
 
-        if (!isActive()) {
-            return;
+        if (receipt != null) {
+            if (receipt.stored()) {
+                ShareNetwork.sendToServer(new MapTransfer(MapTransfer.STORED, receipt.dimension, receipt.serial,
+                    receipt.stamp, receipt.count()));
+                receipt = null;
+            } else if (receipt.complete() && now >= nextSave) {
+                MapManager.INSTANCE.saveAll();
+                nextSave = now + 2000;
+            }
         }
         int budget = UPLOADS_PER_TICK;
         if (!outgoing.isEmpty()) {
@@ -186,6 +242,7 @@ public final class TeamMapClient {
     }
 
     private void onServerHello(ShareNetwork.Hello hello) {
+        modern = hello.protocol >= ShareNetwork.MAP_SYNC_PROTOCOL && hello.worldId != null;
         MapManager.INSTANCE.identify(hello.worldId);
         if (!serverShares) {
             Log.LOGGER.info("This server shares the map between team members");
@@ -199,6 +256,11 @@ public final class TeamMapClient {
         // An older server says only the team: the map goes with it.
         String mapGroup = hello.mapGroup != null ? hello.mapGroup : hello.team;
         if (!mapGroup.equals(team)) {
+            ready = false;
+            receipt = null;
+            nextReady = 0;
+            incoming.clear();
+            outgoing.clear();
             team = mapGroup;
             Log.LOGGER.info(
                 team.isEmpty() ? "Team map: not in a team"

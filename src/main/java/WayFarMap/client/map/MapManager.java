@@ -600,8 +600,12 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
      * still being read from disk; the caller tries again later.
      */
     public boolean applySharedChunk(int dimension, ChunkRecord record) {
+        return applySharedChunk(dimension, record, null);
+    }
+
+    boolean applySharedChunk(int dimension, ChunkRecord record, MapReceipt receipt) {
         if (surface == null || worldDirectory == null) {
-            return true;
+            return false;
         }
         MapDimension map, biomeMap;
         if (dimension == surface.dimensionId) {
@@ -629,6 +633,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         int localX = record.chunkX & (MapRegion.CHUNKS - 1), localZ = record.chunkZ & (MapRegion.CHUNKS - 1);
         if (region.getChunkTime(localX, localZ) >= record.time) {
             // Ours is as new or newer: keep it.
+            if (receipt != null) {
+                receipt.track(region);
+                receipt.track(plantlessRegion);
+                if (biomeMap != null) receipt.track(biomeMap.getRegion(rx, rz, false));
+            }
             FlatLog.shared(record.chunkX, record.chunkZ, "ours newer");
             return true;
         }
@@ -683,6 +692,11 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             }
         }
         FlatLog.shared(record.chunkX, record.chunkZ, "written");
+        if (receipt != null) {
+            receipt.track(region);
+            receipt.track(plantlessRegion);
+            receipt.track(biomeRegion);
+        }
         return true;
     }
 

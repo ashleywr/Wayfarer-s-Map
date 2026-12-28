@@ -108,6 +108,8 @@ public final class TeamMapServer {
     private File root;
     private UUID worldId;
     private final Set<UUID> modern = new HashSet<>();
+    private final Map<UUID, UUID> maps = new HashMap<>();
+    private long serial;
     private long lastSave;
     private int tick;
 
@@ -164,6 +166,8 @@ public final class TeamMapServer {
             try {
                 if (entry[1] instanceof ShareNetwork.Hello) {
                     onHello(player, (ShareNetwork.Hello) entry[1]);
+                } else if (entry[1] instanceof MapTransfer) {
+                    onTransfer(player, (MapTransfer) entry[1]);
                 } else if (entry[1] instanceof ShareNetwork.Waypoints) {
                     String team = knownTeams.get(player.getUniqueID());
                     if (team != null && !team.isEmpty() && waypointCapable.contains(player.getUniqueID())) {
@@ -210,6 +214,7 @@ public final class TeamMapServer {
         UUID id = event.player.getUniqueID();
         finishSync(id);
         modern.remove(id);
+        maps.remove(id);
         capable.remove(id);
         waypointCapable.remove(id);
         uploadBudget.remove(id);
@@ -239,6 +244,7 @@ public final class TeamMapServer {
         syncs.clear();
         worldId = null;
         modern.clear();
+        maps.clear();
         capable.clear();
         waypointCapable.clear();
         knownTeams.clear();
@@ -493,7 +499,27 @@ public final class TeamMapServer {
 
     // ---------------------------------------------------------------- catching up
 
+    private void onTransfer(EntityPlayerMP player, MapTransfer message) {
+        UUID id = player.getUniqueID();
+        if (!modern.contains(id) || !capable.contains(id)) return;
+        if (message.kind == MapTransfer.READY) {
+            if (maps.containsKey(id) && !maps.get(id).equals(message.mapId)) return;
+            maps.put(id, message.mapId);
+            ShareNetwork.sendTo(MapTransfer.ready(message.mapId), player);
+            startSync(player);
+        } else if (message.kind == MapTransfer.STORED) {
+            Sync sync = syncs.get(id);
+            if (sync != null && sync.waiting && sync.round == message.serial && sync.dimension == message.dimension
+                && sync.started == message.stamp && sync.parts == message.count) {
+                sync.store.setLastSync(sync.progressId, sync.dimension, sync.started);
+                sync.nextDimension();
+            }
+        }
+    }
+
     private void startSync(EntityPlayerMP player) {
+        UUID id = player.getUniqueID();
+        if (modern.contains(id) && !maps.containsKey(id)) return;
         String teamId = mapGroup(player);
         if (teamId == null) {
             return;
@@ -507,7 +533,7 @@ public final class TeamMapServer {
      */
     private void finishSync(UUID id) {
         Sync sync = syncs.remove(id);
-        if (sync != null) {
+        if (sync != null && !sync.confirm) {
             long now = System.currentTimeMillis();
             for (int dimension : sync.completed) {
                 sync.store.setLastSync(id, dimension, now);
@@ -522,7 +548,11 @@ public final class TeamMapServer {
      */
     private final class Sync {
 
-        final UUID id;
+        final UUID id, progressId;
+        final boolean confirm;
+        boolean waiting;
+        int parts;
+        long round, sentAt;
         /**
          * The player now: looked up again each step, since dying or changing dimension makes a new one (the old one
          * kept its world loaded in memory as long as the player stayed). Null once caught up.
@@ -540,6 +570,9 @@ public final class TeamMapServer {
 
         Sync(EntityPlayerMP player, TeamStore store) {
             this.id = player.getUniqueID();
+            confirm = modern.contains(id);
+            progressId = confirm ? UUID.nameUUIDFromBytes((id + "/" + maps.get(id))
+                .getBytes(java.nio.charset.StandardCharsets.US_ASCII)) : id;
             this.player = player;
             this.store = store;
         }
@@ -563,8 +596,11 @@ public final class TeamMapServer {
             }
             dimension = dimensions.poll();
             incomplete = false;
-            since = store.lastSync(player.getUniqueID(), dimension);
-            started = System.currentTimeMillis();
+            waiting = false;
+            parts = 0;
+            round = ++serial;
+            since = store.lastSync(progressId, dimension);
+            started = confirm ? store.stamp() : System.currentTimeMillis();
             List<RegionKey> keys = store.regionsNewerThan(dimension, since);
             final int rx = (int) Math.floor(player.posX) >> (4 + REGION_SHIFT);
             final int rz = (int) Math.floor(player.posZ) >> (4 + REGION_SHIFT);
@@ -589,6 +625,13 @@ public final class TeamMapServer {
             }
             if (merge != null && merge.shared == store) return;
             if (!initialized) initialize();
+            if (waiting) {
+                if (System.currentTimeMillis() - sentAt > 120_000L) {
+                    dimensions.addFirst(dimension);
+                    nextDimension();
+                }
+                return;
+            }
             if (!regions.isEmpty()) {
                 RegionKey key = regions.peek();
                 StoredRegion region = store.loaded.get(key);
@@ -608,7 +651,7 @@ public final class TeamMapServer {
                     loading = null;
                     if (region != null) {
                         for (StoredChunk chunk : region.chunks.values()) {
-                            if (chunk.received > since && !id.equals(chunk.author)) pending.add(chunk.record);
+                            if (chunk.received > since && (confirm || !id.equals(chunk.author))) pending.add(chunk.record);
                         }
                     }
                 }
@@ -618,10 +661,18 @@ public final class TeamMapServer {
                 while (part.size() < ShareNetwork.MAX_RECORDS && !pending.isEmpty()) {
                     part.add(pending.poll());
                 }
-                ShareNetwork.sendTo(new ShareNetwork.Chunks(dimension, part), player);
+                ShareNetwork.Chunks message = new ShareNetwork.Chunks(dimension, part);
+                if (confirm) message.transfer(round, parts++, started);
+                ShareNetwork.sendTo(message, player);
             }
             if (regions.isEmpty() && pending.isEmpty()) {
-                if (!incomplete) {
+                if (confirm && !incomplete && parts > 0) {
+                    waiting = true;
+                    sentAt = System.currentTimeMillis();
+                    ShareNetwork.sendTo(new MapTransfer(MapTransfer.CHECKPOINT, dimension, round, started, parts), player);
+                    return;
+                }
+                if (!confirm && !incomplete) {
                     store.setLastSync(player.getUniqueID(), dimension, started);
                     completed.add(dimension);
                 }
@@ -698,8 +749,8 @@ public final class TeamMapServer {
             StoredRegion current = shared.loaded.putIfAbsent(key, destination);
             if (current != null) destination = current;
             if (destination.noSave) throw new IllegalStateException("Read-only shared region");
-            long now = System.currentTimeMillis();
             for (Map.Entry<Integer, StoredChunk> item : source.chunks.entrySet()) {
+                long now = shared.stamp();
                 StoredChunk mine = destination.chunks.get(item.getKey());
                 StoredChunk theirs = item.getValue();
                 if (mine == null || mine.record.time < theirs.record.time) {
@@ -824,7 +875,7 @@ public final class TeamMapServer {
                 return false;
             }
             if (existing != null) record.fillGaps(existing.record);
-            long received = System.currentTimeMillis();
+            long received = stamp();
             region.chunks.put(index, new StoredChunk(record, author, received));
             region.newest = Math.max(region.newest, received);
             region.dirty = true;
@@ -936,6 +987,14 @@ public final class TeamMapServer {
                 }
             }
             return keys;
+        }
+
+        long stamp() {
+            NBTTagCompound syncs = lastSyncs();
+            long next = Math.max(System.currentTimeMillis(), syncs.getLong("stamp") + 1);
+            syncs.setLong("stamp", next);
+            lastSyncsDirty = true;
+            return next;
         }
 
         long lastSync(UUID player, int dimension) {

@@ -689,6 +689,14 @@ public class MapRegion implements PixelSource {
         return isSaveDirty() && unsavedSince != 0 ? System.currentTimeMillis() - unsavedSince : 0;
     }
 
+    long revision() {
+        return revision;
+    }
+
+    boolean stored(long target) {
+        return !noSave() && savedRevision >= target;
+    }
+
     public boolean isSaveDirty() {
         return revision != savedRevision;
     }

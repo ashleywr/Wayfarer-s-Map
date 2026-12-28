@@ -13,6 +13,8 @@ final class RequestLimits {
     private static final int BYTES_PER_SECOND = 1024 * 1024;
     enum Kind {
         HELLO(1, 5),
+        MAP_READY(4, 5),
+        STORED(40, 1),
         POLLUTION(1, 1),
         MACHINE(16, 1),
         WAYPOINTS(80, 1),

@@ -68,7 +68,7 @@ public final class UpdateChecker {
         }
         Minecraft mc = Minecraft.getMinecraft();
         boolean inWorld = mc.theWorld != null && mc.thePlayer != null;
-        if (inWorld && !wasInWorld && Config.updateCheck != OFF) {
+        if (inWorld && !wasInWorld && Config.updateCheck.get() != OFF) {
             // A world joined (a change of dimension keeps a world all along).
             start();
             countdown = DELAY_TICKS;
@@ -89,7 +89,7 @@ public final class UpdateChecker {
             return;
         }
         countdown = -1;
-        if (latest != null && Config.updateCheck != OFF) {
+        if (latest != null && Config.updateCheck.get() != OFF) {
             tell(mc);
         }
     }
@@ -198,7 +198,7 @@ public final class UpdateChecker {
             say(mc, line);
             return;
         }
-        if (Config.updateCheck != ALWAYS) {
+        if (Config.updateCheck.get() != ALWAYS) {
             return;
         }
         String details = Lang.format("wayfarmap.update.full", installed) + "\n"

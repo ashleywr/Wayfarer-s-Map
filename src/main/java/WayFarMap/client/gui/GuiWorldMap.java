@@ -293,7 +293,7 @@ public class GuiWorldMap extends ScaledScreen {
             // the player), or at the player.
             initialized = true;
             MapManager.INSTANCE.stopViewing();
-            if (Config.mapFollowPlayer || !restoreView()) {
+            if (Config.mapFollowPlayer.get() || !restoreView()) {
                 centerOn(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);
             }
             if (focus != null) {
@@ -309,7 +309,7 @@ public class GuiWorldMap extends ScaledScreen {
         }
         lastFrameNanos = System.nanoTime();
         buttonList.clear();
-        builtLayout = Config.mapButtonLayout;
+        builtLayout = Config.mapButtonLayout.get();
         builtOpis = Mods.isOpisAllowed();
         addonsButton = null;
         layerButtons.clear();
@@ -370,7 +370,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** The classic layout ({@link Config#MAP_LAYOUT_CLASSIC}). */
     private static boolean classic() {
-        return Config.mapButtonLayout == Config.MAP_LAYOUT_CLASSIC;
+        return Config.mapButtonLayout.get() == Config.MAP_LAYOUT_CLASSIC;
     }
 
     /**
@@ -1123,7 +1123,7 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private void flyTo(double x, double y, double z) {
-        camera.flyTo(x, y, z, projection(), width, height, Config.mapSmoothCamera, System.currentTimeMillis());
+        camera.flyTo(x, y, z, projection(), width, height, Config.mapSmoothCamera.get(), System.currentTimeMillis());
     }
 
     /** The search field shows up in biome view and with the ore vein or fluid layer (not in 3D). */
@@ -1365,7 +1365,7 @@ public class GuiWorldMap extends ScaledScreen {
         gridButton.tooltip = Lang.format("wayfarmap.gui.grid") + ": "
             + Lang.format(
                 Config.chunkGrid ? "wayfarmap.option.map.gridStyle." + gridStyle : "wayfarmap.option.map.caveMode.off");
-        followButton.active = Config.mapFollowPlayer;
+        followButton.active = Config.mapFollowPlayer.get();
         layoutCenterButtons();
         updateLayerButtons();
         // Mobs: highlighted while some are hidden, dim when none are shown; a dot when only hostile or only
@@ -1409,7 +1409,7 @@ public class GuiWorldMap extends ScaledScreen {
             Config.toggleFollowPlayer();
             followPaused = false;
             updateLightButtons();
-            if (Config.mapFollowPlayer) {
+            if (Config.mapFollowPlayer.get()) {
                 // Turned on: show the player now, as the map will be every time it opens.
                 showDimension(mc.theWorld.provider.dimensionId);
                 flyTo(mc.thePlayer.posX, mc.thePlayer.boundingBox.minY, mc.thePlayer.posZ);
@@ -1483,7 +1483,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** The map keeps the player in the middle: follow mode, not dragged away, in the player's dimension. */
     private boolean following() {
-        return Config.mapFollowPlayer && !followPaused
+        return Config.mapFollowPlayer.get() && !followPaused
             && !dragging
             && mc.thePlayer != null
             && !MapManager.INSTANCE.isViewingOtherDimension();
@@ -1649,12 +1649,12 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** The mod's language as the game's, if the mod has it and none was chosen yet. */
     private void guessLanguage() {
-        if (Config.modLanguage != 0 || mc.gameSettings == null || mc.gameSettings.language == null) {
+        if (Config.modLanguage.get() != 0 || mc.gameSettings == null || mc.gameSettings.language == null) {
             return;
         }
         for (int i = 0; i < Lang.CODES.length; i++) {
             if (Lang.CODES[i].equalsIgnoreCase(mc.gameSettings.language)) {
-                Config.modLanguage = i;
+                Config.modLanguage.set(i);
                 Config.save();
                 return;
             }
@@ -1749,7 +1749,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     @Override
     public void drawScaled(int mouseX, int mouseY, float partialTicks) {
-        if (builtLayout != Config.mapButtonLayout || builtOpis != Mods.isOpisAllowed()) {
+        if (builtLayout != Config.mapButtonLayout.get() || builtOpis != Mods.isOpisAllowed()) {
             // Picked in the welcome window over the map, or the server told the rights to Opis: its buttons move at
             // once.
             initGui();
@@ -2607,7 +2607,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Centers the map on the teammate, switching to their dimension if needed. */
     private void goToTeammate(TeamMates.Mate mate) {
-        followPaused = Config.mapFollowPlayer;
+        followPaused = Config.mapFollowPlayer.get();
         double[] position = TeamMates.INSTANCE.position(mate, 1f);
         if (mate.dimension != viewDimension()) {
             // Another dimension's map: no way to glide there from here.
@@ -2621,7 +2621,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Shows the waypoint in the middle of the map, switching to its dimension if it has a saved map. */
     private void centerOnWaypoint(Waypoint waypoint) {
-        followPaused = Config.mapFollowPlayer;
+        followPaused = Config.mapFollowPlayer.get();
         if (waypoint.dimension != viewDimension()) {
             if (waypoint.dimension == mc.theWorld.provider.dimensionId) {
                 showDimension(waypoint.dimension);
@@ -3673,7 +3673,7 @@ public class GuiWorldMap extends ScaledScreen {
             dragging = true;
             // Grabbing the map stops a glide where it is, and following the player until centered on them again.
             camera.flightStart = 0;
-            followPaused = Config.mapFollowPlayer;
+            followPaused = Config.mapFollowPlayer.get();
             lastRawMouseX = Mouse.getX();
             lastRawMouseY = Mouse.getY();
         }

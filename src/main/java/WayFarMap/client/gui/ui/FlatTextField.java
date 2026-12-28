@@ -48,7 +48,7 @@ public class FlatTextField extends GuiTextField {
             // Clamp into the text area so clicks anywhere in the box focus the field.
             int textY = boxY + (boxHeight - 8) / 2 + 4;
             super.mouseClicked(Math.max(boxX + 4, Math.min(boxX + boxWidth - 5, mouseX)), textY, button);
-            if (button == 1 && Config.rightClickClearsText && !getText().isEmpty()) {
+            if (button == 1 && Config.rightClickClearsText.get() && !getText().isEmpty()) {
                 setText("");
                 setFocused(true);
                 if (onCleared != null) {

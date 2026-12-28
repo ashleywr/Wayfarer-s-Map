@@ -68,24 +68,24 @@ public class Config {
      */
     public static final String[] MAP_BUTTONS = { "waypoints", "stats", "export", "addons", "follow", "light", "caves",
         "modes", "grid", "mobs", "team", "help", "about" };
-    private static final boolean[] mapButtonShown = new boolean[MAP_BUTTONS.length];
+    private static final BoolOption[] mapButtonShown = new BoolOption[MAP_BUTTONS.length];
     /**
      * Where the world map's buttons are: modern (the dimension's name on the left, view switches in the middle,
      * screens on the right, a bar of mod layers on the left of the map) or classic (screens and a mod layers menu on
      * the left, the name in the middle, view switches on the right).
      */
     public static final int MAP_LAYOUT_MODERN = 0, MAP_LAYOUT_CLASSIC = 1;
-    public static int mapButtonLayout = MAP_LAYOUT_CLASSIC;
+public static final ChoiceOption mapButtonLayout;
     /**
      * The look of the mod's screens: one of the themes of {@code Theme} (0 = graphite, the default), built in or
      * added by a resource pack or the {@code wayfarmap/CustomThemes} folder.
      */
-    public static int uiTheme = 0;
+public static final ChoiceOption uiTheme;
     /**
      * The chosen theme's name ({@link #uiTheme} is its place in the list, which changes as themes are added):
      * "graphite", "nether", or a theme's folder name in {@code CustomThemes}. Empty in a settings file from before.
      */
-    public static String uiThemeName = "";
+public static final StringOption uiThemeName;
 
     public static final int LIGHT_AUTO = 0, LIGHT_DAY = 1, LIGHT_NIGHT = 2;
     public static final int CAVES_AUTO = 0, CAVES_OFF = 1, CAVES_ON = 2;
@@ -148,11 +148,11 @@ public static final BoolOption minimapItems;
     public static final int PLAYER_MARKER_OUTLINE_COLOR = 0x000000;
     public static int playerMarkerOutlineColor = PLAYER_MARKER_OUTLINE_COLOR;
     /** Scale of the mod's screens (screen pixels per GUI pixel), independent of Minecraft's; 0 = auto. */
-    public static int uiScale = 0;
+public static final ChoiceOption uiScale;
     /** A right click on a text field of the mod's screens clears its text. */
-    public static boolean rightClickClearsText = true;
+public static final BoolOption rightClickClearsText;
     /** Language of the mod's texts, whatever the game's is: an index into {@code Lang.CODES} (0 = English). */
-    public static int modLanguage = 0;
+public static final ChoiceOption modLanguage;
 
     /** Map lighting: {@link #LIGHT_AUTO} follows the day/night cycle. */
     public static int mapLightMode = LIGHT_AUTO;
@@ -201,9 +201,9 @@ public static final BoolOption minimapItems;
     /** How opaque the grid's lines are, in percent. */
     public static int gridChunkOpacity = 20, gridRegionOpacity = 45;
     /** The world map always opens at the player instead of where it was closed. */
-    public static boolean mapFollowPlayer = false;
+public static final BoolOption mapFollowPlayer;
     /** Centering the world map on the player or a teammate glides there instead of jumping. */
-    public static boolean mapSmoothCamera = true;
+public static final BoolOption mapSmoothCamera;
     /** World map drawn in 3D, as an isometric view like Dynmap's, instead of from above. */
     public static boolean isometric = false;
     /** On the 3D map the player is drawn as its 3D model instead of the arrow. */
@@ -334,7 +334,7 @@ public static final BoolOption minimapItems;
      */
     public static boolean showItems;
     /** On joining a world, tell in the chat whether a new version is out: 0 = never, 1 = only then, 2 = always. */
-    public static int updateCheck = 2;
+public static final ChoiceOption updateCheck;
     /** Experience orbs too, as green dots. */
     public static boolean itemXpOrbs = true;
     /** Items of the same kind lying together are one icon with their count. */
@@ -485,100 +485,26 @@ public static final BoolOption minimapItems;
         tab(TAB_MAP);
         group("language");
         parent(null);
-        choice(
-            c,
-            "language",
-            "Language of the mod's texts, whatever Minecraft's is: 0 = English, 1 = Russian, 2 = Ukrainian, "
-                + "3 = Chinese.",
-            0,
-            new String[] { "en_US", "ru_RU", "uk_UA", "zh_CN" },
-            () -> modLanguage,
-            v -> modLanguage = v);
+        modLanguage = choice(c, "language", "Language of the mod's texts, whatever Minecraft's is: 0 = English, 1 = Russian, 2 = Ukrainian, " + "3 = Chinese.", 0, new String[] { "en_US", "ru_RU", "uk_UA", "zh_CN" });
         group("theme");
         parent(null);
-        choice(
-            c,
-            "theme",
-            "Look of the mod's screens: 0 = graphite, 1 = forest, 2 = nether, 3 = ocean, 4 = end, 5 = desert, "
-                + "6 = snow (light), 7 = vanilla (like Minecraft's own); higher numbers are the themes added by "
-                + "resource packs and the wayfarmap/CustomThemes folder. The theme is kept by its name (themeName).",
-            0,
-            new String[] { "graphite", "forest", "nether", "ocean", "end", "desert", "snow", "vanilla" },
-            () -> uiTheme,
-            v -> uiTheme = v);
-        add(new StringOption(
-                c,
-                "themeName",
-                "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, "
-                    + "vanilla) or the folder of a theme in .minecraft/wayfarmap/CustomThemes.",
-                "",
-                () -> uiThemeName,
-                v -> uiThemeName = v));
+        uiTheme = choice(c, "theme", "Look of the mod's screens: 0 = graphite, 1 = forest, 2 = nether, 3 = ocean, 4 = end, 5 = desert, " + "6 = snow (light), 7 = vanilla (like Minecraft's own); higher numbers are the themes added by " + "resource packs and the wayfarmap/CustomThemes folder. The theme is kept by its name (themeName).", 0, new String[] { "graphite", "forest", "nether", "ocean", "end", "desert", "snow", "vanilla" });
+        uiThemeName = add(new StringOption(c, "themeName", "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, " + "vanilla) or the folder of a theme in .minecraft/wayfarmap/CustomThemes.", "", null, null));
         OPTIONS.get(OPTIONS.size() - 1).inSettings = false;
         group("general");
         parent(null);
-        choice(
-            c,
-            "uiScale",
-            "Scale of the map and the mod's screens, independent of Minecraft's GUI scale: "
-                + "0 = auto (fits the window), 1-6 = fixed.",
-            0,
-            new String[] { "auto", "s1", "s2", "s3", "s4", "s5", "s6" },
-            () -> uiScale,
-            v -> uiScale = v);
-        bool(
-            c,
-            "rightClickClearsText",
-            "Clear a text field of the mod's screens (a search, a name) by right-clicking it.",
-            true,
-            () -> rightClickClearsText,
-            v -> rightClickClearsText = v);
-        choice(
-            c,
-            "updateCheck",
-            "On joining a world, tell in the chat whether a new version of the mod is out on GitHub: 0 = never, "
-                + "1 = only when a new one is out, 2 = always (also that this one is the latest).",
-            2,
-            new String[] { "off", "new", "always" },
-            () -> updateCheck,
-            v -> updateCheck = v);
+        uiScale = choice(c, "uiScale", "Scale of the map and the mod's screens, independent of Minecraft's GUI scale: " + "0 = auto (fits the window), 1-6 = fixed.", 0, new String[] { "auto", "s1", "s2", "s3", "s4", "s5", "s6" });
+        rightClickClearsText = bool(c, "rightClickClearsText", "Clear a text field of the mod's screens (a search, a name) by right-clicking it.", true);
+        updateCheck = choice(c, "updateCheck", "On joining a world, tell in the chat whether a new version of the mod is out on GitHub: 0 = never, " + "1 = only when a new one is out, 2 = always (also that this one is the latest).", 2, new String[] { "off", "new", "always" });
         group("navigation");
         parent(null);
-        bool(
-            c,
-            "followPlayer",
-            "The world map always opens at the player. If false, it opens where it was closed.",
-            false,
-            () -> mapFollowPlayer,
-            v -> mapFollowPlayer = v);
-        bool(
-            c,
-            "smoothCamera",
-            "Centering the map on the player or a teammate glides there instead of jumping.",
-            true,
-            () -> mapSmoothCamera,
-            v -> mapSmoothCamera = v);
+        mapFollowPlayer = bool(c, "followPlayer", "The world map always opens at the player. If false, it opens where it was closed.", false);
+        mapSmoothCamera = bool(c, "smoothCamera", "Centering the map on the player or a teammate glides there instead of jumping.", true);
         group("buttons");
-        choice(
-            c,
-            "buttonLayout",
-            "Where the world map's buttons are: 0 = modern (name on the left, view switches in the middle, mod layers "
-                + "as a bar on the left of the map), 1 = classic (screens and a mod layers menu on the left, name "
-                + "in the middle, view switches on the right).",
-            MAP_LAYOUT_CLASSIC,
-            new String[] { "modern", "classic" },
-            () -> mapButtonLayout,
-            v -> mapButtonLayout = v);
+        mapButtonLayout = choice(c, "buttonLayout", "Where the world map's buttons are: 0 = modern (name on the left, view switches in the middle, mod layers " + "as a bar on the left of the map), 1 = classic (screens and a mod layers menu on the left, name " + "in the middle, view switches on the right).", MAP_LAYOUT_CLASSIC, new String[] { "modern", "classic" });
         for (int i = 0; i < MAP_BUTTONS.length; i++) {
-            final int index = i;
-            mapButtonShown[i] = true;
-            bool(
-                c,
-                "button_" + MAP_BUTTONS[i],
-                "Show the " + MAP_BUTTONS[i] + " button on the world map.",
-                true,
-                () -> mapButtonShown[index],
-                v -> mapButtonShown[index] = v);
+            mapButtonShown[i] = bool(c, "button_" + MAP_BUTTONS[i],
+                "Show the " + MAP_BUTTONS[i] + " button on the world map.", true);
         }
         tab(TAB_MAP_2D);
         group("view");
@@ -2317,14 +2243,14 @@ public static final BoolOption minimapItems;
     public static boolean isMapButtonShown(String name) {
         for (int i = 0; i < MAP_BUTTONS.length; i++) {
             if (MAP_BUTTONS[i].equals(name)) {
-                return mapButtonShown[i];
+                return mapButtonShown[i].get();
             }
         }
         return true;
     }
 
     public static void toggleFollowPlayer() {
-        mapFollowPlayer = !mapFollowPlayer;
+        mapFollowPlayer.set(!mapFollowPlayer.get());
         save();
     }
 

@@ -507,15 +507,15 @@ public final class Theme {
         ENTRIES = themes;
         loaded = true;
         Config.setThemeChoices(ids());
-        int chosen = indexOf(Config.uiThemeName);
-        if (chosen < 0 && Config.uiThemeName.isEmpty()) {
+        int chosen = indexOf(Config.uiThemeName.get());
+        if (chosen < 0 && Config.uiThemeName.get().isEmpty()) {
             // A settings file from before themes had names: the number is one of the built-in ones.
-            chosen = Math.max(0, Math.min(NAMES.length - 1, Config.uiTheme));
+            chosen = Math.max(0, Math.min(NAMES.length - 1, Config.uiTheme.get()));
         }
         // A theme that is gone (its resource pack turned off) leaves graphite in use, and comes back with its pack.
-        Config.uiTheme = Math.max(0, chosen);
-        lastSetting = Config.uiTheme;
-        apply(Config.uiTheme, true);
+        Config.uiTheme.set(Math.max(0, chosen));
+        lastSetting = Config.uiTheme.get();
+        apply(Config.uiTheme.get(), true);
     }
 
     private static String[] ids() {
@@ -534,13 +534,13 @@ public final class Theme {
             // A theme of the CustomThemes folder was added, removed or saved: shown at once.
             reload();
         }
-        if (Config.uiTheme != lastSetting) {
+        if (Config.uiTheme.get() != lastSetting) {
             // Chosen in the settings (or the welcome window): kept by its name, which stays when themes are added.
-            lastSetting = Config.uiTheme;
-            Config.uiThemeName = id(Config.uiTheme);
+            lastSetting = Config.uiTheme.get();
+            Config.uiThemeName.set(id(Config.uiTheme.get()));
             Config.save();
         }
-        apply(Config.uiTheme);
+        apply(Config.uiTheme.get());
     }
 
     /** The color with another alpha (0-255). */

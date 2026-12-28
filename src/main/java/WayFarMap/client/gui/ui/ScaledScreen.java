@@ -103,7 +103,7 @@ public abstract class ScaledScreen extends GuiScreen {
     /** Screen pixels per GUI pixel of the mod's screens. */
     public static int factor(Minecraft mc) {
         int fit = Math.max(1, Math.min(mc.displayWidth / MIN_WIDTH, mc.displayHeight / MIN_HEIGHT));
-        return Config.uiScale > 0 ? Math.min(fit, Config.uiScale) : fit;
+        return Config.uiScale.get() > 0 ? Math.min(fit, Config.uiScale.get()) : fit;
     }
 
     /**
@@ -136,7 +136,7 @@ public abstract class ScaledScreen extends GuiScreen {
     @Override
     public void setWorldAndResolution(Minecraft mc, int width, int height) {
         appliedFactor = factor(mc);
-        appliedLanguage = Config.modLanguage;
+        appliedLanguage = Config.modLanguage.get();
         super.setWorldAndResolution(
             mc,
             (mc.displayWidth + appliedFactor - 1) / appliedFactor,
@@ -147,7 +147,7 @@ public abstract class ScaledScreen extends GuiScreen {
     public final void drawScreen(int mouseX, int mouseY, float partialTicks) {
         Theme.sync();
         int expectedWidth = (mc.displayWidth + appliedFactor - 1) / Math.max(1, appliedFactor);
-        if (factor(mc) != appliedFactor || width != expectedWidth || Config.modLanguage != appliedLanguage) {
+        if (factor(mc) != appliedFactor || width != expectedWidth || Config.modLanguage.get() != appliedLanguage) {
             // The scale option changed, the window or the mod's language: lay the screen out again.
             setWorldAndResolution(mc, 0, 0);
         }

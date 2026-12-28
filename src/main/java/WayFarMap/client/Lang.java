@@ -44,7 +44,7 @@ public final class Lang {
 
     /** The code of the language chosen in the settings, e.g. "ru_RU". */
     public static String code() {
-        return CODES[Math.max(0, Math.min(CODES.length - 1, Config.modLanguage))];
+        return CODES[Math.max(0, Math.min(CODES.length - 1, Config.modLanguage.get()))];
     }
 
     /** The key's text in the mod's language, formatted with the arguments like {@link I18n#format}. */

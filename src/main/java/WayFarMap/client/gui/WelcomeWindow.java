@@ -100,7 +100,7 @@ final class WelcomeWindow {
     /** Where things were drawn last, for the clicks: {x0, y0, x1, y1}. */
     private int[] nextRect = new int[4], backRect = new int[4], helpRect = new int[4], closeRect = new int[4],
         versionRect = new int[4];
-    private final String customTheme = Config.uiTheme >= Theme.NAMES.length ? Theme.id(Config.uiTheme) : null;
+    private final String customTheme = Config.uiTheme.get() >= Theme.NAMES.length ? Theme.id(Config.uiTheme.get()) : null;
     private final int themeCount = Theme.NAMES.length + (customTheme == null ? 0 : 1);
     private final int[][] makerRects = new int[GuiAbout.MAKERS.length][4];
     private final int[][] linkRects = new int[LINKS.length][4], dotRects = new int[PAGES][4],
@@ -129,7 +129,7 @@ final class WelcomeWindow {
     }
 
     private int theme() {
-        return Math.max(0, Math.min(themeCount - 1, Config.uiTheme));
+        return Math.max(0, Math.min(themeCount - 1, Config.uiTheme.get()));
     }
 
     /** Chooses the look of the mod's screens: this window too takes it at once. */
@@ -138,9 +138,9 @@ final class WelcomeWindow {
             i = Theme.indexOf(customTheme);
             if (i < 0) return;
         }
-        if (Config.uiTheme != i) {
-            Config.uiTheme = i;
-            Config.uiThemeName = Theme.id(i);
+        if (Config.uiTheme.get() != i) {
+            Config.uiTheme.set(i);
+            Config.uiThemeName.set(Theme.id(i));
             Config.save();
             Theme.apply(i);
         }
@@ -153,7 +153,7 @@ final class WelcomeWindow {
     /** Index into {@link #LAYOUTS} of the layout set now. */
     private static int layout() {
         for (int i = 0; i < LAYOUTS.length; i++) {
-            if ((Integer) LAYOUTS[i][0] == Config.mapButtonLayout) {
+            if ((Integer) LAYOUTS[i][0] == Config.mapButtonLayout.get()) {
                 return i;
             }
         }
@@ -163,8 +163,8 @@ final class WelcomeWindow {
     /** Chooses where the world map's buttons are (it takes them so when the map is next laid out). */
     private static void chooseLayout(int i) {
         int value = (Integer) LAYOUTS[i][0];
-        if (Config.mapButtonLayout != value) {
-            Config.mapButtonLayout = value;
+        if (Config.mapButtonLayout.get() != value) {
+            Config.mapButtonLayout.set(value);
             Config.save();
         }
     }
@@ -175,7 +175,7 @@ final class WelcomeWindow {
     }
 
     private static int language() {
-        return Math.max(0, Math.min(Lang.CODES.length - 1, Config.modLanguage));
+        return Math.max(0, Math.min(Lang.CODES.length - 1, Config.modLanguage.get()));
     }
 
     private static Smooth[] smooths(int count, double value) {
@@ -871,8 +871,8 @@ final class WelcomeWindow {
 
     /** Chooses the mod's language: every text of the mod, this window too, switches to it at once. */
     private static void chooseLanguage(int i) {
-        if (Config.modLanguage != i) {
-            Config.modLanguage = i;
+        if (Config.modLanguage.get() != i) {
+            Config.modLanguage.set(i);
             Config.save();
         }
     }

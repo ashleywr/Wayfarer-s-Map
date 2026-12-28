@@ -69,6 +69,7 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
     private final Queue<ShareNetwork.Wireless> inbox = new ConcurrentLinkedQueue<>();
     /** From the server; null while it sent none (no mod, no AE2 there). */
     private List<WirelessPoint> fromServer;
+    private final Map<Integer, Set<Long>> linked = new HashMap<>();
     private boolean infinite;
     /** Seen by the client: dimension -> packed position -> access point. */
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
@@ -88,6 +89,10 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
         ShareNetwork.Wireless message;
         while ((message = inbox.poll()) != null) {
             fromServer = message.points;
+            linked.clear();
+            for (WirelessPoint p : fromServer) {
+                linked.computeIfAbsent(p.dimension, id -> new HashSet<>()).add(pack(p.x, p.y, p.z));
+            }
             infinite = message.infinite;
         }
         try {
@@ -192,6 +197,9 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
     void clearSession() {
         seen.clear();
         fromServer = null;
+        linked.clear();
+        hovered = areaHovered = null;
+        areaCircle = null;
         infinite = false;
         inbox.clear();
     }
@@ -250,14 +258,15 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
 
         final int x, y, z;
         final double range;
-        final boolean known, active;
+        final boolean known, active, observed;
 
-        Shown(int x, int y, int z, double range, boolean known, boolean active) {
+        Shown(int x, int y, int z, double range, boolean known, boolean active, boolean observed) {
             this.x = x;
             this.y = y;
             this.z = z;
             this.range = range;
             this.known = known;
+            this.observed = observed;
             this.active = active;
         }
     }
@@ -267,22 +276,21 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
         if (fromServer != null) {
             for (WirelessPoint p : fromServer) {
                 if (p.dimension == dimension) {
-                    result.add(new Shown(p.x, p.y, p.z, p.range, true, p.active));
+                    result.add(new Shown(p.x, p.y, p.z, p.range, true, p.active, false));
                 }
             }
-            return result;
         }
         Map<Long, Seen> points = seen.get(dimension);
-        if (points == null) {
-            return Collections.emptyList();
-        }
+        if (points == null) return result;
+        Set<Long> confirmed = linked.get(dimension);
         double base = -1;
         for (Seen p : points.values()) {
+            if (confirmed != null && confirmed.contains(pack(p.x, p.y, p.z))) continue;
             boolean known = p.range > 0;
             if (!known && base < 0) {
                 base = Ae2WirelessClient.baseRange();
             }
-            result.add(new Shown(p.x, p.y, p.z, known ? p.range : base, known, p.active));
+            result.add(new Shown(p.x, p.y, p.z, known ? p.range : base, known, p.active, fromServer != null));
         }
         return result;
     }
@@ -380,7 +388,7 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
                 c[0],
                 c[1],
                 Icons.WIRELESS,
-                p.known ? ACTIVE_COLOR : UNKNOWN_COLOR,
+                p.known && !p.observed ? ACTIVE_COLOR : UNKNOWN_COLOR,
                 !p.active,
                 !minimap && (p == hovered || p == areaHovered),
                 minimap);
@@ -388,7 +396,7 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
     }
 
     private static int color(Shown p) {
-        return !p.known ? UNKNOWN_COLOR : p.active ? ACTIVE_COLOR : INACTIVE_COLOR;
+        return !p.known || p.observed ? UNKNOWN_COLOR : p.active ? ACTIVE_COLOR : INACTIVE_COLOR;
     }
 
     private static double sq(double v) {
@@ -426,10 +434,12 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
         lines.add(
             p.active ? "§a" + Lang.format("wayfarmap.wireless.active")
                 : "§c" + Lang.format("wayfarmap.wireless.inactive"));
-        if (INSTANCE.infinite) {
+        if (INSTANCE.infinite && !p.observed) {
             lines.add("§6" + Lang.format("wayfarmap.wireless.infinite"));
         }
-        if (INSTANCE.fromServer == null) {
+        if (p.observed) {
+            lines.add("§8" + Lang.format("wayfarmap.wireless.observed"));
+        } else if (INSTANCE.fromServer == null) {
             lines.add("§8" + Lang.format("wayfarmap.wireless.local"));
         }
         return lines;

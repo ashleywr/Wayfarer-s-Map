@@ -1307,3 +1307,4 @@ wayfarmap.export.skipped=跳过了 %s 个无法读取的区域。
 wayfarmap.pictures.counting=正在统计…
 wayfarmap.gui.offline_waypoint=%s 的离线副本
 wayfarmap.clean.incomplete=无法删除 %s 个文件或文件夹。请查看日志。
+wayfarmap.wireless.observed=在附近发现，尚未确认是否连接到你的网络。

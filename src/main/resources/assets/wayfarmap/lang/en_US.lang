@@ -1307,3 +1307,4 @@ wayfarmap.export.skipped=Skipped unreadable regions (%s).
 wayfarmap.pictures.counting=Counting…
 wayfarmap.gui.offline_waypoint=Offline copy of %s
 wayfarmap.clean.incomplete=Could not remove %s files or folders. See the log.
+wayfarmap.wireless.observed=Seen nearby. Connection to your network is unconfirmed.

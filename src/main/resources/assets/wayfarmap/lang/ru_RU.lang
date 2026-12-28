@@ -1307,3 +1307,4 @@ wayfarmap.export.skipped=Пропущено нечитаемых регионо�
 wayfarmap.pictures.counting=Подсчёт…
 wayfarmap.gui.offline_waypoint=Локальная копия от %s
 wayfarmap.clean.incomplete=Не удалось удалить файлов или папок — %s. Подробности в журнале.
+wayfarmap.wireless.observed=Замечена поблизости. Подключение к вашей сети не подтверждено.

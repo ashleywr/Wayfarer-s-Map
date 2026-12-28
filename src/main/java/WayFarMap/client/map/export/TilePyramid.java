@@ -301,6 +301,16 @@ public final class TilePyramid {
             }
         } finally {
             pool.shutdownNow();
+            // The caller can now remove the staging directory without a late worker recreating a tile.
+            boolean interrupted = Thread.interrupted();
+            while (!pool.isTerminated()) {
+                try {
+                    pool.awaitTermination(1, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException stopped) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
         }
         if (progress.cancelled()) {
             throw new CancelledException();

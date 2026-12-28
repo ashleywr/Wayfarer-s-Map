@@ -1,0 +1,112 @@
+package WayFarMap.client.map;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import WayFarMap.client.map.iso.BlockStoreChecks;
+import WayFarMap.io.SafeFile;
+import WayFarMap.share.HeaderChecks;
+
+/** Headless regression checks. Run with ./gradlew storageChecks. */
+public final class StorageChecks {
+
+    private StorageChecks() {}
+
+    public static void main(String[] args) throws Exception {
+        Path root = Files.createTempDirectory("wayfarer-storage");
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            replacement(root);
+            regions(root, worker);
+            BlockStoreChecks.run(root);
+            HeaderChecks.run(root);
+            System.out.println("Storage checks passed");
+        } finally {
+            worker.shutdownNow();
+            try (java.util.stream.Stream<Path> paths = Files.walk(root)) {
+                for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toArray(Path[]::new)) {
+                    Files.delete(path);
+                }
+            }
+        }
+    }
+
+    private static void replacement(Path root) throws IOException {
+        File file = root.resolve("state").toFile();
+        check(SafeFile.load(file, in -> in.read()).state == SafeFile.State.MISSING);
+        SafeFile.replace(file, out -> out.write(42));
+        try {
+            SafeFile.replace(file, out -> {
+                out.write(99);
+                throw new IOException("test write failure");
+            });
+            throw new AssertionError("Expected failed write");
+        } catch (IOException expected) {
+            check(SafeFile.load(file, in -> in.read()).value == 42);
+        }
+        check(SafeFile.load(file, in -> {
+            throw new SafeFile.Newer(42);
+        }).state == SafeFile.State.NEWER);
+        check(SafeFile.load(file, in -> {
+            throw new OutOfMemoryError("test allocation failure");
+        }).state == SafeFile.State.UNAVAILABLE);
+        check(Files.readAllBytes(file.toPath())[0] == 42);
+    }
+
+    private static void regions(Path root, ExecutorService worker) throws Exception {
+        File directory = root.resolve("flat").toFile();
+        File png = MapRegion.getFile(directory, 0, 0);
+        MapDimension map = new MapDimension(0, directory, worker);
+        MapRegion region = map.getRegion(0, 0, true);
+        region.setPixel(3, 8, 0xff334455, 56);
+        region.setLight(3, 8, 12);
+        region.setChunkTime(0, 0, 123, true);
+        MapRegion.Snapshot old = region.snapshotForSave();
+        region.setPixel(4, 8, 0xff121212);
+        MapRegion.Snapshot current = region.snapshotForSave();
+        region.saveDone(old.revision, true);
+        check(region.isSaving() && region.isSaveDirty());
+        region.saveDone(current.revision, false);
+        map.trim(10, 10, 1);
+        check(map.getLoadedRegion(0, 0) == region && !region.isSaving() && region.isSaveDirty());
+        check(map.save(worker).isEmpty());
+        for (Future<?> job : map.save(worker, true)) job.get();
+        check(!region.isSaveDirty() && png.isFile());
+
+        Path time = new File(directory, "r.0.0.time").toPath();
+        byte[] truncated = Files.readAllBytes(time);
+        Files.write(time, Arrays.copyOf(truncated, truncated.length - 2));
+        MapRegion partial = MapRegion.read(png, 0, 0);
+        check(partial.getExtra(3, 8) == 56 && partial.getLight(3, 8) == 12);
+        check(partial.isFromTeammate(0, 0) && !Files.exists(time));
+        check(MapRegion.read(png, 0, 0).isFromTeammate(0, 0));
+
+        Path saved = root.resolve("old");
+        Files.move(png.toPath(), saved);
+        Files.createDirectory(png.toPath());
+        MapDimension recovering = new MapDimension(0, directory, worker);
+        MapRegion overlay = recovering.getRegion(0, 0, true);
+        overlay.setPixel(80, 80, 0xff112233, 7);
+        check(overlay.noSave() && !recovering.isKnownMissing(0, 0) && recovering.save(worker).isEmpty());
+        Files.delete(png.toPath());
+        Files.move(saved, png.toPath());
+        for (Future<?> job : recovering.save(worker, true)) job.get();
+        MapRegion merged = MapRegion.read(png, 0, 0);
+        check(merged.getPixel(3, 8) == 0xff334455 && merged.getExtra(80, 80) == 7);
+
+        Files.write(png.toPath(), new byte[] { 1, 2, 3 });
+        check(MapRegion.load(png, 0, 0, new MapRegion.IoTrace()).state == SafeFile.State.DAMAGED);
+        check(directory.list((dir, name) -> name.contains(".bad-")).length == 5);
+        check(!png.exists());
+    }
+
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError();
+    }
+}

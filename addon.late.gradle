@@ -207,3 +207,12 @@ tasks.register('deleteMod') { t ->
         PrismLaunch.deleteMod(ownModId, new File(prismDataDir.get()), prismInstance.get())
     }
 }
+
+tasks.register('storageChecks', JavaExec) {
+    group = 'verification'
+    description = 'Checks map file recovery and save ordering without starting Minecraft'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('WayFarMap.client.map.StorageChecks')
+    systemProperty 'java.awt.headless', 'true'
+}

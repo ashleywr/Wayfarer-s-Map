@@ -1627,6 +1627,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Switches the map's mode, keeping the point in the middle of the screen there (2D and 3D place it apart). */
     private void setMode(int mode) {
+        cancelDrags();
         double[] middle = middlePoint();
         int display = mode == MODE_TOPO ? Config.DISPLAY_TOPO
             : mode == MODE_BIOMES ? Config.DISPLAY_BIOMES : Config.DISPLAY_BLOCKS;
@@ -1830,10 +1831,17 @@ public class GuiWorldMap extends ScaledScreen {
         }
     }
 
+    private void cancelDrags() {
+        dragging = false;
+        pickButton = claimButton = pickMode = -1;
+        pickSelection.clear();
+        claimSelection.clear();
+    }
+
     private void drawWindow(int mouseX, int mouseY, float partialTicks) {
         if (isDrawnBehind()) {
             // Behind another screen: drawn as when open (the surface view it sets then), and never dragged.
-            dragging = false;
+            cancelDrags();
             boolean surface = MapManager.INSTANCE.isSurfaceView();
             updateSurfaceView();
             try {
@@ -1847,6 +1855,7 @@ public class GuiWorldMap extends ScaledScreen {
         checkImportNotice();
         // Under the welcome window likewise: map tooltips are drawn high and would show through it.
         boolean covered = welcome || importNotice != null;
+        if (covered) cancelDrags();
         drawMap(covered ? NO_MOUSE : mouseX, covered ? NO_MOUSE : mouseY, partialTicks);
         if (welcome) {
             drawWelcome(mouseX, mouseY);
@@ -2806,8 +2815,7 @@ public class GuiWorldMap extends ScaledScreen {
         }
         zooming = false;
         scale = Config.MAP_ZOOMS[zoomIndex];
-        claimButton = -1;
-        claimSelection.clear();
+        cancelDrags();
         applySearch();
     }
 
@@ -4293,6 +4301,7 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private void updatePick(int mouseX, int mouseY) {
+        if (mouseX == NO_MOUSE || mouseY == NO_MOUSE) return;
         if (pickButton < 0) {
             return;
         }
@@ -4404,6 +4413,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Called every frame: adds the chunks under the mouse, and finishes when the button was released. */
     private void updateClaimPaint(int mouseX, int mouseY) {
+        if (mouseX == NO_MOUSE || mouseY == NO_MOUSE) return;
         if (claimButton < 0) {
             return;
         }
@@ -4675,6 +4685,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     @Override
     public void onGuiClosed() {
+        cancelDrags();
         super.onGuiClosed();
         FreeView.showAllLayers();
         MapManager.INSTANCE.setSurfaceView(false);

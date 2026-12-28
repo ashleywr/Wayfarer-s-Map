@@ -117,8 +117,13 @@ Map a large area without walking it — the server loads (and generates, if need
 /wf chunkload 2d <radius>   # flat map, radius in chunks
 /wf chunkload 3d <radius>   # flat + 3D map (slower)
 /wf chunkload status        # progress
-/wf chunkload stop          # stop
+/wf chunkload stop          # stop your job
+/wf chunkload list          # list active and paused jobs
+/wf chunkload stop <player> # stop by player name or UUID
+/wf regionload 2d <radius>  # scan saved chunks without generating new ones
 ```
+
+By default, the maximum numeric radius is 512 chunks (`maxChunkloadRadius`). Team map backfill accepts up to 200,000 chunks per player per day (`dailyBackfillChunks`). The quota resets at midnight UTC or on server restart.
 
 Or do it with the mouse in the world map's **Area loading** mode: drag with **Shift+LMB** to generate and load a rectangle of chunks, **Ctrl+LMB** to load only what is saved in the world, **Ctrl+Shift+LMB** to include caves; **Shift+RMB** cancels queued chunks, **Ctrl+RMB** deletes them from the map, **Esc** drops a drag. A hint by the cursor tells what the drag will do and how many chunks it takes. The toolbar has a **3D map** switch (picked chunks go onto the 3D map too, shown orange while queued — even with block recording off), **Stop**, and a progress bar with speed and time left.
 

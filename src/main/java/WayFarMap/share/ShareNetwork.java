@@ -1,18 +1,10 @@
 package WayFarMap.share;
 
-import java.io.BufferedOutputStream;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.zip.Deflater;
-import java.util.zip.DeflaterOutputStream;
-import java.util.zip.InflaterInputStream;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
@@ -46,7 +38,7 @@ public final class ShareNetwork {
      */
     public static final int MACHINES_PROTOCOL = 5;
     /** Records per message from the server: at most ~50 KB even uncompressed. */
-    public static final int MAX_RECORDS = 32;
+    public static final int MAX_RECORDS = ChunkCodec.MAX_RECORDS;
     /**
      * Records per upload: client packets are limited to 32 KB, and 16 records stay under it even if they don't
      * compress at all.
@@ -176,41 +168,33 @@ public final class ShareNetwork {
 
         @Override
         public void fromBytes(ByteBuf buf) {
+            encoded = null;
+            records.clear();
+            if (buf.readableBytes() < 9) return;
             dimension = buf.readInt();
             backfill = buf.readBoolean();
-            byte[] data = new byte[Math.max(0, Math.min(buf.readInt(), buf.readableBytes()))];
-            buf.readBytes(data);
-            try (DataInputStream in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(data)))) {
-                int count = in.readShort();
-                for (int i = 0; i < count && i < MAX_RECORDS * 2; i++) {
-                    records.add(ChunkRecord.read(in));
-                }
-            } catch (IOException e) {
-                WayFarMap.LOG.warn("Bad team map message", e);
-                records.clear();
-            }
+            int size = buf.readInt();
+            if (size <= 0 || size > ChunkCodec.MAX_PACKED || size != buf.readableBytes()) return;
+            encoded = new byte[size];
+            buf.readBytes(encoded);
+        }
+
+        int packedSize() {
+            return encoded == null ? 0 : encoded.length;
+        }
+
+        boolean unpack(int maxBytes) {
+            List<ChunkRecord> decoded = ChunkCodec.decode(encoded, maxBytes);
+            if (decoded == null) return false;
+            records.clear();
+            records.addAll(decoded);
+            return true;
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
+            if (encoded == null) encoded = ChunkCodec.encode(records);
             byte[] data = encoded;
-            if (data == null) {
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                Deflater compressor = new Deflater(Deflater.BEST_SPEED);
-                try (DataOutputStream out = new DataOutputStream(
-                    new BufferedOutputStream(new DeflaterOutputStream(bytes, compressor, 8192)))) {
-                    out.writeShort(records.size());
-                    for (ChunkRecord record : records) {
-                        record.write(out);
-                    }
-                } catch (IOException e) {
-                    throw new IllegalStateException(e);
-                } finally {
-                    compressor.end();
-                }
-                data = bytes.toByteArray();
-                encoded = data;
-            }
             buf.writeInt(dimension);
             buf.writeBoolean(backfill);
             buf.writeInt(data.length);
@@ -1093,7 +1077,7 @@ public final class ShareNetwork {
 
         @Override
         public IMessage onMessage(Chunks message, MessageContext context) {
-            WayFarMap.proxy.receiveTeamMap(message);
+            if (message.unpack(ChunkCodec.MAX_BYTES)) WayFarMap.proxy.receiveTeamMap(message);
             return null;
         }
     }

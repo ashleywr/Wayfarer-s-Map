@@ -201,6 +201,7 @@ public final class TeamMapServer {
 
     /** Saves everything and forgets the world (server stopping). */
     public void stop() {
+        RequestLimits.clear();
         for (Sync sync : new ArrayList<>(syncs.values())) {
             finishSync(sync.id);
         }
@@ -378,12 +379,21 @@ public final class TeamMapServer {
 
     private void onUpload(EntityPlayerMP player, ShareNetwork.Chunks message) {
         UUID id = player.getUniqueID();
+        if (!capable.contains(id) || !isActive()) return;
         String teamId = mapGroup(player);
         // Chunks just mapped must be in the player's dimension; the map a player already had can be anywhere.
-        if (teamId == null || !capable.contains(id) || !message.backfill && message.dimension != player.dimension) {
+        if (teamId == null || !message.backfill && message.dimension != player.dimension) {
             return;
         }
         int[] budget = uploadBudget.computeIfAbsent(id, k -> new int[1]);
+        RequestLimits limits = RequestLimits.forConnection(player.playerNetServerHandler);
+        if (budget[0] >= MAX_UPLOADS_PER_SECOND || !limits.allowUpload(message.packedSize())) return;
+        if (!message.unpack(ChunkCodec.MAX_BYTES)) {
+            if (limits.badUpload()) {
+                WayFarMap.LOG.warn("Ignoring malformed team map uploads from {} until reconnect", id);
+            }
+            return;
+        }
         int playerChunkX = (int) Math.floor(player.posX) >> 4, playerChunkZ = (int) Math.floor(player.posZ) >> 4;
         long now = System.currentTimeMillis();
         TeamStore store = store(teamId);

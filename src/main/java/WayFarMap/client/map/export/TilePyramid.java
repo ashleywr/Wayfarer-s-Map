@@ -443,14 +443,9 @@ public final class TilePyramid {
     private static void writeScript(List<Set<Long>> levels, int size, Info info, File file) throws IOException {
         StringBuilder s = new StringBuilder();
         s.append("var WFM = {\n");
-        s.append("  title: \"")
-            .append(
-                info.title.replace("\\", "\\\\")
-                    .replace("\"", "\\\""))
-            .append("\",\n");
-        s.append("  mode: \"")
-            .append(info.mode)
-            .append("\",\n");
+        com.google.gson.Gson json = new com.google.gson.Gson();
+        s.append("  title: ").append(json.toJson(info.title)).append(",\n");
+        s.append("  mode: ").append(json.toJson(info.mode)).append(",\n");
         s.append("  tile: ")
             .append(size)
             .append(",\n");

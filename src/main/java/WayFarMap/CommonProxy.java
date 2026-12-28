@@ -34,11 +34,8 @@ public class CommonProxy {
         FMLCommonHandler.instance()
             .bus()
             .register(TeleportServer.INSTANCE);
-        if (TeamMapServer.isActive()) {
-            FMLCommonHandler.instance()
-                .bus()
-                .register(TeamMapServer.INSTANCE);
-        }
+        // Servers without team support can still identify their world in the map handshake.
+        FMLCommonHandler.instance().bus().register(TeamMapServer.INSTANCE);
         if (WirelessServer.isActive()) {
             FMLCommonHandler.instance()
                 .bus()
@@ -68,9 +65,7 @@ public class CommonProxy {
         TeleportServer.INSTANCE.stop();
         WirelessServer.INSTANCE.stop();
         MachineServer.INSTANCE.stop();
-        if (TeamMapServer.isActive()) {
-            TeamMapServer.INSTANCE.stop();
-        }
+        TeamMapServer.INSTANCE.stop();
     }
 
     /** A team map message for the client; only the client proxy handles it. */

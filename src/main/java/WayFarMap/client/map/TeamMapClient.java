@@ -186,6 +186,7 @@ public final class TeamMapClient {
     }
 
     private void onServerHello(ShareNetwork.Hello hello) {
+        MapManager.INSTANCE.identify(hello.worldId);
         if (!serverShares) {
             Log.LOGGER.info("This server shares the map between team members");
         }

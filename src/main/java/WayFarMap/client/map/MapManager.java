@@ -43,6 +43,7 @@ import WayFarMap.Perf;
 import WayFarMap.Log;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.io.SafeFile;
+import WayFarMap.io.WorldIdentity;
 import WayFarMap.io.WorldWrites;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.iso.FreeView;
@@ -74,6 +75,25 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
 
     private WorldClient currentWorld;
     private File worldDirectory;
+    private long waitingForHello;
+    private java.util.UUID serverWorld;
+    private boolean helloReceived;
+
+    void identify(java.util.UUID worldId) {
+        helloReceived = true;
+        if (worldId == null || worldId.equals(serverWorld)) return;
+        serverWorld = worldId;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (currentWorld == null || mc.isSingleplayer()) return;
+        File root = new File(mc.mcDataDir, "wayfarmap");
+        File target = WorldIdentity.resolve(new File(root, getWorldFolder(mc)), worldId);
+        if (!target.equals(worldDirectory.getParentFile())) {
+            MapExport.cancel();
+            close();
+            WaypointManager.INSTANCE.unload();
+            if (mc.theWorld != null) open(mc, mc.theWorld);
+        }
+    }
     private net.minecraft.client.network.NetHandlerPlayClient connection;
     private File dimensionDirectory;
     private MapDimension surface;
@@ -762,6 +782,14 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     private void clientTick() {
         Minecraft mc = Minecraft.getMinecraft();
         WorldClient world = mc.theWorld;
+        if (world == null) {
+            waitingForHello = 0;
+            helloReceived = false;
+            serverWorld = null;
+        } else if (currentWorld == null && !helloReceived && !mc.isSingleplayer()) {
+            if (waitingForHello == 0) waitingForHello = System.nanoTime();
+            if (System.nanoTime() - waitingForHello < 3_000_000_000L) return;
+        }
         if (world != currentWorld) {
             MapExport.cancel();
             if (world != null && sameConnection(mc)) {
@@ -1247,7 +1275,9 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         currentWorld = world;
         int dimensionId = world.provider.dimensionId;
         File root = new File(mc.mcDataDir, "wayfarmap");
-        worldDirectory = accountDirectory(mc, new File(root, getWorldFolder(mc)));
+        File base = new File(root, getWorldFolder(mc));
+        if (!mc.isSingleplayer()) base = WorldIdentity.resolve(base, serverWorld);
+        worldDirectory = accountDirectory(mc, base);
         migrateOldSingleplayerFolder(mc, root, worldDirectory);
         WorldWrites.await(worldDirectory);
         worldDirectory = checkSameWorld(mc, worldDirectory);

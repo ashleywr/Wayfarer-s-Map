@@ -37,6 +37,7 @@ import net.minecraftforge.common.DimensionManager;
 import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.Log;
+import WayFarMap.io.WorldIdentity;
 import WayFarMap.io.SafeFile;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -105,6 +106,8 @@ public final class TeamMapServer {
     private final Map<UUID, String> knownTeams = new HashMap<>();
     private Merge merge;
     private File root;
+    private UUID worldId;
+    private final Set<UUID> modern = new HashSet<>();
     private long lastSave;
     private int tick;
 
@@ -112,7 +115,8 @@ public final class TeamMapServer {
 
     /** From the network thread: queued for the server thread. */
     static void receive(EntityPlayerMP player, IMessage message) {
-        if (isActive() && player != null) {
+        if (player != null && (isActive() || message instanceof ShareNetwork.Hello
+            && ((ShareNetwork.Hello) message).protocol >= ShareNetwork.MAP_SYNC_PROTOCOL)) {
             INSTANCE.inbox.add(new Object[] { player, message });
         }
     }
@@ -142,11 +146,11 @@ public final class TeamMapServer {
             budgetReset = now;
             uploadBudget.clear();
         }
-        if (tick % 12000 == 0) waypoints.checkOwners();
-        if (tick % 100 == 0) {
+        if (isActive() && tick % 12000 == 0) waypoints.checkOwners();
+        if (isActive() && tick % 100 == 0) {
             checkTeams();
         }
-        if (tick % 10 == 0) {
+        if (isActive() && tick % 10 == 0) {
             sendTeammates();
         }
         Object[] entry;
@@ -205,6 +209,7 @@ public final class TeamMapServer {
         }
         UUID id = event.player.getUniqueID();
         finishSync(id);
+        modern.remove(id);
         capable.remove(id);
         waypointCapable.remove(id);
         uploadBudget.remove(id);
@@ -232,6 +237,8 @@ public final class TeamMapServer {
         waypoints.stop();
         teams.clear();
         syncs.clear();
+        worldId = null;
+        modern.clear();
         capable.clear();
         waypointCapable.clear();
         knownTeams.clear();
@@ -268,6 +275,17 @@ public final class TeamMapServer {
     // ---------------------------------------------------------------- messages
 
     private void onHello(EntityPlayerMP player, ShareNetwork.Hello hello) {
+        if (hello.protocol >= ShareNetwork.MAP_SYNC_PROTOCOL) {
+            if (worldId == null) {
+                worldId = WorldIdentity.readOrCreate(
+                    new File(DimensionManager.getCurrentSaveRootDirectory(), "wayfarmap/world-id.txt"));
+            }
+            if (worldId != null) modern.add(player.getUniqueID());
+        }
+        if (!isActive()) {
+            respond(player, null, null);
+            return;
+        }
         capable.add(player.getUniqueID());
         if (hello.protocol >= ShareNetwork.WAYPOINTS_PROTOCOL) {
             waypointCapable.add(player.getUniqueID());
@@ -276,9 +294,22 @@ public final class TeamMapServer {
         knownTeams.put(player.getUniqueID(), team == null ? "" : team);
         // The client learns its team (for waypoints) and the map it shares: with one it starts uploading the map it
         // already has.
-        ShareNetwork.sendTo(new ShareNetwork.Hello(team, mapGroup(player)), player);
+        respond(player, team, mapGroup(player));
         startSync(player);
         sendWaypoints(player, team);
+    }
+
+    private void respond(EntityPlayerMP player, String team, String group) {
+        ShareNetwork.Hello reply = new ShareNetwork.Hello(team, group);
+        if (modern.contains(player.getUniqueID())) {
+            reply.worldId = worldId;
+            reply.clock = System.currentTimeMillis();
+            reply.dailyLimit = Config.dailyBackfillChunks;
+            reply.radiusLimit = Config.maxChunkloadRadius;
+        } else {
+            reply.protocol = Math.min(5, ShareNetwork.PROTOCOL);
+        }
+        ShareNetwork.sendTo(reply, player);
     }
 
     private void sendWaypoints(EntityPlayerMP player, String team) {
@@ -363,7 +394,7 @@ public final class TeamMapServer {
                     // What the player shared stays with the player, not with the team left.
                     waypoints.removeOwner(old, id);
                 }
-                ShareNetwork.sendTo(new ShareNetwork.Hello(team, mapGroup(player)), player);
+                respond(player, team, mapGroup(player));
                 startSync(player);
                 sendWaypoints(player, team);
             }

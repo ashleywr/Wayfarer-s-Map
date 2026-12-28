@@ -29,6 +29,7 @@ import io.netty.buffer.ByteBufOutputStream;
 public final class ShareNetwork {
 
     /** 3: team waypoints ({@link Waypoints}), sent only when both sides say at least that. */
+    public static final int MAP_SYNC_PROTOCOL = 6;
     public static final int PROTOCOL = 5;
     public static final int WAYPOINTS_PROTOCOL = 3;
     /** 4: AE2 wireless access points ({@link Wireless}), sent only to clients that say at least that. */
@@ -91,6 +92,9 @@ public final class ShareNetwork {
     public static final class Hello implements IMessage {
 
         public int protocol = PROTOCOL;
+        public UUID worldId;
+        public long clock;
+        public int dailyLimit, radiusLimit;
         /** The player's team, for team waypoints; empty without one. */
         public String team = "";
         /**
@@ -115,6 +119,12 @@ public final class ShareNetwork {
             protocol = buf.readInt();
             team = readString(buf);
             mapGroup = buf.readableBytes() >= 2 ? readString(buf) : null;
+            if (protocol >= MAP_SYNC_PROTOCOL && buf.readableBytes() >= 32) {
+                worldId = new UUID(buf.readLong(), buf.readLong());
+                clock = buf.readLong();
+                dailyLimit = buf.readInt();
+                radiusLimit = buf.readInt();
+            }
         }
 
         @Override
@@ -123,6 +133,13 @@ public final class ShareNetwork {
             writeString(buf, team);
             if (mapGroup != null) {
                 writeString(buf, mapGroup);
+                if (protocol >= MAP_SYNC_PROTOCOL && worldId != null) {
+                    buf.writeLong(worldId.getMostSignificantBits());
+                    buf.writeLong(worldId.getLeastSignificantBits());
+                    buf.writeLong(clock);
+                    buf.writeInt(dailyLimit);
+                    buf.writeInt(radiusLimit);
+                }
             }
         }
 

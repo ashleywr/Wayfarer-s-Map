@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import WayFarMap.Config;
+import WayFarMap.client.WorldEventsChecks;
 import WayFarMap.Options;
 import WayFarMap.client.gui.CameraChecks;
 import WayFarMap.client.map.export.PreviewChecks;
@@ -37,6 +38,7 @@ public final class StorageChecks {
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
             settings();
+            WorldEventsChecks.run();
             CameraChecks.run();
             transfers(root);
             replacement(root);

@@ -130,13 +130,23 @@ final class FreePipeline {
                 int cx = (owner == null ? 0 : owner.rx << 5) + (i & 31);
                 int cz = (owner == null ? 0 : owner.rz << 5) + (i >> 5);
                 b = decode(blob, cx, cz, times[i]);
-                blocks[i] = b;
-                blobs[i] = null;
-                long change = (b == null ? 0 : b.weight()) - blob.length / 4;
                 Unpacked u = owner;
-                if (u != null && u.ints.get() >= 0) {
-                    u.ints.addAndGet(change);
-                    residentInts.addAndGet(change);
+                if (b == null) {
+                    blobs[i] = null;
+                } else if (u != null && residentInts.get() * 4 >= regionBudget()) {
+                    // The builder can finish even when all regions are pinned.
+                    return b;
+                }
+                blocks[i] = b;
+                long change = b == null ? -(blob.length / 4) : b.weight();
+                if (u != null) {
+                    synchronized (u) {
+                        if (u.data == this && u.ints.get() >= 0
+                            && account(u, change) * 4 > regionBudget()) {
+                            changed = true;
+                            wake();
+                        }
+                    }
                 }
                 return b;
             }
@@ -157,11 +167,26 @@ final class FreePipeline {
             }
         }
 
-        /** Ints in memory of chunk {@code i}: unpacked, or a quarter of its packed bytes. */
-        long weight(int i) {
-            synchronized (locks[i & 15]) {
-                return blocks[i] != null ? blocks[i].weight() : blobs[i] != null ? blobs[i].length / 4 : 0;
+        long weight() {
+            long sum = 0;
+            for (int i = 0; i < blocks.length; i++) {
+                sum += (blocks[i] == null ? 0 : blocks[i].weight()) + (blobs[i] == null ? 0 : blobs[i].length / 4);
             }
+            return sum;
+        }
+
+        /** Called by the loader after excluding builders. Keep the source bytes for later. */
+        long releaseDecoded(long target) {
+            long freed = 0;
+            for (int i = 0; i < blocks.length && freed < target; i++) {
+                synchronized (locks[i & 15]) {
+                    if (blocks[i] != null && blobs[i] != null) {
+                        freed += blocks[i].weight();
+                        blocks[i] = null;
+                    }
+                }
+            }
+            return freed;
         }
 
         void set(int i, byte[] blob) {
@@ -178,7 +203,7 @@ final class FreePipeline {
         final int rx, rz;
         final boolean empty;
         volatile Snapshot data;
-        /** Ints in memory (unpacked chunks, a quarter of the packed ones' bytes); -1 once measurements.dropped. */
+        /** Ints in memory (unpacked chunks, a quarter of the packed ones' bytes); -1 once dropped. */
         final AtomicLong ints = new AtomicLong();
         /** Builders using it now; -1 once dropped (it can't be used any more). */
         final AtomicInteger users = new AtomicInteger();
@@ -349,17 +374,8 @@ final class FreePipeline {
         return (long) x << 32 | (z & 0xFFFFFFFFL);
     }
 
-    /** Memory for unpacked regions, in bytes: the setting, or a sixth of the game's memory (256 MB to 2 GB). */
     static long regionBudget() {
-        if (Config.isoRegionMemoryMb > 0) {
-            return (long) Config.isoRegionMemoryMb << 20;
-        }
-        return Math.max(
-            256L << 20,
-            Math.min(
-                2048L << 20,
-                Runtime.getRuntime()
-                    .maxMemory() / 6));
+        return MemoryBudget.regionBudget();
     }
 
     /** Regions unpacked at once at most: the setting, or as many as the budget holds of typical ones. */
@@ -728,9 +744,10 @@ final class FreePipeline {
                     List<Long> regions = new ArrayList<>();
                     Map<Long, Long> regionPriority = new HashMap<>();
                     publish(wanted, regions, regionPriority);
+                    trim(regionPriority);
                     cache.write(false);
                     if (loadNext(regions, regionPriority)) {
-                        // Its jobs at once; the next region is read while they are measurements.built.
+                        // Its jobs at once; the next region is read while they are built.
                         changed = true;
                     }
                 }
@@ -800,7 +817,6 @@ final class FreePipeline {
             Snapshot d = u.data;
             long[] times = null;
             Snapshot fresh = null;
-            long ints = 0;
             for (int i = 0; i < CHUNKS * CHUNKS; i++) {
                 int cx = (u.rx << 5) + (i & 31), cz = (u.rz << 5) + (i >> 5);
                 long now = store.timeIfKnown(cx, cz);
@@ -814,17 +830,17 @@ final class FreePipeline {
                 Object[] got = store.chunkBlob(cx, cz);
                 long time = (Long) got[0];
                 byte[] blob = (byte[]) got[1];
-                long old = fresh.weight(i);
                 times[i] = blob == null ? 0 : time;
                 fresh.set(i, blob);
-                ints += (blob == null ? 0 : blob.length / 4) - old;
                 measurements.chunksRefreshed.incrementAndGet();
             }
             if (fresh != null) {
-                fresh.owner = u;
-                u.data = fresh;
-                u.ints.addAndGet(ints);
-                residentInts.addAndGet(ints);
+                long size = fresh.weight();
+                synchronized (u) {
+                    fresh.owner = u;
+                    u.data = fresh;
+                    residentInts.addAndGet(size - u.ints.getAndSet(size));
+                }
             }
         }
     }
@@ -1084,13 +1100,50 @@ final class FreePipeline {
         return false;
     }
 
+    private long account(Unpacked u, long change) {
+        u.ints.addAndGet(change);
+        return residentInts.addAndGet(change);
+    }
+
+    private void trim(Map<Long, Long> priority) {
+        long limit = regionBudget() / 4;
+        if (residentInts.get() <= limit) {
+            return;
+        }
+        long target = limit * 9 / 10;
+        List<Unpacked> candidates = new ArrayList<>(resident.values());
+        candidates.removeIf(u -> u.empty || u.users.get() != 0);
+        candidates.sort((a, b) -> {
+            int order = Long.compare(priority.getOrDefault(key(b.rx, b.rz), Long.MAX_VALUE),
+                priority.getOrDefault(key(a.rx, a.rz), Long.MAX_VALUE));
+            return order != 0 ? order : Long.compare(a.lastUsed, b.lastUsed);
+        });
+        for (Unpacked u : candidates) {
+            if (residentInts.get() <= target) {
+                break;
+            }
+            if (residentCount.get() > MIN_REGIONS && !priority.containsKey(key(u.rx, u.rz)) && drop(u)) {
+                continue;
+            }
+            if (u.users.compareAndSet(0, -2)) {
+                try {
+                    account(u, -u.data.releaseDecoded(residentInts.get() - target));
+                } finally {
+                    u.users.set(0);
+                }
+            }
+        }
+    }
+
     private boolean drop(Unpacked u) {
         if (!u.users.compareAndSet(0, -1)) {
             return false;
         }
         resident.remove(key(u.rx, u.rz), u);
         if (!u.empty) {
-            residentInts.addAndGet(-u.ints.getAndSet(-1));
+            synchronized (u) {
+                residentInts.addAndGet(-u.ints.getAndSet(-1));
+            }
             residentCount.decrementAndGet();
             measurements.dropped.incrementAndGet();
         }

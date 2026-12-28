@@ -61,15 +61,6 @@ public final class FreeView {
     private static final double NEAR_PIXELS = 4;
     /** Chunks drawn block by block at most (the nearest to the middle); farther ones as cubes of one block. */
     private static final int MAX_NEAR = 3600;
-    /** Memory of the graphics card for the drawings, in bytes: block by block, and from afar. */
-    private static final long NEAR_BYTES = 448L << 20, TILE_BYTES = 320L << 20;
-    /** Memory for the chunks' columns. */
-    private static final long COLUMNS_BYTES = Math.max(
-        64L << 20,
-        Math.min(
-            256L << 20,
-            Runtime.getRuntime()
-                .maxMemory() / 24));
     /** Time per frame spent handing finished drawings to the graphics card. */
     private static final long UPLOAD_NANOS = 5_000_000L;
     /** Same, per game tick while the map is open, and while it is closed. */
@@ -348,7 +339,7 @@ public final class FreeView {
             bench.start();
         }
         if (pipeline == null) {
-            pipeline = new FreePipeline(s, this::run, COLUMNS_BYTES);
+            pipeline = new FreePipeline(s, this::run, MemoryBudget.COLUMNS_BYTES);
             pipeline.start(benchWorkers > 0 ? benchWorkers : FreePipeline.workerCount());
             access = new FreeAccess(s, pipeline.inMemory, false);
         }
@@ -1299,7 +1290,7 @@ public final class FreeView {
                     if (ids.contains(job.id) && done.add(job.id)) {
                         finished.incrementAndGet();
                     }
-                }, COLUMNS_BYTES);
+                }, MemoryBudget.COLUMNS_BYTES);
                 holder[0] = p;
                 System.gc();
                 Thread.sleep(2000L);
@@ -1885,7 +1876,7 @@ public final class FreeView {
 
     private void aroundNear(View view, Frame f) {
         // Only with room left on the card: else they would be made, freed for the ones in sight, made again...
-        if (nearBytes > NEAR_BYTES * 8 / 10 || nearInSight2 <= 0) {
+        if (nearBytes > MemoryBudget.NEAR_BYTES * 8 / 10 || nearInSight2 <= 0) {
             return;
         }
         // As far as the farthest chunk in sight: what turning can bring into sight.
@@ -2828,11 +2819,11 @@ public final class FreeView {
 
     /** Frees the drawings not used for longest past the budgets (never those of the last frames). */
     private void evict() {
-        if (nearBytes > NEAR_BYTES) {
+        if (nearBytes > MemoryBudget.NEAR_BYTES) {
             List<Near> all = new ArrayList<>(nears.values());
             all.sort((a, b) -> Integer.compare(a.lastFrame, b.lastFrame));
             for (Near near : all) {
-                if (nearBytes <= NEAR_BYTES * 9 / 10 || near.lastFrame >= frame - 60) {
+                if (nearBytes <= MemoryBudget.NEAR_BYTES * 9 / 10 || near.lastFrame >= frame - 60) {
                     break;
                 }
                 nearBytes -= near.bytes;
@@ -2840,14 +2831,14 @@ public final class FreeView {
                 nears.remove(key(near.cx, near.cz));
             }
         }
-        if (tileBytes > TILE_BYTES) {
+        if (tileBytes > MemoryBudget.TILE_BYTES) {
             List<Tile> all = new ArrayList<>();
             for (int level = 1; level <= FreeLod.LEVELS; level++) {
                 all.addAll(tiles[level].values());
             }
             all.sort((a, b) -> Integer.compare(a.lastFrame, b.lastFrame));
             for (Tile tile : all) {
-                if (tileBytes <= TILE_BYTES * 9 / 10 || tile.lastFrame >= frame - 60) {
+                if (tileBytes <= MemoryBudget.TILE_BYTES * 9 / 10 || tile.lastFrame >= frame - 60) {
                     break;
                 }
                 tileBytes -= tile.bytes;

@@ -126,6 +126,10 @@ final class FreeMesher {
         h = h * 31 + access.time(cx + 1, cz);
         h = h * 31 + access.time(cx, cz - 1);
         h = h * 31 + access.time(cx, cz + 1);
+        h = h * 31 + access.time(cx - 1, cz - 1);
+        h = h * 31 + access.time(cx - 1, cz + 1);
+        h = h * 31 + access.time(cx + 1, cz - 1);
+        h = h * 31 + access.time(cx + 1, cz + 1);
         return h;
     }
 
@@ -136,6 +140,10 @@ final class FreeMesher {
         h = h * 31 + store.time(cx + 1, cz);
         h = h * 31 + store.time(cx, cz - 1);
         h = h * 31 + store.time(cx, cz + 1);
+        h = h * 31 + store.time(cx - 1, cz - 1);
+        h = h * 31 + store.time(cx - 1, cz + 1);
+        h = h * 31 + store.time(cx + 1, cz - 1);
+        h = h * 31 + store.time(cx + 1, cz + 1);
         return h;
     }
 

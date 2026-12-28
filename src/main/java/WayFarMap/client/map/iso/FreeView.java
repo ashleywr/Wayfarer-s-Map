@@ -2033,12 +2033,14 @@ public final class FreeView {
         return store.anyInRegion(rx, rz);
     }
 
-    /** Whether the store knows when the chunk and the four next to it were recorded. */
+    /** Whether the store knows when the chunk and all eight neighbours were recorded. */
     private boolean known(int cx, int cz) {
         return store.timeIfKnown(cx, cz) >= 0 && store.timeIfKnown(cx - 1, cz) >= 0
             && store.timeIfKnown(cx + 1, cz) >= 0
             && store.timeIfKnown(cx, cz - 1) >= 0
-            && store.timeIfKnown(cx, cz + 1) >= 0;
+            && store.timeIfKnown(cx, cz + 1) >= 0
+            && store.timeIfKnown(cx - 1, cz - 1) >= 0 && store.timeIfKnown(cx - 1, cz + 1) >= 0
+            && store.timeIfKnown(cx + 1, cz - 1) >= 0 && store.timeIfKnown(cx + 1, cz + 1) >= 0;
     }
 
     /** {@link FreeMesher#around} from what is known now. */
@@ -2048,6 +2050,10 @@ public final class FreeView {
         h = h * 31 + time(cx + 1, cz);
         h = h * 31 + time(cx, cz - 1);
         h = h * 31 + time(cx, cz + 1);
+        h = h * 31 + time(cx - 1, cz - 1);
+        h = h * 31 + time(cx - 1, cz + 1);
+        h = h * 31 + time(cx + 1, cz - 1);
+        h = h * 31 + time(cx + 1, cz + 1);
         return h;
     }
 

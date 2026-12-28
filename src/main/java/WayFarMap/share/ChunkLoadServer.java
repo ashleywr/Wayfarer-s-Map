@@ -836,9 +836,15 @@ public final class ChunkLoadServer {
             player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.not_allowed"));
             return;
         }
+        Job old = jobs.get(player.getUniqueID());
+        if (old != null && (old.selected == null || old.dimension != player.dimension)) {
+            player.addChatMessage(
+                new ChatComponentTranslation("wayfarmap.chunkload.conflict", old.with3d ? "3D" : "2D", old.dimension));
+            ended(player, message.seq, false);
+            return;
+        }
         lastSeq.put(player.getUniqueID(), Math.max(seqOf(player), message.seq));
         java.util.Set<Long> chunks = new java.util.LinkedHashSet<>();
-        Job old = jobs.get(player.getUniqueID());
         if (old != null && old.selected != null && old.dimension == player.dimension && old.order != null) {
             // What the old job hasn't mapped yet: the batch being done and those after it.
             for (int n = old.index; n < old.batches(); n++) {

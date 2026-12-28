@@ -1303,3 +1303,4 @@ wayfarmap.gui.confirm_unload=取消强制加载 %s 个区块？
 wayfarmap.gui.confirm_unclaim=取消认领 %s 个区块？
 wayfarmap.gui.confirm_both=取消强制加载并取消认领 %s 个区块？
 wayfarmap.chunkload.list=%s 在维度 %s（%s/%s）
+wayfarmap.chunkload.conflict=%s 正在维度 %s 中加载。请先使用 /wf chunkload stop。

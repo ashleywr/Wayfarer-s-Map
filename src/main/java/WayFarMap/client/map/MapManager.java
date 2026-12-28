@@ -1207,6 +1207,7 @@ public class MapManager implements IResourceManagerReloadListener {
         // Saves the blocks of the 3D map and waits for it too.
         IsoMap.INSTANCE.close();
         FlatLog.close();
+        BlockColors.clearCache();
         BiomePalette.forgetAll();
         // The maps of this world must not be faded from into the next world's.
         MapDrawer.forgetShownMaps();

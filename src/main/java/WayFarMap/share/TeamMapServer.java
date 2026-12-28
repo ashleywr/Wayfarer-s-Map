@@ -1009,8 +1009,12 @@ public final class TeamMapServer {
         }
 
         private static SafeFile.Loaded<StoredRegion> read(File file) {
+            return read(file, true);
+        }
+
+        private static SafeFile.Loaded<StoredRegion> read(File file, boolean recover) {
             StoredRegion region = new StoredRegion();
-            SafeFile.Loaded<StoredRegion> result = SafeFile.load(file, stream -> {
+            SafeFile.Reader<StoredRegion> reader = stream -> {
                 try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(stream), 65536))) {
                     if (in.readInt() != FILE_MAGIC) throw new SafeFile.Damaged("Invalid team map header");
                     int version = in.readInt();
@@ -1030,8 +1034,9 @@ public final class TeamMapServer {
                     if (in.read() != -1) throw new SafeFile.Damaged("Trailing team map data");
                     return region;
                 }
-            });
-            if (result.state != SafeFile.State.DAMAGED) return result;
+            };
+            SafeFile.Loaded<StoredRegion> result = recover ? SafeFile.load(file, reader) : SafeFile.inspect(file, reader);
+            if (result.state != SafeFile.State.DAMAGED || !recover) return result;
             region.dirty = !region.chunks.isEmpty();
             return new SafeFile.Loaded<>(result.state, region);
         }

@@ -111,6 +111,15 @@ public final class SafeFile {
 
     /** Other files of a damaged group are moved first. The primary file is the last to disappear. */
     public static <T> Loaded<T> load(File file, Reader<T> reader, File... companions) {
+        return read(file, reader, true, companions);
+    }
+
+    /** Inspect a source owned by another store without quarantining it. */
+    public static <T> Loaded<T> inspect(File file, Reader<T> reader) {
+        return read(file, reader, false, new File[0]);
+    }
+
+    private static <T> Loaded<T> read(File file, Reader<T> reader, boolean recover, File[] companions) {
         try {
             InputStream raw;
             try {
@@ -131,7 +140,7 @@ public final class SafeFile {
                 warn(file, State.NEWER, newer);
                 return new Loaded<>(State.NEWER, null);
             } catch (Damaged | EOFException | ZipException bad) {
-                quarantine(file, companions);
+                if (recover) quarantine(file, companions);
                 warn(file, State.DAMAGED, bad);
                 return new Loaded<>(State.DAMAGED, null);
             }

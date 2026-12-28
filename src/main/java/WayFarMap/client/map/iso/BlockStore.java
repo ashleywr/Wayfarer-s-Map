@@ -6,6 +6,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -27,7 +28,8 @@ import WayFarMap.Development;
  */
 public final class BlockStore {
 
-    private static final int MAGIC = 0x57464231; // "WFB1"
+    private static final int LEGACY_MAGIC = 0x57464231; // "WFB1"
+    private static final int MAGIC = 0x57464232; // "WFB2"
     private static final int CHUNKS = 32;
     private static final int MAX_CHUNK_BYTES = 4 << 20;
     private static final int HEADER_BYTES = 4 + 16 * CHUNKS * CHUNKS;
@@ -86,7 +88,8 @@ public final class BlockStore {
         final int[] lengths = new int[CHUNKS * CHUNKS];
         /** Compressed chunks; null until read from the file. */
         byte[][] blobs;
-        boolean fileExists;
+        final BitSet blockIds = new BitSet();
+        boolean fileExists, legacy;
         SafeFile.State state = SafeFile.State.OK;
         long retryAt;
         // Only edits made while the old file was inaccessible. Never publish a partial disk read.
@@ -203,7 +206,8 @@ public final class BlockStore {
     private static void readHeader(DataInputStream in, Region region) throws IOException {
         int magic = in.readInt();
         if ((magic >>> 8) == (MAGIC >>> 8) && magic > MAGIC) throw new SafeFile.Newer(magic & 255);
-        if (magic != MAGIC) throw new SafeFile.Damaged("Not a 3D map region");
+        region.legacy = magic == LEGACY_MAGIC;
+        if (magic != MAGIC && !region.legacy) throw new SafeFile.Damaged("Not a 3D map region");
         for (int i = 0; i < CHUNKS * CHUNKS; i++) {
             region.times[i] = in.readLong();
             region.yMin[i] = in.readShort();
@@ -233,7 +237,8 @@ public final class BlockStore {
         SafeFile.Loaded<Boolean> result = SafeFile.load(file, stream -> {
             try (DataInputStream in = new DataInputStream(new BufferedInputStream(stream, 1 << 16))) {
                 readHeader(in, check);
-                long remaining = file.length() - HEADER_BYTES;
+                BlockNames names = check.legacy ? new BlockNames() : BlockNames.read(in, check.blockIds);
+                long remaining = file.length() - HEADER_BYTES - names.bytes;
                 for (int i = 0; i < blobs.length; i++) {
                     int length = check.lengths[i];
                     if (length < 0 || length > MAX_CHUNK_BYTES || length > remaining) {
@@ -242,8 +247,19 @@ public final class BlockStore {
                     if (length > 0) {
                         byte[] blob = new byte[length];
                         in.readFully(blob);
-                        blobs[i] = blob;
                         remaining -= length;
+                        if (names.translation != null) {
+                            try {
+                                blob = ChunkBlocks.decode(blob, names.translation).encode();
+                                if (blob.length > MAX_CHUNK_BYTES) throw new IOException("Translated chunk too large");
+                                // Previous column caches contain numeric IDs from the other registry.
+                                check.times[i]++;
+                            } catch (IOException e) {
+                                // Keep the entire file untouched until the IDs can be recovered.
+                                throw new IOException("Could not remap 3D region " + file, e);
+                            }
+                        }
+                        blobs[i] = blob;
                     }
                 }
                 return true;
@@ -260,6 +276,8 @@ public final class BlockStore {
             }
             return false;
         }
+        region.legacy = check.legacy && result.state == SafeFile.State.OK;
+        region.blockIds.or(check.blockIds);
         // On damage SafeFile has already protected the original. Only complete blobs can be salvaged.
         long added = 0;
         for (int i = 0; i < blobs.length; i++) {
@@ -572,6 +590,7 @@ public final class BlockStore {
                 changed = true;
                 oldTop = region.yMax[index];
                 if (region.overlay != null) region.edits.set(index);
+                for (int cell : blocks.cells) region.blockIds.set(ChunkBlocks.blockId(cell));
                 region.current()[index] = blob;
                 region.yMin[index] = (short) blocks.yMin;
                 region.yMax[index] = (short) blocks.yMax;
@@ -650,6 +669,8 @@ public final class BlockStore {
             short[] yMin, yMax;
             int[] lengths;
             byte[][] blobs;
+            BitSet blockIds;
+            boolean legacy;
             long copyStart = System.nanoTime();
             synchronized (region) {
                 if (!region.dirty || region.saving) continue;
@@ -664,6 +685,8 @@ public final class BlockStore {
                 yMax = region.yMax.clone();
                 lengths = region.lengths.clone();
                 blobs = region.blobs.clone();
+                blockIds = (BitSet) region.blockIds.clone();
+                legacy = region.legacy;
                 region.dirty = false;
                 region.saving = true;
             }
@@ -674,9 +697,14 @@ public final class BlockStore {
                 bytes += blob == null ? 0 : blob.length;
             }
             try {
-                write(file, times, yMin, yMax, lengths, blobs);
+                if (legacy) {
+                    File original = new File(file + ".v1.bak");
+                    if (!original.isFile()) SafeFile.replace(original, out -> Files.copy(file.toPath(), out));
+                }
+                write(file, times, yMin, yMax, lengths, blobs, blockIds);
                 synchronized (region) {
                     region.fileExists = true;
+                    region.legacy = false;
                     region.saving = false;
                 }
                 IsoLog.regionSaved(
@@ -706,7 +734,7 @@ public final class BlockStore {
         trimBlobs(null);
     }
 
-    private static void write(File file, long[] times, short[] yMin, short[] yMax, int[] lengths, byte[][] blobs)
+    private static void write(File file, long[] times, short[] yMin, short[] yMax, int[] lengths, byte[][] blobs, BitSet blockIds)
         throws IOException {
         SafeFile.replace(file, stream -> {
             try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(stream, 1 << 16))) {
@@ -717,6 +745,7 @@ public final class BlockStore {
                     out.writeShort(yMax[i]);
                     out.writeInt(blobs[i] == null ? 0 : lengths[i]);
                 }
+                BlockNames.write(out, blockIds);
                 for (byte[] blob : blobs) {
                     if (blob != null) {
                         out.write(blob);

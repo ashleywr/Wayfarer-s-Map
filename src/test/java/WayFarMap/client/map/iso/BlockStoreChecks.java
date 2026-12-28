@@ -14,6 +14,16 @@ public final class BlockStoreChecks {
 
     public static void run(Path root) throws Exception {
         ChunkBlocks air = new ChunkBlocks(1, 1, new int[256], new int[256], new int[256], new int[256]);
+        ChunkBlocks ore = new ChunkBlocks(1, 1, new int[256], new int[256], new int[256], new int[256]);
+        ore.cells[0] = 241;
+        ore.metas = new short[256];
+        ore.metas[0] = 8000;
+        ChunkBlocks old = ChunkBlocks.decode(ore.encode());
+        if (old.wholeMeta(0) != 8000 || old.signature() != ore.signature()) throw new AssertionError();
+        ore.metas[0] = 8016;
+        if (old.signature() == ore.signature() || old.quietSignature() == ore.quietSignature()
+            || old.onlyNoiseChanged(ore) || old.changedBox(ore).length != 6) throw new AssertionError();
+
         Path file = root.resolve("blocks/r.0.0.wfb");
         BlockStore store = open(root);
         store.put(0, 0, air, new long[7], null);

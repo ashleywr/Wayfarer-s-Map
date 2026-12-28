@@ -1,13 +1,7 @@
 package WayFarMap.client.waypoint;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -22,6 +16,8 @@ import com.google.gson.GsonBuilder;
 
 import WayFarMap.Config;
 import WayFarMap.WayFarMap;
+import WayFarMap.io.JsonFile;
+import WayFarMap.io.SafeFile;
 
 /**
  * Waypoints and groups of the current world or server, saved to {@code waypoints.json}. Teammates' shared waypoints
@@ -44,6 +40,7 @@ public class WaypointManager {
     }
 
     private File file;
+    private boolean readOnly, backupNeeded;
     private Data data = new Data();
     /** Goes up each time waypoints are loaded, so the death group's name is checked against the language again. */
     private int loads;
@@ -58,31 +55,33 @@ public class WaypointManager {
 
     public void load(File worldDirectory) {
         File newFile = new File(worldDirectory, "waypoints.json");
-        if (newFile.equals(file)) {
+        if (newFile.equals(file) && !readOnly) {
             return;
         }
         file = newFile;
         loads++;
         data = new Data();
-        if (!file.isFile()) {
-            return;
+        SafeFile.Loaded<Data> loaded = JsonFile.load(file, GSON, Data.class);
+        backupNeeded = loaded.state == SafeFile.State.OK;
+        if (loaded.state == SafeFile.State.DAMAGED || loaded.state == SafeFile.State.MISSING) {
+            loaded = JsonFile.load(backup(), GSON, Data.class);
         }
-        try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-            Data loaded = GSON.fromJson(reader, Data.class);
-            if (loaded != null) {
-                data = loaded;
-                if (data.groups == null) data.groups = new ArrayList<>();
-                if (data.waypoints == null) data.waypoints = new ArrayList<>();
-                data.groups.removeIf(g -> g == null || g.name == null);
-                data.waypoints.removeIf(w -> w == null);
-                for (Waypoint waypoint : data.waypoints) {
-                    if (waypoint.name == null) waypoint.name = "";
-                    if (waypoint.group != null && getGroup(waypoint.group) == null) waypoint.group = null;
-                }
+        readOnly = !loaded.writable();
+        if (loaded.value != null) {
+            data = loaded.value;
+            if (data.groups == null) data.groups = new ArrayList<>();
+            if (data.waypoints == null) data.waypoints = new ArrayList<>();
+            data.groups.removeIf(g -> g == null || g.name == null);
+            data.waypoints.removeIf(w -> w == null);
+            for (Waypoint waypoint : data.waypoints) {
+                if (waypoint.name == null) waypoint.name = "";
+                if (waypoint.group != null && getGroup(waypoint.group) == null) waypoint.group = null;
             }
-        } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not read waypoints from " + file, e);
         }
+    }
+
+    private File backup() {
+        return new File(file + ".bak");
     }
 
     public void unload() {
@@ -91,24 +90,13 @@ public class WaypointManager {
     }
 
     public void save() {
-        if (file == null) {
-            return;
-        }
+        if (file == null || readOnly) return;
         try {
-            File parent = file.getParentFile();
-            if (parent != null) {
-                parent.mkdirs();
+            if (backupNeeded) {
+                SafeFile.replace(backup(), out -> Files.copy(file.toPath(), out));
+                backupNeeded = false;
             }
-            File tmp = new File(file.getPath() + ".tmp");
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
-                GSON.toJson(data, writer);
-            }
-            if (file.exists() && !file.delete()) {
-                WayFarMap.LOG.warn("Could not replace " + file);
-            }
-            if (!tmp.renameTo(file)) {
-                WayFarMap.LOG.warn("Could not rename " + tmp + " to " + file);
-            }
+            JsonFile.write(file, GSON.toJson(data));
         } catch (Exception e) {
             WayFarMap.LOG.warn("Could not save waypoints to " + file, e);
         }

@@ -6,10 +6,12 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -184,8 +186,24 @@ final class TeamWaypointServer {
             store = new Store(new File(server.teamDirectory(teamId), "waypoints.bin"));
             read(store);
             stores.put(teamId, store);
+            checkOwners(teamId, store);
         }
         return store;
+    }
+
+    void checkOwners() {
+        stores.forEach(this::checkOwners);
+    }
+
+    private void checkOwners(String teamId, Store store) {
+        if (store.readOnly || store.waypoints.isEmpty()) return;
+        Set<UUID> members = SuTeams.members(teamId);
+        if (members.isEmpty()) return;
+        Set<UUID> former = new HashSet<>();
+        for (SharedWaypoint waypoint : store.waypoints.values()) {
+            if (!members.contains(waypoint.owner)) former.add(waypoint.owner);
+        }
+        for (UUID owner : former) removeOwner(teamId, owner);
     }
 
     private static void read(Store store) {

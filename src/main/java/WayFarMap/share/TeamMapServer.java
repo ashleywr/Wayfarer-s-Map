@@ -140,6 +140,7 @@ public final class TeamMapServer {
             budgetReset = now;
             uploadBudget.clear();
         }
+        if (tick % 12000 == 0) waypoints.checkOwners();
         if (tick % 100 == 0) {
             checkTeams();
         }

@@ -1,7 +1,10 @@
 package WayFarMap.share;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
@@ -24,6 +27,16 @@ final class SuTeams {
     static List<EntityPlayerMP> onlineTeammates(EntityPlayerMP player) {
         ForgeTeam team = team(player);
         return team == null ? Collections.emptyList() : team.getOnlineMembers();
+    }
+
+    static Set<UUID> members(String teamId) {
+        Universe universe = Universe.getNullable();
+        if (universe == null || !Universe.loaded()) return Collections.emptySet();
+        ForgeTeam team = universe.getTeam(teamId);
+        if (team == null || !team.isValid() || !teamId.equals(team.getUIDCode())) return Collections.emptySet();
+        Set<UUID> members = new HashSet<>();
+        for (ForgePlayer player : team.getMembers()) members.add(player.getId());
+        return members;
     }
 
     private static ForgeTeam team(EntityPlayerMP player) {

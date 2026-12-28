@@ -39,6 +39,7 @@ import WayFarMap.client.TeamMates;
 import WayFarMap.client.Teleport;
 import WayFarMap.client.gui.ui.FlatButton;
 import WayFarMap.client.gui.ui.FlatTextField;
+import WayFarMap.client.gui.ui.ScrollPane;
 import WayFarMap.client.gui.ui.IconButton;
 import WayFarMap.client.gui.ui.Icons;
 import WayFarMap.client.gui.ui.ScaledScreen;
@@ -170,6 +171,9 @@ public class GuiWorldMap extends ScaledScreen {
     /** Dimension picker under the title; null when closed. */
     private List<MapManager.SavedDimension> dimensionList;
     private int dimensionListX, dimensionListWidth;
+    private List<MapManager.SavedDimension> allDimensions;
+    private final ScrollPane dimensionScroll = new ScrollPane();
+    private FlatTextField dimensionSearch;
     /** Title bounds in the header, clickable to open the dimension picker. */
     private int titleX0, titleX1;
 
@@ -2506,6 +2510,7 @@ public class GuiWorldMap extends ScaledScreen {
         }
         menu = null;
         dimensionList = MapManager.INSTANCE.listSavedDimensions();
+        allDimensions = dimensionList;
         String here = Lang.format("wayfarmap.gui.dimension_here");
         int widest = 0;
         for (MapManager.SavedDimension dimension : dimensionList) {
@@ -2514,8 +2519,27 @@ public class GuiWorldMap extends ScaledScreen {
                 fontRendererObj.getStringWidth(dimensionLabel(dimension))
                     + fontRendererObj.getStringWidth("  " + here));
         }
-        dimensionListWidth = Math.max(titleX1 - titleX0 + 8, widest + 12);
+        dimensionListWidth = Math.min(width - 4, Math.max(130, Math.max(titleX1 - titleX0 + 8, widest + 18)));
         dimensionListX = Math.max(2, Math.min(titleX0 - 4, width - dimensionListWidth - 2));
+        dimensionSearch = null;
+        if (dimensionList.size() > 15) {
+            dimensionSearch = new FlatTextField(fontRendererObj, dimensionListX + 2, HEADER_HEIGHT, dimensionListWidth - 4, 14)
+                .setHint(Lang.format("wayfarmap.gui.search"))
+                .setOnCleared(this::filterDimensions);
+            dimensionSearch.setFocused(true);
+        }
+        filterDimensions();
+    }
+
+    private void filterDimensions() {
+        String query = dimensionSearch == null ? "" : dimensionSearch.getText().trim().toLowerCase(java.util.Locale.ROOT);
+        dimensionList = new ArrayList<>();
+        for (MapManager.SavedDimension entry : allDimensions) {
+            if (dimensionLabel(entry).toLowerCase(java.util.Locale.ROOT).contains(query)) dimensionList.add(entry);
+        }
+        int top = HEADER_HEIGHT + (dimensionSearch == null ? 0 : 16);
+        dimensionScroll.reset();
+        dimensionScroll.layout(dimensionList.size(), top, height - top - FOOTER_HEIGHT - 3, MENU_ROW);
     }
 
     private static String dimensionLabel(MapManager.SavedDimension dimension) {
@@ -2524,19 +2548,20 @@ public class GuiWorldMap extends ScaledScreen {
 
     private void drawDimensionList(int mouseX, int mouseY) {
         int top = HEADER_HEIGHT - 2;
-        int h = dimensionList.size() * MENU_ROW + 4;
-        Theme.panel(dimensionListX, top, dimensionListX + dimensionListWidth, top + h);
+        Theme.panel(dimensionListX, top, dimensionListX + dimensionListWidth, dimensionScroll.y(dimensionScroll.end()) + 2);
+        if (dimensionSearch != null) dimensionSearch.drawTextBox();
+        dimensionScroll.drawBar(dimensionListX + dimensionListWidth - 2);
         int shown = viewDimension();
         int playerDimension = mc.theWorld.provider.dimensionId;
         String here = Lang.format("wayfarmap.gui.dimension_here");
-        for (int i = 0; i < dimensionList.size(); i++) {
+        for (int i = dimensionScroll.first(); i < dimensionScroll.end(); i++) {
             MapManager.SavedDimension dimension = dimensionList.get(i);
-            int y = top + 2 + i * MENU_ROW;
+            int y = dimensionScroll.y(i);
             if (dimension.id == shown) {
                 Theme.fill(
                     dimensionListX + 1,
                     y,
-                    dimensionListX + dimensionListWidth - 1,
+                    dimensionListX + dimensionListWidth - 7,
                     y + MENU_ROW,
                     Theme.ACCENT_DIM);
             } else if (Theme
@@ -2544,17 +2569,18 @@ public class GuiWorldMap extends ScaledScreen {
                     Theme.fill(
                         dimensionListX + 1,
                         y,
-                        dimensionListX + dimensionListWidth - 1,
+                        dimensionListX + dimensionListWidth - 7,
                         y + MENU_ROW,
                         Theme.CONTROL_HOVER);
                 }
-            String label = dimensionLabel(dimension);
+            int extra = dimension.id == playerDimension ? fontRendererObj.getStringWidth(here) + 6 : 0;
+            String label = Theme.ellipsize(fontRendererObj, dimensionLabel(dimension), dimensionListWidth - 18 - extra);
             Theme.text(fontRendererObj, label, dimensionListX + 6, y + 3, Theme.TEXT);
             if (dimension.id == playerDimension) {
                 Theme.text(
                     fontRendererObj,
                     here,
-                    dimensionListX + dimensionListWidth - 6 - fontRendererObj.getStringWidth(here),
+                    dimensionListX + dimensionListWidth - 10 - fontRendererObj.getStringWidth(here),
                     y + 3,
                     Theme.TEXT_MUTED);
             }
@@ -2562,19 +2588,19 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     /** @return true if the click was taken by the dimension list (which then closes) */
-    private boolean clickDimensionList(int mouseX, int mouseY) {
+    private boolean clickDimensionList(int mouseX, int mouseY, int button) {
         if (dimensionList == null) {
             return false;
         }
-        List<MapManager.SavedDimension> entries = dimensionList;
-        dimensionList = null;
-        int top = HEADER_HEIGHT - 2;
-        for (int i = 0; i < entries.size(); i++) {
-            int y = top + 2 + i * MENU_ROW;
-            if (Theme.inside(mouseX, mouseY, dimensionListX, y, dimensionListX + dimensionListWidth, y + MENU_ROW)) {
-                showDimension(entries.get(i).id);
-            }
+        if (dimensionSearch != null && dimensionSearch.isMouseOver(mouseX, mouseY)) {
+            dimensionSearch.mouseClicked(mouseX, mouseY, button);
+            return true;
         }
+        int right = dimensionListX + dimensionListWidth;
+        if (mouseX >= right - 7 && mouseX < right && dimensionScroll.scrollbar(mouseY)) return true;
+        int index = dimensionScroll.row(mouseY);
+        if (index >= 0 && mouseX >= dimensionListX && mouseX < right) showDimension(dimensionList.get(index).id);
+        dimensionList = null;
         return true;
     }
 
@@ -3486,6 +3512,10 @@ public class GuiWorldMap extends ScaledScreen {
         if (wheel == 0) {
             return;
         }
+        if (dimensionList != null) {
+            dimensionScroll.scroll(wheel > 0 ? -3 : 3);
+            return;
+        }
         if (isoShown() && isoCut != FreeView.NO_CUT && isShiftKeyDown()) {
             // Shift and the wheel: the cut one block at a time.
             moveCut(wheel > 0 ? 1 : -1);
@@ -3529,7 +3559,7 @@ public class GuiWorldMap extends ScaledScreen {
             }
             return;
         }
-        if (clickDimensionList(mouseX, mouseY)) {
+        if (clickDimensionList(mouseX, mouseY, button)) {
             return;
         }
         if (clickMenu(mouseX, mouseY)) {
@@ -4325,6 +4355,10 @@ public class GuiWorldMap extends ScaledScreen {
         }
         if (dimensionList != null && keyCode == Keyboard.KEY_ESCAPE) {
             dimensionList = null;
+            return;
+        }
+        if (dimensionList != null && dimensionSearch != null) {
+            if (dimensionSearch.textboxKeyTyped(typedChar, keyCode)) filterDimensions();
             return;
         }
         if (menu != null && keyCode == Keyboard.KEY_ESCAPE) {

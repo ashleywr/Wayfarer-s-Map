@@ -280,7 +280,7 @@ public class GuiMapPictures extends ScaledScreen {
         this.flatWhat = flatWhat;
         this.name = name;
         this.dimensionName = dimensionName;
-        IsoExport probe = IsoExport.of(dimension, Config.isoRotation, IsoExport.MAX_LEVEL, false);
+        IsoExport probe = IsoExport.of(dimension, Config.isoRotation.get(), IsoExport.MAX_LEVEL, false);
         this.isoAvailable = probe != null && probe.hasBlocks();
         this.iso = iso && isoAvailable;
         findLayers();
@@ -380,7 +380,7 @@ public class GuiMapPictures extends ScaledScreen {
         int version = ++countVersion;
         List<IsoExport> exports = new ArrayList<>();
         for (int level = IsoExport.MAX_LEVEL; level >= 0; level--) {
-            exports.add(IsoExport.of(dimension, Config.isoRotation, level, false));
+            exports.add(IsoExport.of(dimension, Config.isoRotation.get(), level, false));
         }
         counting = library.submit(() -> {
             List<long[]> sizes = new ArrayList<>();
@@ -458,11 +458,11 @@ public class GuiMapPictures extends ScaledScreen {
             return;
         }
         if (iso) {
-            if (Config.isometric && MapManager.INSTANCE.getViewedDimensionId() != dimension) {
+            if (Config.isometric.get() && MapManager.INSTANCE.getViewedDimensionId() != dimension) {
                 say(Lang.format("wayfarmap.iso.other_view"), Theme.DANGER);
                 return;
             }
-            IsoExport export = IsoExport.of(dimension, Config.isoRotation, quality.value, night);
+            IsoExport export = IsoExport.of(dimension, Config.isoRotation.get(), quality.value, night);
             if (export == null) {
                 return;
             }

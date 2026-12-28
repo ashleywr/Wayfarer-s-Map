@@ -839,12 +839,12 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             FlatLog.hitch(
                 tickStart - lastTickEnd,
                 lastMapTick,
-                (mapScreenOpen ? "worldMapOpen" : "inGame") + (Config.isometric ? " 3D" : " 2D")
+                (mapScreenOpen ? "worldMapOpen" : "inGame") + (Config.isometric.get() ? " 3D" : " 2D")
                     + (ChunkLoadClient.INSTANCE.statusText() != null ? " chunkload" : ""));
         }
         long isoStart = System.nanoTime();
         IsoMap.INSTANCE.tick(world);
-        if (Config.isometric && Config.record3d && !mapScreenOpen && mc.thePlayer != null) {
+        if (Config.isometric.get() && Config.record3d.get() && !mapScreenOpen && mc.thePlayer != null) {
             // The 3D map's blocks around the player drawn ahead: opened, the map shows them at once.
             FreeView.INSTANCE.background(world.provider.dimensionId, mc.thePlayer.posX, mc.thePlayer.posZ);
         }

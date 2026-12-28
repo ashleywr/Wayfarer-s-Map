@@ -270,7 +270,7 @@ public final class ChunkLoadClient {
             if (chunk != null && b.with3d) {
                 // Asked for the 3D map (the view's 3D switch): recorded whether or not blocks are while playing.
                 // The 3D map's own time per tick; a chunk with many pictures takes several ticks.
-                long deadline = System.nanoTime() + Math.max(2, Config.isoCaptureMs) * 1_000_000L;
+                long deadline = System.nanoTime() + Math.max(2, Config.isoCaptureMs.get()) * 1_000_000L;
                 if (!IsoMap.INSTANCE.captureForLoad(world, chunk, deadline)) {
                     return;
                 }

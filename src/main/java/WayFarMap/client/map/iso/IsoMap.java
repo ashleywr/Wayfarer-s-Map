@@ -349,7 +349,7 @@ public final class IsoMap implements BlockStore.Listener {
             return false;
         }
         // A chunk takes a fraction of a millisecond, more with models.
-        long start = tickStart, budget = Config.isoCaptureMs * 1_000_000L;
+        long start = tickStart, budget = Config.isoCaptureMs.get() * 1_000_000L;
         unpark();
         // New land on the map first: while chunks that aren't on it yet wait, the one being finished gets a part of
         // the time; else most of it.
@@ -651,7 +651,7 @@ public final class IsoMap implements BlockStore.Listener {
      * ground. Only the chunks left at the edge are kept this way.
      */
     public void onChunkUnload(World world, Chunk chunk, boolean mayCopy) {
-        if (!Config.record3d || writer == null
+        if (!Config.record3d.get() || writer == null
             || chunk.isEmpty()
             || world.provider.dimensionId != lastCaptureDimension) {
             return;
@@ -728,7 +728,7 @@ public final class IsoMap implements BlockStore.Listener {
 
     /** The surface map just scanned this chunk: its blocks are copied soon, unless they were lately (render thread). */
     public void onChunkScanned(World world, Chunk chunk, boolean changed) {
-        if (!Config.record3d || writer == null) {
+        if (!Config.record3d.get() || writer == null) {
             return;
         }
         int dimensionId = world.provider.dimensionId;
@@ -796,7 +796,7 @@ public final class IsoMap implements BlockStore.Listener {
      * copied now rather than once it settled, seconds later; it is copied again when it is scanned settled.
      */
     public void onChunkReady(World world, Chunk chunk) {
-        if (!Config.record3d || writer == null || world.provider.dimensionId != lastCaptureDimension) {
+        if (!Config.record3d.get() || writer == null || world.provider.dimensionId != lastCaptureDimension) {
             // Another dimension: the scan of the chunk once settled clears the queues first.
             return;
         }
@@ -933,7 +933,7 @@ public final class IsoMap implements BlockStore.Listener {
         try {
             // A chunk let go, or loaded for the map, isn't in anyone's way: its models get their whole time.
             long modelsUntil = unloading || forLoad ? t0 + BlockModels.BUDGET_NANOS : deadline;
-            blocks = BlockCapture.capture(world, chunk, whole || Config.isoWholeChunks, modelsUntil);
+            blocks = BlockCapture.capture(world, chunk, whole || Config.isoWholeChunks.get(), modelsUntil);
             t1 = System.nanoTime();
             if (Development.TOOLS.tracing())
                 Development.TOOLS.step("copied", cx, cz, "(copy " + (t1 - t0) / 1_000_000 + " ms)");

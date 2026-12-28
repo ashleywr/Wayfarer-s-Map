@@ -360,7 +360,7 @@ public final class AllBlocksTest {
     /** The settings the run changes, given back after it. */
     /** The map's copying time a tick during a run (ms), and the player's own as it was before. */
     static final int TEST_CAPTURE_MS = 40;
-    private int wasCaptureMs = Config.isoCaptureMs;
+    private int wasCaptureMs = Config.isoCaptureMs.get();
     private boolean wasRecord3d, wasPlayerModel, wasWholeChunks, wasLogView3d, wasIsometric, wasPause, wasClouds,
         wasBobbing;
     private int wasDisplayMode, wasRenderDistance;
@@ -822,12 +822,12 @@ public final class AllBlocksTest {
     }
 
     private void keepSettings(Minecraft mc) {
-        wasRecord3d = Config.record3d;
-        wasCaptureMs = Config.isoCaptureMs;
-        wasWholeChunks = Config.isoWholeChunks;
+        wasRecord3d = Config.record3d.get();
+        wasCaptureMs = Config.isoCaptureMs.get();
+        wasWholeChunks = Config.isoWholeChunks.get();
         wasLogView3d = Config.logView3d;
-        wasPlayerModel = Config.isoPlayerModel;
-        wasIsometric = Config.isometric;
+        wasPlayerModel = Config.isoPlayerModel.get();
+        wasIsometric = Config.isometric.get();
         wasDisplayMode = Config.mapDisplayMode.get();
         wasPause = mc.gameSettings.pauseOnLostFocus;
         wasRenderDistance = mc.gameSettings.renderDistanceChunks;
@@ -837,25 +837,25 @@ public final class AllBlocksTest {
         wasDifficulty = mc.gameSettings.difficulty;
         // Saved as the player has them, not as the run sets them.
         Config.savingAs = write -> {
-            boolean record3d = Config.record3d, whole = Config.isoWholeChunks, model = Config.isoPlayerModel,
-                log = Config.logView3d, iso = Config.isometric;
-            int captureMs = Config.isoCaptureMs, mode = Config.mapDisplayMode.get();
-            Config.record3d = wasRecord3d;
-            Config.isoWholeChunks = wasWholeChunks;
-            Config.isoPlayerModel = wasPlayerModel;
+            boolean record3d = Config.record3d.get(), whole = Config.isoWholeChunks.get(), model = Config.isoPlayerModel.get(),
+                log = Config.logView3d, iso = Config.isometric.get();
+            int captureMs = Config.isoCaptureMs.get(), mode = Config.mapDisplayMode.get();
+            Config.record3d.set(wasRecord3d);
+            Config.isoWholeChunks.set(wasWholeChunks);
+            Config.isoPlayerModel.set(wasPlayerModel);
             Config.logView3d = wasLogView3d;
-            Config.isometric = wasIsometric;
-            Config.isoCaptureMs = wasCaptureMs;
+            Config.isometric.set(wasIsometric);
+            Config.isoCaptureMs.set(wasCaptureMs);
             Config.mapDisplayMode.set(wasDisplayMode);
             try {
                 write.run();
             } finally {
-                Config.record3d = record3d;
-                Config.isoWholeChunks = whole;
-                Config.isoPlayerModel = model;
+                Config.record3d.set(record3d);
+                Config.isoWholeChunks.set(whole);
+                Config.isoPlayerModel.set(model);
                 Config.logView3d = log;
-                Config.isometric = iso;
-                Config.isoCaptureMs = captureMs;
+                Config.isometric.set(iso);
+                Config.isoCaptureMs.set(captureMs);
                 Config.mapDisplayMode.set(mode);
             }
         };
@@ -876,10 +876,10 @@ public final class AllBlocksTest {
     private void finish(Minecraft mc) {
         finishedAt = System.currentTimeMillis();
         restoreRandomTicks();
-        Config.record3d = wasRecord3d;
-        Config.isoWholeChunks = wasWholeChunks;
-        Config.isoPlayerModel = wasPlayerModel;
-        Config.isoCaptureMs = wasCaptureMs;
+        Config.record3d.set(wasRecord3d);
+        Config.isoWholeChunks.set(wasWholeChunks);
+        Config.isoPlayerModel.set(wasPlayerModel);
+        Config.isoCaptureMs.set(wasCaptureMs);
         TilesEverywhere.off();
         Config.logView3d = wasLogView3d;
         Config.setMapMode(wasIsometric, wasDisplayMode);
@@ -1361,14 +1361,14 @@ public final class AllBlocksTest {
                         startedAt = System.currentTimeMillis();
                         log = new PrintWriter(new FileWriter(new File(out(), "allblocks.log"), true));
                         keepSettings(mc);
-                        Config.record3d = true;
-                        Config.isoWholeChunks = true;
+                        Config.record3d.set(true);
+                        Config.isoWholeChunks.set(true);
                         // The player stands where the last shot in game was taken from: in the map's shots, over
                         // the blocks.
-                        Config.isoPlayerModel = false;
+                        Config.isoPlayerModel.set(false);
                         TilesEverywhere.on();
                         // The map's copying of chunks gets more of each tick: nothing else to keep smooth meanwhile.
-                        Config.isoCaptureMs = Math.max(wasCaptureMs, TEST_CAPTURE_MS);
+                        Config.isoCaptureMs.set(Math.max(wasCaptureMs, TEST_CAPTURE_MS));
                         Config.logView3d = true;
                         Config.setMapMode(true, Config.DISPLAY_BLOCKS);
                         mc.gameSettings.pauseOnLostFocus = false;

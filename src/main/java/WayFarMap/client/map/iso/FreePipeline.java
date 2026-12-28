@@ -475,7 +475,7 @@ final class FreePipeline {
 
     /** Regions unpacked at once at most: the setting, or as many as the budget holds of typical ones. */
     static int regionLimit() {
-        return Config.isoRegionsMax > 0 ? Math.max(MIN_REGIONS, Config.isoRegionsMax) : 24;
+        return Config.isoRegionsMax.get() > 0 ? Math.max(MIN_REGIONS, Config.isoRegionsMax.get()) : 24;
     }
 
     /** Builder threads: {@code -Dwayfarmap.workers}, the setting, or all cores but two (at least one). */
@@ -484,8 +484,8 @@ final class FreePipeline {
         if (forced > 0) {
             return forced;
         }
-        if (Config.isoWorkers > 0) {
-            return Config.isoWorkers;
+        if (Config.isoWorkers.get() > 0) {
+            return Config.isoWorkers.get();
         }
         return Math.max(
             1,

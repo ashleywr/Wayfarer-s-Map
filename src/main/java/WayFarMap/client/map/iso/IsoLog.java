@@ -172,7 +172,7 @@ public final class IsoLog {
                 + " maxMemMB="
                 + (runtime.maxMemory() >> 20)
                 + " isoCaptureMs="
-                + Config.isoCaptureMs
+                + Config.isoCaptureMs.get()
                 + " chunksScannedPerTick="
                 + Config.chunksScannedPerTick
                 + " autosaveSec="
@@ -1683,7 +1683,7 @@ public final class IsoLog {
             advice.add(
                 "copying blocks for the 3D map takes " + f1(capture)
                     + "ms a tick: lower isoCaptureMs (now "
-                    + Config.isoCaptureMs
+                    + Config.isoCaptureMs.get()
                     + ") for more FPS/TPS, new chunks come slower");
         }
         if (scan > 3) {
@@ -1739,7 +1739,7 @@ public final class IsoLog {
                         + "game's chunk loading, not the mod");
             } else if (wait.startsWith("queue->capture") || wait.startsWith("capturing")) {
                 advice.add(
-                    "new chunks wait most to be copied: raise isoCaptureMs (now " + Config.isoCaptureMs
+                    "new chunks wait most to be copied: raise isoCaptureMs (now " + Config.isoCaptureMs.get()
                         + ", costs FPS/TPS); 'capturing' long = copied again for pictures still missing");
             } else if (wait.startsWith("submit->writer") || wait.startsWith("writer")) {
                 advice.add("new chunks wait most for the writer thread: the disk or the CPU is the limit");

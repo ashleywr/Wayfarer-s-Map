@@ -205,24 +205,24 @@ public static final BoolOption mapFollowPlayer;
     /** Centering the world map on the player or a teammate glides there instead of jumping. */
 public static final BoolOption mapSmoothCamera;
     /** World map drawn in 3D, as an isometric view like Dynmap's, instead of from above. */
-    public static boolean isometric = false;
+public static final BoolOption isometric;
     /** On the 3D map the player is drawn as its 3D model instead of the arrow. */
-    public static boolean isoPlayerModel = true;
+public static final BoolOption isoPlayerModel;
     /** Side the 3D view looks from: 0 = south-east, 1 = north-east, 2 = north-west, 3 = south-west. */
     public static final int ISO_QUALITY_MAX = 3;
-    public static int isoRotation = 0;
+public static final ChoiceOption isoRotation;
     /** Milliseconds per game tick spent copying chunks' blocks for the 3D map. */
-    public static int isoCaptureMs = 5;
+public static final IntOption isoCaptureMs;
     /** Threads building the 3D map's drawings; 0: all cores but two. */
-    public static int isoWorkers = 0;
+public static final IntOption isoWorkers;
     /** Regions (32x32 chunks) of the 3D map unpacked in memory at once at most; 0: 24. */
-    public static int isoRegionsMax = 0;
+public static final IntOption isoRegionsMax;
     /** Memory for the 3D map's unpacked regions, in MB; 0: a sixth of the game's memory (256 MB to 2 GB). */
-    public static int isoRegionMemoryMb = 0;
+public static final IntOption isoRegionMemoryMb;
     /** Keep the blocks of explored chunks, which the 3D map is drawn from. */
-    public static boolean record3d = false;
+public static final BoolOption record3d;
     /** Keep every block of a chunk down to the bottom of the world, so the 3D map's cut shows caves and ores. */
-    public static boolean isoWholeChunks = true;
+public static final BoolOption isoWholeChunks;
     /**
      * Write a detailed log of how chunks get onto the 3D map ({@code .minecraft/wayfarmap/logs/3d-*.log}), for finding
      * why some take long.
@@ -557,92 +557,20 @@ public static final ChoiceOption updateCheck;
         tab(TAB_MAP_3D);
         group("iso");
         parent(null);
-        bool(
-            c,
-            "isometric",
-            "Show the world map in 3D (isometric, like Dynmap) instead of from above.",
-            false,
-            () -> isometric,
-            v -> isometric = v);
+        isometric = bool(c, "isometric", "Show the world map in 3D (isometric, like Dynmap) instead of from above.", false);
         parent("isometric");
-        choice(
-            c,
-            "isoRotation",
-            "Side the 3D world map is looked at from: 0 = south-east, 1 = north-east, 2 = north-west, "
-                + "3 = south-west.",
-            0,
-            new String[] { "se", "ne", "nw", "sw" },
-            () -> isoRotation,
-            v -> isoRotation = v);
+        isoRotation = choice(c, "isoRotation", "Side the 3D world map is looked at from: 0 = south-east, 1 = north-east, 2 = north-west, " + "3 = south-west.", 0, new String[] { "se", "ne", "nw", "sw" });
         parent(null);
-        bool(
-            c,
-            "isoPlayerModel",
-            "Show the player as its 3D model (skin, armor, walking) on the 3D map instead of the arrow.",
-            true,
-            () -> isoPlayerModel,
-            v -> isoPlayerModel = v);
+        isoPlayerModel = bool(c, "isoPlayerModel", "Show the player as its 3D model (skin, armor, walking) on the 3D map instead of the arrow.", true);
         group("record");
         parent(null);
-        bool(
-            c,
-            "record3d",
-            "Keep the blocks of explored chunks for the 3D world map (dim<id>/blocks, a few MB per region).",
-            false,
-            () -> record3d,
-            v -> record3d = v);
+        record3d = bool(c, "record3d", "Keep the blocks of explored chunks for the 3D world map (dim<id>/blocks, a few MB per region).", false);
         parent("record3d");
-        bool(
-            c,
-            "isoWholeChunks",
-            "Keep every block of a chunk down to the bottom of the world (caves, ores), so the 3D map can be cut open "
-                + "anywhere. Takes more room on disk.",
-            true,
-            () -> isoWholeChunks,
-            v -> isoWholeChunks = v);
-        integer(
-            c,
-            "isoCaptureMs",
-            "Milliseconds per game tick spent copying the blocks of chunks for the 3D map. More puts new chunks on "
-                + "the 3D map sooner but may cost frames while flying over new land.",
-            5,
-            1,
-            20,
-            1,
-            () -> isoCaptureMs,
-            v -> isoCaptureMs = v);
-        integer(
-            c,
-            "isoWorkers",
-            "Threads building the 3D map's drawings from the unpacked blocks; 0 = all processor cores but two. "
-                + "Takes effect when the map is next opened in a world.",
-            0,
-            0,
-            32,
-            1,
-            () -> isoWorkers,
-            v -> isoWorkers = v);
-        integer(
-            c,
-            "isoRegionsMax",
-            "Regions (32x32 chunks) of the 3D map kept unpacked in memory at once at most; 0 = 24. At least 4.",
-            0,
-            0,
-            256,
-            1,
-            () -> isoRegionsMax,
-            v -> isoRegionsMax = v);
-        integer(
-            c,
-            "isoRegionMemoryMb",
-            "Memory for the 3D map's unpacked regions, in MB; 0 = a sixth of the game's memory (256 MB to 2 GB). "
-                + "A region kept whole down to bedrock can take up to 256 MB.",
-            0,
-            0,
-            8192,
-            64,
-            () -> isoRegionMemoryMb,
-            v -> isoRegionMemoryMb = v);
+        isoWholeChunks = bool(c, "isoWholeChunks", "Keep every block of a chunk down to the bottom of the world (caves, ores), so the 3D map can be cut open " + "anywhere. Takes more room on disk.", true);
+        isoCaptureMs = integer(c, "isoCaptureMs", "Milliseconds per game tick spent copying the blocks of chunks for the 3D map. More puts new chunks on " + "the 3D map sooner but may cost frames while flying over new land.", 5, 1, 20, 1);
+        isoWorkers = integer(c, "isoWorkers", "Threads building the 3D map's drawings from the unpacked blocks; 0 = all processor cores but two. " + "Takes effect when the map is next opened in a world.", 0, 0, 32, 1);
+        isoRegionsMax = integer(c, "isoRegionsMax", "Regions (32x32 chunks) of the 3D map kept unpacked in memory at once at most; 0 = 24. At least 4.", 0, 0, 256, 1);
+        isoRegionMemoryMb = integer(c, "isoRegionMemoryMb", "Memory for the 3D map's unpacked regions, in MB; 0 = a sixth of the game's memory (256 MB to 2 GB). " + "A region kept whole down to bedrock can take up to 256 MB.", 0, 0, 8192, 64);
         tab(TAB_MOD_LAYERS);
         group("oreVeins");
         parent(null);
@@ -1826,13 +1754,13 @@ public static final ChoiceOption updateCheck;
     }
 
     public static void toggleIsometric() {
-        isometric = !isometric;
+        isometric.set(!isometric.get());
         save();
     }
 
     /** Turns the 3D view by a quarter: +1 or -1. */
     public static void rotateIso(int quarters) {
-        isoRotation = Math.floorMod(isoRotation + quarters, 4);
+        isoRotation.set(Math.floorMod(isoRotation.get() + quarters, 4));
         save();
     }
 
@@ -2019,7 +1947,7 @@ public static final ChoiceOption updateCheck;
 
     /** The block recording switch on the 3D map: keeps the blocks of explored chunks for it, or stops. */
     public static void toggleRecord3d() {
-        record3d = !record3d;
+        record3d.set(!record3d.get());
         save();
     }
 
@@ -2061,7 +1989,7 @@ public static final ChoiceOption updateCheck;
 
     /** The map's mode: flat or 3D, in block colors, biome colors or topography (only flat). */
     public static void setMapMode(boolean iso, int display) {
-        isometric = iso;
+        isometric.set(iso);
         mapDisplayMode.set(display);
         save();
     }

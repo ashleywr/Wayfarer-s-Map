@@ -830,12 +830,12 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** True when the map is drawn in 3D: the surface (biome view and cave layers stay flat). */
     private boolean isoShown() {
-        return Config.isometric && !columnViewShown() && MapManager.INSTANCE.getViewCaveLayer() < 0;
+        return Config.isometric.get() && !columnViewShown() && MapManager.INSTANCE.getViewCaveLayer() < 0;
     }
 
     private static IsoProjection isoProjection() {
         syncIsoAngles();
-        return isoFree() ? IsoProjection.free(isoYaw, isoPitch) : IsoProjection.of(Config.isoRotation);
+        return isoFree() ? IsoProjection.free(isoYaw, isoPitch) : IsoProjection.of(Config.isoRotation.get());
     }
 
     // The free camera of the 3D map: Q/E turn it around, W/S tilt it, R back to the nearest of the four views.
@@ -863,17 +863,17 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private static void syncIsoAngles() {
-        if (Double.isNaN(isoYaw) || isoSyncedRotation != Config.isoRotation) {
-            isoYaw = standardYaw(Config.isoRotation);
+        if (Double.isNaN(isoYaw) || isoSyncedRotation != Config.isoRotation.get()) {
+            isoYaw = standardYaw(Config.isoRotation.get());
             isoPitch = ISO_PITCH;
-            isoSyncedRotation = Config.isoRotation;
+            isoSyncedRotation = Config.isoRotation.get();
         }
     }
 
     /** Whether the camera is off the four views the tiles are drawn at (the map is drawn live then). */
     private static boolean isoFree() {
         double yaw = Math.floorMod(Math.round(isoYaw * 1000), 360_000) / 1000.0;
-        return Math.abs(yaw - standardYaw(Config.isoRotation)) > 1e-3 || Math.abs(isoPitch - ISO_PITCH) > 1e-3;
+        return Math.abs(yaw - standardYaw(Config.isoRotation.get())) > 1e-3 || Math.abs(isoPitch - ISO_PITCH) > 1e-3;
     }
 
     /** The turning keys are for the camera: the map is open on top, with no text being typed. */
@@ -934,9 +934,9 @@ public class GuiWorldMap extends ScaledScreen {
                 double quarters = (isoYaw - 45) / 90;
                 if (isoPitch == ISO_PITCH && quarters == Math.rint(quarters)) {
                     // One of the four views: its tiles again.
-                    Config.rotateIso(Math.floorMod((int) quarters, 4) - Config.isoRotation);
-                    isoYaw = standardYaw(Config.isoRotation);
-                    isoSyncedRotation = Config.isoRotation;
+                    Config.rotateIso(Math.floorMod((int) quarters, 4) - Config.isoRotation.get());
+                    isoYaw = standardYaw(Config.isoRotation.get());
+                    isoSyncedRotation = Config.isoRotation.get();
                 }
             }
         } else {
@@ -944,7 +944,7 @@ public class GuiWorldMap extends ScaledScreen {
             isoPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, isoPitch + pitchSpeed * seconds));
         }
         // Kept near the setting's view, so the nearest one is found by rounding.
-        double base = standardYaw(Config.isoRotation);
+        double base = standardYaw(Config.isoRotation.get());
         double shift = 0;
         while (isoYaw + shift - base > 180) {
             shift -= 360;
@@ -1014,7 +1014,7 @@ public class GuiWorldMap extends ScaledScreen {
 
             @Override
             public double standardYaw() {
-                return GuiWorldMap.standardYaw(Config.isoRotation);
+                return GuiWorldMap.standardYaw(Config.isoRotation.get());
             }
 
             @Override
@@ -1522,7 +1522,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (Config.mapDisplayMode.get() == Config.DISPLAY_TOPO) {
             return MODE_TOPO;
         }
-        if (Config.isometric) {
+        if (Config.isometric.get()) {
             return MODE_ISO;
         }
         return chunkloadView ? MODE_CHUNKLOAD : Config.showPlants.get() ? MODE_FLAT : MODE_BARE;
@@ -1867,7 +1867,7 @@ public class GuiWorldMap extends ScaledScreen {
                     height,
                     partialTicks,
                     true,
-                    playerOnScreen && Config.isoPlayerModel && Config.playerMarkerShown,
+                    playerOnScreen && Config.isoPlayerModel.get() && Config.playerMarkerShown,
                     FreeView.INSTANCE.hasDepth() ? FreeView.INSTANCE : null);
             }
             // What is drawn over the map (the panels, the markers) mustn't hide behind it.
@@ -2161,7 +2161,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (iso) {
             drawCameraPanel(mouseX, mouseY);
             drawRecordSwitch(mouseX, mouseY);
-            if (!Config.record3d) {
+            if (!Config.record3d.get()) {
                 // Nothing new comes onto the 3D map: chunks without copied blocks stay empty.
                 String warning = Lang.format("wayfarmap.gui.iso_not_recording");
                 int w = fontRendererObj.getStringWidth(warning);
@@ -2266,7 +2266,7 @@ public class GuiWorldMap extends ScaledScreen {
     private void drawRecordSwitch(int mouseX, int mouseY) {
         int x = recordX(), top = recordTop();
         boolean hovered = onRecordSwitch(mouseX, mouseY);
-        boolean on = Config.record3d;
+        boolean on = Config.record3d.get();
         Theme.fill(x - 1, top - 1, x + RECORD_WIDTH + 1, top + RECORD_HEIGHT, on ? Theme.DANGER : Theme.BORDER);
         int color = on ? hovered ? Theme.DANGER_STRONG_HOVER : Theme.DANGER_STRONG
             : hovered ? Theme.CONTROL_HOVER : Theme.PANEL;
@@ -3731,7 +3731,7 @@ public class GuiWorldMap extends ScaledScreen {
      * cave mode is for the flat map only.
      */
     private static void updateSurfaceView() {
-        MapManager.INSTANCE.setSurfaceView(Config.isometric || chunkloadView);
+        MapManager.INSTANCE.setSurfaceView(Config.isometric.get() || chunkloadView);
     }
 
     /**

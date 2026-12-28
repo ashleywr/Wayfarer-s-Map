@@ -29,8 +29,8 @@ final class MemoryBudget {
 
     /** Memory for unpacked regions, in bytes: the setting, or a sixth of the game's memory (256 MB to 2 GB). */
     static long regionBudget() {
-        if (Config.isoRegionMemoryMb > 0) {
-            return (long) Config.isoRegionMemoryMb << 20;
+        if (Config.isoRegionMemoryMb.get() > 0) {
+            return (long) Config.isoRegionMemoryMb.get() << 20;
         }
         return Math.max(
             256L << 20,

@@ -1989,7 +1989,7 @@ public final class FreeView {
      * as nothing recorded, and its list is asked for (the render thread reads no file). Render thread.
      */
     private long time(int cx, int cz) {
-        long time = store.timeIfKnown(cx, cz);
+        long time = pipeline.visibleTime(cx, cz);
         if (time < 0) {
             pipeline.wantHeader(cx >> 5, cz >> 5);
             pending = true;
@@ -2041,7 +2041,7 @@ public final class FreeView {
             boolean stale = false;
             for (int i = 0; i < 5 && !stale; i++) {
                 int nx = x + (i == 1 ? -1 : i == 2 ? 1 : 0), nz = z + (i == 3 ? -1 : i == 4 ? 1 : 0);
-                long known = p.store.timeIfKnown(nx, nz);
+                long known = p.visibleTime(nx, nz);
                 stale = known > 0 && worker.access.time(nx, nz) != known;
             }
             long k = key(x, z);
@@ -2101,7 +2101,7 @@ public final class FreeView {
      * builder never reads the store).
      */
     private static FreeColumns tileColumns(FreePipeline p, FreePipeline.Worker worker, int cx, int cz) {
-        long time = p.store.timeIfKnown(cx, cz);
+        long time = p.visibleTime(cx, cz);
         if (time < 0) {
             throw new FreeAccess.NotReady(cx, cz);
         }
@@ -2113,7 +2113,7 @@ public final class FreeView {
             return c;
         }
         c = p.columnsNow(worker, cx, cz);
-        if (c == null) {
+        if (c == null && p.visibleTime(cx, cz) != 0) {
             throw new FreeAccess.NotReady(cx, cz);
         }
         return c;

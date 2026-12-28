@@ -129,7 +129,7 @@ final class FreePipeline {
                 byte[] blob = blobs[i];
                 int cx = (owner == null ? 0 : owner.rx << 5) + (i & 31);
                 int cz = (owner == null ? 0 : owner.rz << 5) + (i >> 5);
-                b = decode(blob, cx, cz);
+                b = decode(blob, cx, cz, times[i]);
                 blocks[i] = b;
                 blobs[i] = null;
                 long change = (b == null ? 0 : b.weight()) - blob.length / 4;
@@ -284,6 +284,7 @@ final class FreePipeline {
     private final Runner runner;
     private volatile boolean closed;
 
+    private final ConcurrentHashMap<Long, Long> unreadable = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Unpacked> resident = new ConcurrentHashMap<>();
     private final AtomicLong residentInts = new AtomicLong();
     private final AtomicInteger residentCount = new AtomicInteger();
@@ -484,7 +485,8 @@ final class FreePipeline {
             if (u == null) {
                 return -1;
             }
-            return u.data.times[(cz & 31) * CHUNKS + (cx & 31)];
+            long time = u.data.times[(cz & 31) * CHUNKS + (cx & 31)];
+            return failedAt(cx, cz, time) ? 0 : time;
         }
     };
 
@@ -500,7 +502,7 @@ final class FreePipeline {
             if (blocks != FreeAccess.NOT_LOADED) {
                 return blocks;
             }
-            long time = store.timeIfKnown(cx, cz);
+            long time = visibleTime(cx, cz);
             if (time == 0) {
                 return null;
             }
@@ -520,7 +522,7 @@ final class FreePipeline {
         @Override
         public long time(int cx, int cz) {
             long time = unpacked.time(cx, cz);
-            return time >= 0 ? time : store.timeIfKnown(cx, cz);
+            return time >= 0 ? time : visibleTime(cx, cz);
         }
     };
 
@@ -854,7 +856,7 @@ final class FreePipeline {
     }
 
     private boolean hasColumns(int cx, int cz) {
-        long time = store.timeIfKnown(cx, cz);
+        long time = visibleTime(cx, cz);
         if (time <= 0) {
             return time == 0;
         }
@@ -989,7 +991,7 @@ final class FreePipeline {
             if (hasColumns(cx, cz)) {
                 continue;
             }
-            long time = store.timeIfKnown(cx, cz);
+            long time = visibleTime(cx, cz);
             if (time > 0) {
                 // As made in an earlier game from the chunk as it is now: no need to unpack its region.
                 FreeColumns kept = cache.get(cx, cz, time);
@@ -1114,8 +1116,25 @@ final class FreePipeline {
 
     private final Map<Long, Long> readBefore = new HashMap<>();
 
-    private ChunkBlocks decode(byte[] blob, int cx, int cz) {
-        if (blob == null) {
+    private boolean failedAt(int cx, int cz, long time) {
+        if (unreadable.isEmpty()) return false;
+        Long failed = unreadable.get(key(cx, cz));
+        return failed != null && failed == time;
+    }
+
+    long visibleTime(int cx, int cz) {
+        long time = store.timeIfKnown(cx, cz);
+        if (time < 0 || unreadable.isEmpty()) return time;
+        long key = key(cx, cz);
+        Long failed = unreadable.get(key);
+        if (failed == null) return time;
+        if (failed == time) return 0;
+        unreadable.remove(key, failed);
+        return time;
+    }
+
+    private ChunkBlocks decode(byte[] blob, int cx, int cz, long time) {
+        if (blob == null || failedAt(cx, cz, time)) {
             return null;
         }
         long start = System.nanoTime();
@@ -1123,8 +1142,15 @@ final class FreePipeline {
             ChunkBlocks blocks = ChunkBlocks.decode(blob);
             chunksDecoded.incrementAndGet();
             return blocks;
-        } catch (IOException e) {
-            IsoLog.log("DECODE_FAILED " + cx + "," + cz + " " + e);
+        } catch (IOException | RuntimeException e) {
+            if (store.timeIfKnown(cx, cz) == time) {
+                Long previous = unreadable.put(key(cx, cz), time);
+                if (previous == null || previous != time) {
+                    WayFarMap.LOG.warn("Could not decode 3D chunk " + cx + ", " + cz, e);
+                }
+                changed = true;
+                wake();
+            }
             return null;
         } finally {
             chunkDecodeNanos.addAndGet(System.nanoTime() - start);

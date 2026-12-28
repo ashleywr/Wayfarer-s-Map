@@ -24,15 +24,15 @@ import cpw.mods.fml.common.gameevent.TickEvent;
  * made for it don't stay in memory until something happens to be drawn in the next one: on every change of world
  * (another dimension is another world on the client), and more when the server is left.
  */
-public final class WorldCleanup {
+public final class WorldSession {
 
-    public static final WorldCleanup INSTANCE = new WorldCleanup();
+    public static final WorldSession INSTANCE = new WorldSession();
 
     /** The world of the last tick; weak, not to be what keeps it. */
     private WeakReference<World> last = new WeakReference<>(null);
     private boolean inWorld, cleanedExports;
 
-    private WorldCleanup() {}
+    private WorldSession() {}
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {

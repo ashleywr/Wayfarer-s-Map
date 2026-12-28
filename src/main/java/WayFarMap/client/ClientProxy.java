@@ -136,7 +136,7 @@ public class ClientProxy extends CommonProxy {
         // Lets go of the old world's caches once it is left.
         FMLCommonHandler.instance()
             .bus()
-            .register(WorldCleanup.INSTANCE);
+            .register(WorldSession.INSTANCE);
         // On joining a world: whether a new version of the mod is out on GitHub.
         FMLCommonHandler.instance()
             .bus()

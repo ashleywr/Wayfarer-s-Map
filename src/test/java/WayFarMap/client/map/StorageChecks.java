@@ -42,6 +42,7 @@ public final class StorageChecks {
             replacement(root);
             layerSnapshots(root);
             diagnostics(root);
+            contours(root, worker);
             flatExport(root, worker);
             PreviewChecks.run(root);
             shutdown(root, worker);
@@ -200,6 +201,29 @@ public final class StorageChecks {
             writer.shutdown();
             saver.shutdown();
         }
+    }
+
+    private static void contours(Path root, ExecutorService worker) throws Exception {
+        File dir = Files.createDirectory(root.resolve("contours")).toFile();
+        MapDimension map = new MapDimension(0, dir, worker);
+        MapRegion west = map.getRegion(-1, 0, true), east = map.getRegion(0, 0, true);
+        int last = MapRegion.SIZE - 1;
+        west.setPixel(last, 7, 0xffabcdef, 45);
+        west.setLight(last, 7, MapRegion.TOPO_KNOWN | MapRegion.TOPO_WATER);
+        int index = 7 * MapRegion.SIZE + last;
+        int alone = Topography.picture(west, false)[index];
+        long before = RegionEdges.revision(map, -1, 0, false);
+        east.setPixel(0, 7, 0xffabcdef, 81);
+        east.setLight(0, 7, MapRegion.TOPO_KNOWN);
+        check(RegionEdges.revision(map, -1, 0, false) != before);
+        RegionEdges edges = RegionEdges.around(map, -1, 0, false, MapRegion.SIZE);
+        int shore = Topography.picture(west, false, edges)[index];
+        check(shore != alone && shore != 0);
+        for (Future<?> job : map.save(worker, true)) job.get();
+        check(FlatExport.topography(map, 1).render(-1, 0)[index] == shore);
+        MapDimension dark = new MapDimension(42, dir, worker).withPlantless(true);
+        check(dark.plantless().isDark());
+        check(FlatExport.topography(dark, 1).render(0, 0)[7 * MapRegion.SIZE] == Topography.picture(east, true)[7 * MapRegion.SIZE]);
     }
 
     private static void flatExport(Path root, ExecutorService worker) throws Exception {

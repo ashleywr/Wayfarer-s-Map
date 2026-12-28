@@ -38,8 +38,7 @@ public final class BiomeHighlight {
 
         int textureId = -1;
         int queryVersion = -1;
-        int regionChanges = -1;
-        long builtAt;
+        long regionChanges, checkAt;
     }
 
     private static final Map<PixelSource, Overlay> OVERLAYS = new WeakHashMap<>();
@@ -125,7 +124,7 @@ public final class BiomeHighlight {
                 if (bx1 <= bx0 || bz1 <= bz0) {
                     continue;
                 }
-                int texture = overlayTexture(region);
+                int texture = overlayTexture(biomeMap, rx, rz, lod, region);
                 if (texture == -1) {
                     continue;
                 }
@@ -170,15 +169,20 @@ public final class BiomeHighlight {
     }
 
     /** Overlay texture of the region, or -1 while it waits for its turn to be built. */
-    private static int overlayTexture(PixelSource region) {
+    private static int overlayTexture(MapDimension map, int rx, int rz, boolean lod, PixelSource region) {
         Overlay overlay = OVERLAYS.get(region);
         if (overlay == null) {
             overlay = new Overlay();
             OVERLAYS.put(region, overlay);
         }
         long now = System.currentTimeMillis();
+        long revision = overlay.regionChanges;
+        if (now >= overlay.checkAt) {
+            revision = RegionEdges.revision(map, rx, rz, lod);
+            if (revision == overlay.regionChanges) overlay.checkAt = now + REBUILD_MS;
+        }
         boolean stale = overlay.queryVersion != queryVersion
-            || (overlay.regionChanges != region.getChanges() && now - overlay.builtAt >= REBUILD_MS);
+            || overlay.regionChanges != revision;
         if (stale && buildsLeft <= 0) {
             // Out of budget this frame: an outdated overlay is still better than a flash of the plain map.
             return overlay.queryVersion == -1 || overlay.textureId == -1 ? -1 : overlay.textureId;
@@ -196,7 +200,7 @@ public final class BiomeHighlight {
             stale = true;
         }
         if (stale) {
-            build(region);
+            build(region, RegionEdges.around(map, rx, rz, lod, region.size()));
             GlTextures.bindForUpload(overlay.textureId);
             GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -213,14 +217,14 @@ public final class BiomeHighlight {
                 GL12.GL_UNSIGNED_INT_8_8_8_8_REV,
                 buffer);
             overlay.queryVersion = queryVersion;
-            overlay.regionChanges = region.getChanges();
-            overlay.builtAt = now;
+            overlay.regionChanges = RegionEdges.revision(map, rx, rz, lod);
+            overlay.checkAt = now + REBUILD_MS;
         }
         return overlay.textureId;
     }
 
     /** Fills {@link #buffer} with the overlay of the region: gray where no match, outline on the matches' edges. */
-    private static void build(PixelSource region) {
+    private static void build(PixelSource region, RegionEdges edges) {
         int size = region.size();
         if (buffer == null) {
             buffer = BufferUtils.createIntBuffer(MapRegion.SIZE * MapRegion.SIZE);
@@ -228,16 +232,16 @@ public final class BiomeHighlight {
         buffer.clear();
         for (int z = 0; z < size; z++) {
             for (int x = 0; x < size; x++) {
-                int state = state(region, x, z);
+                int state = state(region, edges, x, z);
                 int argb;
                 if (state == 0) {
                     argb = 0; // unexplored
                 } else if (state == 1) {
                     argb = GRAY;
                 } else {
-                    boolean edge = state(region, x - 1, z) == 1 || state(region, x + 1, z) == 1
-                        || state(region, x, z - 1) == 1
-                        || state(region, x, z + 1) == 1;
+                    boolean edge = state(region, edges, x - 1, z) == 1 || state(region, edges, x + 1, z) == 1
+                        || state(region, edges, x, z - 1) == 1
+                        || state(region, edges, x, z + 1) == 1;
                     argb = edge ? OUTLINE : 0;
                 }
                 buffer.put(argb);
@@ -246,11 +250,14 @@ public final class BiomeHighlight {
         buffer.flip();
     }
 
-    /** 0 = unexplored (or outside the region), 1 = explored but not matching, 2 = matching. */
-    private static int state(PixelSource region, int x, int z) {
+    /** 0 = unexplored, 1 = explored but not matching, 2 = matching. */
+    private static int state(PixelSource region, RegionEdges edges, int x, int z) {
         int size = region.size();
         if (x < 0 || z < 0 || x >= size || z >= size) {
-            return 0;
+            int sample = edges.sample(x, z);
+            if ((sample & RegionEdges.KNOWN) == 0) return 0;
+            int biome = sample & 255;
+            return biome != 0 && matches(biome) ? 2 : 1;
         }
         int id = region.getExtra(x, z);
         if (id == 0) {

@@ -62,8 +62,7 @@ public final class Topography {
 
         int textureId = -1;
         int settings = -1;
-        int regionChanges = -1;
-        long builtAt;
+        long regionChanges, checkAt;
     }
 
     private static final Map<PixelSource, Overlay> OVERLAYS = new WeakHashMap<>();
@@ -182,7 +181,7 @@ public final class Topography {
                 if (bx1 <= bx0 || bz1 <= bz0) {
                     continue;
                 }
-                int texture = overlayTexture(region, nether);
+                int texture = overlayTexture(surface, rx, rz, lod, region, nether);
                 if (texture == -1) {
                     waiting++;
                     continue;
@@ -236,15 +235,20 @@ public final class Topography {
     }
 
     /** Texture of the region, or -1 while it waits for its turn to be built. */
-    private static int overlayTexture(PixelSource region, boolean nether) {
+    private static int overlayTexture(MapDimension map, int rx, int rz, boolean lod, PixelSource region, boolean nether) {
         Overlay overlay = OVERLAYS.get(region);
         if (overlay == null) {
             overlay = new Overlay();
             OVERLAYS.put(region, overlay);
         }
         long now = System.currentTimeMillis();
+        long revision = overlay.regionChanges;
+        if (now >= overlay.checkAt) {
+            revision = RegionEdges.revision(map, rx, rz, lod);
+            if (revision == overlay.regionChanges) overlay.checkAt = now + REBUILD_MS;
+        }
         boolean stale = overlay.settings != settings()
-            || (overlay.regionChanges != region.getChanges() && now - overlay.builtAt >= REBUILD_MS);
+            || overlay.regionChanges != revision;
         if (stale && buildsLeft <= 0) {
             // Out of budget this frame: an outdated texture is still better than a flash of the plain map.
             return overlay.settings == -1 || overlay.textureId == -1 ? -1 : overlay.textureId;
@@ -262,7 +266,7 @@ public final class Topography {
             stale = true;
         }
         if (stale) {
-            build(region, nether);
+            build(region, nether, RegionEdges.around(map, rx, rz, lod, region.size()));
             GlTextures.bindForUpload(overlay.textureId);
             GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -279,8 +283,8 @@ public final class Topography {
                 GL12.GL_UNSIGNED_INT_8_8_8_8_REV,
                 buffer);
             overlay.settings = settings();
-            overlay.regionChanges = region.getChanges();
-            overlay.builtAt = now;
+            overlay.regionChanges = RegionEdges.revision(map, rx, rz, lod);
+            overlay.checkAt = now + REBUILD_MS;
         }
         return overlay.textureId;
     }
@@ -291,21 +295,22 @@ public final class Topography {
     /** Work arrays of one build: the render thread keeps its own, a picture being saved makes new ones. */
     private static final class Scratch {
 
-        final int[] kinds = new int[MapRegion.SIZE * MapRegion.SIZE];
-        final int[] heights = new int[MapRegion.SIZE * MapRegion.SIZE];
-        final int[] smooth = new int[MapRegion.SIZE * MapRegion.SIZE];
+        static final int SIDE = MapRegion.SIZE + 2 * RegionEdges.WIDTH;
+        final int[] kinds = new int[SIDE * SIDE];
+        final int[] heights = new int[SIDE * SIDE];
+        final int[] smooth = new int[SIDE * SIDE];
         final int[] pixels = new int[MapRegion.SIZE * MapRegion.SIZE];
     }
 
     private static Scratch renderScratch;
 
     /** Fills {@link #buffer} with the topography of the region (render thread). */
-    private static void build(PixelSource region, boolean nether) {
+    private static void build(PixelSource region, boolean nether, RegionEdges edges) {
         if (buffer == null) {
             buffer = BufferUtils.createIntBuffer(MapRegion.SIZE * MapRegion.SIZE);
             renderScratch = new Scratch();
         }
-        build(region, nether, renderScratch);
+        build(region, nether, renderScratch, edges);
         buffer.clear();
         buffer.put(renderScratch.pixels, 0, region.size() * region.size());
         buffer.flip();
@@ -318,8 +323,12 @@ public final class Topography {
      * @param nether the bands start at the Nether's lava sea, in its colors
      */
     public static int[] picture(MapRegion region, boolean nether) {
+        return picture(region, nether, new RegionEdges(region.size()));
+    }
+
+    static int[] picture(MapRegion region, boolean nether, RegionEdges edges) {
         Scratch scratch = new Scratch();
-        build(region, nether, scratch);
+        build(region, nether, scratch, edges);
         return scratch.pixels;
     }
 
@@ -328,16 +337,25 @@ public final class Topography {
      *
      * @param nether the bands start at the Nether's lava sea, in its colors
      */
-    private static void build(PixelSource region, boolean nether, Scratch scratch) {
-        int size = region.size();
+    private static void build(PixelSource region, boolean nether, Scratch scratch, RegionEdges edges) {
+        int pad = RegionEdges.WIDTH;
+        int side = region.size(), size = side + 2 * pad;
         int interval = Math.max(1, Config.topoContourInterval.get());
         int sea = nether ? NETHER_SEA_LEVEL : SEA_LEVEL;
         int[] kinds = scratch.kinds, heights = scratch.heights, smooth = scratch.smooth, out = scratch.pixels;
         for (int z = 0; z < size; z++) {
             for (int x = 0; x < size; x++) {
                 int i = z * size + x;
-                int h = height(region, x, z);
-                int flags = region.getLight(x, z);
+                int localX = x - pad, localZ = z - pad;
+                int h, flags;
+                if (localX >= 0 && localZ >= 0 && localX < side && localZ < side) {
+                    h = height(region, localX, localZ);
+                    flags = region.getLight(localX, localZ);
+                } else {
+                    int sample = edges.sample(localX, localZ);
+                    h = (sample & 255) - 1;
+                    flags = (sample >>> 8) & 255;
+                }
                 int kind;
                 if (h < 0) {
                     kind = UNKNOWN;
@@ -379,13 +397,14 @@ public final class Topography {
                 smooth[i] = Math.round((float) sum / count);
             }
         }
-        for (int z = 0; z < size; z++) {
-            for (int x = 0; x < size; x++) {
+        for (int z = pad; z < size - pad; z++) {
+            for (int x = pad; x < size - pad; x++) {
                 int i = z * size + x;
+                int pixel = (z - pad) * side + x - pad;
                 int kind = kinds[i] & 3;
                 int rgb;
                 if (kind == UNKNOWN) {
-                    out[i] = 0;
+                    out[pixel] = 0;
                     continue;
                 } else if (kind == WATER_PIXEL) {
                     rgb = waterColor(scratch, x, z, size, sea, (kinds[i] & MapRegion.TOPO_KNOWN) != 0);
@@ -417,7 +436,7 @@ public final class Topography {
                         }
                     }
                 }
-                out[i] = 0xFF000000 | rgb;
+                out[pixel] = 0xFF000000 | rgb;
             }
         }
     }

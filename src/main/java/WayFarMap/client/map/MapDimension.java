@@ -218,6 +218,11 @@ public class MapDimension {
         return failed.containsKey(key(rx, rz));
     }
 
+    PixelSource loaded(int rx, int rz, boolean reduced) {
+        long key = key(rx, rz);
+        return reduced ? lods.get(key) : regions.get(key);
+    }
+
     /** Region that is already in memory, or null. */
     public MapRegion getLoadedRegion(int rx, int rz) {
         return regions.get(key(rx, rz));

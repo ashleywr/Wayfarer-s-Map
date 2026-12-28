@@ -38,6 +38,15 @@ public final class FlatExport implements TilePyramid.Source {
     private final boolean topography;
     /** The Nether's colors for the topography. */
     private final boolean nether;
+    /** Two rows per side, at most 1 MiB. Never keep a decoded neighbour alive just for its edge. */
+    private final Map<Long, int[]> borders = new LinkedHashMap<Long, int[]>(64, 0.75f, true) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, int[]> eldest) {
+            return size() > 64;
+        }
+    };
     private final Map<Long, int[]> regions = new LinkedHashMap<Long, int[]>(16, 0.75f, true) {
 
         private static final long serialVersionUID = 1L;
@@ -150,6 +159,45 @@ public final class FlatExport implements TilePyramid.Source {
         return any ? pixels : null;
     }
 
+    private File image(int rx, int rz) {
+        File file = MapRegion.getFile(directory, rx, rz);
+        if (fallbackDirectory != null && !file.isFile()) return MapRegion.getFile(fallbackDirectory, rx, rz);
+        return file;
+    }
+
+    private int[] border(int rx, int rz) {
+        long key = TilePyramid.key(rx, rz);
+        synchronized (borders) {
+            if (borders.containsKey(key)) return borders.get(key);
+        }
+        int[] edge = null;
+        File file = image(rx, rz);
+        if (file.isFile()) {
+            try {
+                edge = RegionEdges.copy(MapRegion.readForExport(file, rx, rz));
+            } catch (IOException | RuntimeException bad) {
+                // The tile's own render will report a failed read. Its neighbours can still be exported.
+            }
+        }
+        synchronized (borders) {
+            borders.put(key, edge);
+        }
+        return edge;
+    }
+
+    private int[] contours(MapRegion region) {
+        synchronized (borders) {
+            borders.put(TilePyramid.key(region.rx, region.rz), RegionEdges.copy(region));
+        }
+        RegionEdges edges = new RegionEdges(SIZE);
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx != 0 || dz != 0) edges.put(dx, dz, border(region.rx + dx, region.rz + dz));
+            }
+        }
+        return Topography.picture(region, nether, edges);
+    }
+
     private int[] region(int rx, int rz) throws IOException {
         long key = TilePyramid.key(rx, rz);
         synchronized (regions) {
@@ -158,14 +206,11 @@ public final class FlatExport implements TilePyramid.Source {
                 return cached;
             }
         }
-        File file = MapRegion.getFile(directory, rx, rz);
-        if (fallbackDirectory != null && !file.isFile()) {
-            file = MapRegion.getFile(fallbackDirectory, rx, rz);
-        }
+        File file = image(rx, rz);
         int[] pixels;
         try {
             MapRegion read = MapRegion.readForExport(file, rx, rz);
-            pixels = topography ? Topography.picture(read, nether) : read.pixelArray();
+            pixels = topography ? contours(read) : read.pixelArray();
         } catch (IOException | RuntimeException bad) {
             if (skipped.add(key)) Log.LOGGER.warn("Skipping unreadable region in export " + file, bad);
             pixels = new int[SIZE * SIZE];

@@ -51,9 +51,10 @@ final class TeammateSkins {
                     .fillProfileProperties(new GameProfile(id, name), true);
                 if (profile == null || CACHE.get(id) != entry) return;
                 mc.func_152342_ad()
-                    .func_152790_a(profile, (type, location) -> {
-                        if (type == MinecraftProfileTexture.Type.SKIN) entry.skin = location;
-                    }, true);
+                    .func_152790_a(
+                        profile,
+                        (type, location) -> { if (type == MinecraftProfileTexture.Type.SKIN) entry.skin = location; },
+                        true);
             } catch (RuntimeException | LinkageError failure) {
                 Log.LOGGER.debug("Using default skin for teammate {}", id, failure);
             }

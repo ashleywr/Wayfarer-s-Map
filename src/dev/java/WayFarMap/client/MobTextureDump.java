@@ -220,7 +220,7 @@ public final class MobTextureDump extends CommandBase {
                 new File(folder, "pack.mcmeta").toPath(),
                 ("{\n  \"pack\": {\n    \"pack_format\": 1,\n"
                     + "    \"description\": \"Mob textures dumped by Wayfarer's Map\"\n  }\n}\n")
-                    .getBytes(StandardCharsets.UTF_8));
+                        .getBytes(StandardCharsets.UTF_8));
             zipFolder();
         }
 

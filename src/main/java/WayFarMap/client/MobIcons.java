@@ -220,10 +220,9 @@ public final class MobIcons {
         }
         StringBuilder key = new StringBuilder(
             entity.getClass()
-                .getName())
-            .append('|')
-            .append(texture)
-            .append(entity.isChild() ? "|child" : "");
+                .getName()).append('|')
+                    .append(texture)
+                    .append(entity.isChild() ? "|child" : "");
         if (entity instanceof EntitySheep) {
             EntitySheep sheep = (EntitySheep) entity;
             key.append("|wool")

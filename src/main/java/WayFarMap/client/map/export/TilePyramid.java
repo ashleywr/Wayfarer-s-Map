@@ -173,9 +173,14 @@ public final class TilePyramid {
         }
 
         writePreview(levels, tiles, size, new File(folder, "preview.png"));
-        writeOverview(finest, new File(tiles, "0"), size, new File(folder, "overview.png"), null, progress, () -> {
-            progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1));
-        });
+        writeOverview(
+            finest,
+            new File(tiles, "0"),
+            size,
+            new File(folder, "overview.png"),
+            null,
+            progress,
+            () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
         writeScript(levels, size, info, new File(folder, "map.js"));
         copyViewer(new File(folder, "index.html"));
         progress.progress(total[0], total[0]);
@@ -199,9 +204,14 @@ public final class TilePyramid {
             int[] b = bounds(finest);
             long rowWeight = rowWork(b);
             total[0] = done.get() + overviewWork(finest) + 1;
-            writeOverview(finest, work, size, file, PngPreview.file(file), progress, () -> {
-                progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1));
-            });
+            writeOverview(
+                finest,
+                work,
+                size,
+                file,
+                PngPreview.file(file),
+                progress,
+                () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
             progress.progress(total[0], total[0]);
             return finest.size();
         } finally {

@@ -71,9 +71,11 @@ public final class ShareNetwork {
             else if (LoadBatch.WARNED.compareAndSet(false, true)) Log.LOGGER.warn("Ignored invalid map chunk batch");
         });
         server(7, LoadDone.class, m -> Kind.LOAD_DONE, (player, m) -> ChunkLoadServer.INSTANCE.receive(player, m));
-        server(8, LoadChunks.class, m -> Kind.LOAD_CHUNKS, (player, m) -> {
-            if (m.chunks.length > 0) ChunkLoadServer.INSTANCE.receive(player, m);
-        });
+        server(
+            8,
+            LoadChunks.class,
+            m -> Kind.LOAD_CHUNKS,
+            (player, m) -> { if (m.chunks.length > 0) ChunkLoadServer.INSTANCE.receive(player, m); });
         server(
             9,
             SavedRequest.class,

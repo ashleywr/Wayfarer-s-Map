@@ -2496,7 +2496,7 @@ public class GuiWorldMap extends ScaledScreen {
                 HEADER_HEIGHT,
                 dimensionListWidth - 4,
                 14).setHint(Lang.format("wayfarmap.gui.search"))
-                .setOnCleared(this::filterDimensions);
+                    .setOnCleared(this::filterDimensions);
             dimensionSearch.setFocused(true);
         }
         filterDimensions();
@@ -2710,14 +2710,14 @@ public class GuiWorldMap extends ScaledScreen {
                     Lang.format("wayfarmap.powerfail.clear"),
                     true,
                     () -> MapLayers.run(Mods.Addon.POWERFAILS, () -> PowerfailLayer.clear(powerfail)))
-                    .icon(Icons.SMALL_CHECK));
+                        .icon(Icons.SMALL_CHECK));
             final int[] at = MapLayers.query(Mods.Addon.POWERFAILS, () -> PowerfailLayer.position(powerfail), null);
             if (at != null) entries.add(
                 new MenuEntry(
                     Lang.format("wayfarmap.powerfail.waypoint"),
                     true,
                     () -> mc.displayGuiScreen(GuiEditWaypoint.create(this, at[0], at[1] + 1, at[2], at[3])))
-                    .icon(Icons.SMALL_PIN));
+                        .icon(Icons.SMALL_PIN));
         }
         if (vein != null) {
             entries.add(
@@ -2736,7 +2736,7 @@ public class GuiWorldMap extends ScaledScreen {
                             : "wayfarmap.gui.vein_deplete"),
                     true,
                     () -> MapLayers.run(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.toggleDepleted(vein)))
-                    .hint("Del / Backspace"));
+                        .hint("Del / Backspace"));
         }
         int[] block = blockAt(mouseX, mouseY);
         final int bx = block[0];
@@ -2797,8 +2797,8 @@ public class GuiWorldMap extends ScaledScreen {
                 () -> mc.displayGuiScreen(
                     GuiEditWaypoint
                         .create(this, bx, safeY > 0 ? safeY : seenY > 0 ? seenY : waypointY(bx, bz), bz, dimension)))
-                .icon(Icons.SMALL_PLUS)
-                .key("new_waypoint"));
+                            .icon(Icons.SMALL_PLUS)
+                            .key("new_waypoint"));
         // A waypoint at once, without its editor: named by its coordinates, no icon.
         final int markY = safeY > 0 ? safeY : seenY > 0 ? seenY : waypointY(bx, bz);
         if (copiedWaypoint != null) {
@@ -2813,8 +2813,8 @@ public class GuiWorldMap extends ScaledScreen {
                 true,
                 () -> WaypointManager.INSTANCE
                     .addWaypoint(new Waypoint(bx + ", " + markY + ", " + bz, bx, markY, bz, dimension)))
-                .icon(Icons.SMALL_FLAG)
-                .submenu(presetMenu(bx, markY, bz, dimension)));
+                        .icon(Icons.SMALL_FLAG)
+                        .submenu(presetMenu(bx, markY, bz, dimension)));
         if (flat) {
             final int rx = bx >> MapRegion.SHIFT, rz = bz >> MapRegion.SHIFT;
             entries.add(
@@ -2822,7 +2822,7 @@ public class GuiWorldMap extends ScaledScreen {
                     Lang.format("wayfarmap.gui.delete_region"),
                     true,
                     () -> confirmDeleteRegion(dimension, rx, rz)).icon(Icons.SMALL_TRASH)
-                    .danger());
+                        .danger());
         }
         showMenu(entries, MENU_MAP, mouseX, mouseY);
     }
@@ -2893,7 +2893,7 @@ public class GuiWorldMap extends ScaledScreen {
                     Lang.format("wayfarmap.gui.remove"),
                     true,
                     () -> WaypointManager.INSTANCE.removeWaypoint(waypoint)).icon(Icons.SMALL_TRASH)
-                    .danger());
+                        .danger());
         }
         showMenu(entries, MENU_WAYPOINT, mouseX, mouseY);
     }
@@ -2992,7 +2992,7 @@ public class GuiWorldMap extends ScaledScreen {
                 Lang.format("wayfarmap.gui.delete_region_yes"),
                 true,
                 () -> MapManager.INSTANCE.deleteFlatRegion(dimension, rx, rz)).icon(Icons.SMALL_TRASH)
-                .danger());
+                    .danger());
         entries.add(new MenuEntry(Lang.format("gui.cancel"), true, () -> {}));
         showMenu(entries, MENU_CONFIRM, menuX, menuY);
     }
@@ -3862,7 +3862,7 @@ public class GuiWorldMap extends ScaledScreen {
                 Lang.format(with3d ? "wayfarmap.gui.load_wipe_3d" : "wayfarmap.gui.load_wipe_2d"),
                 true,
                 () -> wipeDimension(dimension, with3d)).icon(Icons.SMALL_TRASH)
-                .danger());
+                    .danger());
         entries.add(new MenuEntry(Lang.format("gui.cancel"), true, () -> {}));
         showMenu(entries, MENU_CONFIRM, mouseX, mouseY + 4);
     }

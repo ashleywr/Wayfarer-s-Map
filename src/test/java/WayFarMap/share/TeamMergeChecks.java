@@ -23,9 +23,8 @@ public final class TeamMergeChecks {
         merge.commit(first);
         TeamMerge.Entry second = merge.next();
         check(second.x == 0 && second.z == -1);
-        SafeFile.Loaded<Void> bad = SafeFile.inspect(second.file, in -> {
-            throw new SafeFile.Damaged("incomplete merge source");
-        });
+        SafeFile.Loaded<Void> bad = SafeFile
+            .inspect(second.file, in -> { throw new SafeFile.Damaged("incomplete merge source"); });
         check(bad.state == SafeFile.State.DAMAGED && second.file.exists());
         check(!new File(shared, "merged-teams.txt").exists());
         TeamMerge resumed = new TeamMerge(shared);

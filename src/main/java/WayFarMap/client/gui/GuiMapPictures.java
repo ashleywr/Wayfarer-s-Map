@@ -433,6 +433,10 @@ public class GuiMapPictures extends ScaledScreen {
             return;
         }
         if (iso) {
+            if (Config.isometric && MapManager.INSTANCE.getViewedDimensionId() != dimension) {
+                say(Lang.format("wayfarmap.iso.other_view"), Theme.DANGER);
+                return;
+            }
             IsoExport export = IsoExport.of(dimension, Config.isoRotation, quality.value, night);
             if (export == null) {
                 return;

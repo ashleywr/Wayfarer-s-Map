@@ -838,7 +838,8 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** True when the map is drawn in 3D: the surface (biome view and cave layers stay flat). */
     private boolean isoShown() {
-        return Config.isometric && !columnViewShown() && MapManager.INSTANCE.getViewCaveLayer() < 0;
+        return Config.isometric && !columnViewShown() && MapManager.INSTANCE.getViewCaveLayer() < 0
+            && !MapExport.conflicts3d(viewDimension());
     }
 
     private static IsoProjection isoProjection() {
@@ -2798,6 +2799,10 @@ public class GuiWorldMap extends ScaledScreen {
     private void showDimension(int id) {
         int from = viewDimension();
         if (id == from) {
+            return;
+        }
+        if (isoShown() && MapExport.conflicts3d(id)) {
+            mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentTranslation("wayfarmap.iso.dimension_busy"));
             return;
         }
         MapManager.INSTANCE.viewDimension(id);

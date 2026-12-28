@@ -1305,3 +1305,5 @@ wayfarmap.gui.confirm_both=取消强制加载并取消认领 %s 个区块？
 wayfarmap.chunkload.list=%s 在维度 %s（%s/%s）
 wayfarmap.chunkload.conflict=%s 正在维度 %s 中加载。请先使用 /wf chunkload stop。
 wayfarmap.waypoint.limit=最多可共享 %s 个路径点。
+wayfarmap.iso.dimension_busy=请先完成 3D 图片导出，再切换维度。
+wayfarmap.iso.other_view=请先打开此维度的 3D 地图。

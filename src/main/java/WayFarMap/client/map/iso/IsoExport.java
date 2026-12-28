@@ -51,6 +51,10 @@ public final class IsoExport implements TilePyramid.Source {
         return new IsoExport(dimension, rotation, clamped, night);
     }
 
+    public int dimensionId() {
+        return dimension.id;
+    }
+
     /** Pixels per block of the finest tiles. */
     public double pixelsPerBlock() {
         return pixelsPerBlock;

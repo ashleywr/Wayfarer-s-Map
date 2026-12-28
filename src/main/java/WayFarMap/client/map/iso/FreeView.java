@@ -33,6 +33,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
 import WayFarMap.WayFarMap;
+import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.share.DevStress;
 
@@ -184,6 +185,8 @@ public final class FreeView {
     private final ArrayDeque<Near> specialsQueue = new ArrayDeque<>();
 
     private int dimension = Integer.MIN_VALUE;
+    private long dimensionWindow;
+    private int dimensionChanges;
     private volatile BlockStore store;
     /** The recorded world as the render thread reads it (picking, the game's renderers). */
     private FreeAccess access;
@@ -320,9 +323,18 @@ public final class FreeView {
 
     /** Sets up for the dimension; false if there is nothing recorded. */
     private boolean begin(int dimensionId) {
+        if (MapExport.conflicts3d(dimensionId)) return false;
         BlockStore s = IsoMap.INSTANCE.store(dimensionId);
         if (s == null) {
             return false;
+        }
+        if (dimensionId != dimension && dimension != Integer.MIN_VALUE) {
+            long now = System.nanoTime();
+            if (now - dimensionWindow > 2000000000L) {
+                dimensionWindow = now;
+                dimensionChanges = 0;
+            }
+            if (++dimensionChanges == 6) WayFarMap.LOG.warn("3D map changed dimension six times in two seconds");
         }
         if (dimensionId != dimension || store != s) {
             reset();

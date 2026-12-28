@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -493,7 +494,8 @@ public final class TeamMapServer {
         final ArrayDeque<ChunkRecord> pending = new ArrayDeque<>();
         int dimension;
         long since, started;
-        boolean done;
+        boolean done, incomplete;
+        CompletableFuture<SafeFile.Loaded<StoredRegion>> loading;
 
         Sync(EntityPlayerMP player, TeamStore store) {
             this.id = player.getUniqueID();
@@ -515,6 +517,7 @@ public final class TeamMapServer {
                 return;
             }
             dimension = dimensions.poll();
+            incomplete = false;
             since = store.lastSync(player.getUniqueID(), dimension);
             started = System.currentTimeMillis();
             List<RegionKey> keys = store.regionsNewerThan(dimension, since);
@@ -539,15 +542,26 @@ public final class TeamMapServer {
                 player = null;
                 return;
             }
-            // Read the next region file when the queue runs low (one per tick, to spread the disk reads).
-            if (pending.size() < ShareNetwork.MAX_RECORDS * SYNC_MESSAGES_PER_TICK && !regions.isEmpty()) {
-                // Read without keeping it loaded: catching up on a big map would otherwise fill the memory.
-                StoredRegion region = store.peek(regions.poll());
-                if (region != null) {
-                    UUID id = player.getUniqueID();
-                    for (StoredChunk chunk : region.chunks.values()) {
-                        if (chunk.received > since && !id.equals(chunk.author)) {
-                            pending.add(chunk.record);
+            if (!regions.isEmpty()) {
+                RegionKey key = regions.peek();
+                StoredRegion region = store.loaded.get(key);
+                if (region == null && loading == null) {
+                    File file = store.file(key);
+                    loading = CompletableFuture.supplyAsync(() -> TeamStore.read(file), WRITER);
+                }
+                boolean ready = region != null || loading.isDone();
+                if (ready && pending.size() < ShareNetwork.MAX_RECORDS * SYNC_MESSAGES_PER_TICK) {
+                    regions.poll();
+                    if (region == null) {
+                        SafeFile.Loaded<StoredRegion> result = loading.join();
+                        if (result.state != SafeFile.State.OK) incomplete = true;
+                        region = result.value;
+                        if (region != null && region.dirty) store.loaded.put(key, region);
+                    }
+                    loading = null;
+                    if (region != null) {
+                        for (StoredChunk chunk : region.chunks.values()) {
+                            if (chunk.received > since && !id.equals(chunk.author)) pending.add(chunk.record);
                         }
                     }
                 }
@@ -560,8 +574,10 @@ public final class TeamMapServer {
                 ShareNetwork.sendTo(new ShareNetwork.Chunks(dimension, part), player);
             }
             if (regions.isEmpty() && pending.isEmpty()) {
-                store.setLastSync(player.getUniqueID(), dimension, started);
-                completed.add(dimension);
+                if (!incomplete) {
+                    store.setLastSync(player.getUniqueID(), dimension, started);
+                    completed.add(dimension);
+                }
                 nextDimension();
             }
         }
@@ -814,15 +830,6 @@ public final class TeamMapServer {
             return taken;
         }
 
-        /** The region as loaded, or read from its file without loading it; null if there is none. */
-        StoredRegion peek(RegionKey key) {
-            StoredRegion region = loaded.get(key);
-            if (region != null) return region;
-            SafeFile.Loaded<StoredRegion> result = read(file(key));
-            if (result.value != null && result.value.dirty) loaded.put(key, result.value);
-            return result.value;
-        }
-
         Map<RegionKey, Long> index(int dimension) {
             Map<RegionKey, Long> regions = index.get(dimension);
             if (regions == null) {
@@ -859,9 +866,15 @@ public final class TeamMapServer {
                                     layer,
                                     Integer.parseInt(parts[1]),
                                     Integer.parseInt(parts[2]));
-                                regions.put(key, readNewest(file));
-                            } catch (Exception e) {
-                                // Not a region file or unreadable: skipped.
+                                try {
+                                    regions.put(key, readNewest(file));
+                                } catch (IOException e) {
+                                    // Request a guarded read instead of silently advancing the sync past this region.
+                                    regions.put(key, Long.MAX_VALUE);
+                                    WayFarMap.LOG.warn("Team map: could not read header " + file, e);
+                                }
+                            } catch (NumberFormatException e) {
+                                // Not a region file.
                             }
                         }
                     }

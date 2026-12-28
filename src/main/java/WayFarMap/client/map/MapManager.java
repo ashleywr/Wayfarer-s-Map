@@ -92,6 +92,7 @@ public class MapManager implements IResourceManagerReloadListener {
     private OtherDimension viewed;
 
     private final ScanTracker surfaceTracker = new ScanTracker(true);
+    private final Set<Long> caveChanged = new HashSet<>();
     private final ScanTracker caveTracker = new ScanTracker(false);
     private int tick;
     private long lastAutosave;
@@ -1529,6 +1530,7 @@ public class MapManager implements IResourceManagerReloadListener {
         }
 
         void reset() {
+            if (!surface) caveChanged.clear();
             lastScanTick.clear();
             incomplete.clear();
             settling.clear();
@@ -1549,6 +1551,7 @@ public class MapManager implements IResourceManagerReloadListener {
                 state = new int[] { tick, tick, 0, signatureBits(chunk), 0 };
                 settling.put(key, state);
                 if (surface) {
+                    if (chunk.isModified && activeCaveLayer >= 0) caveChanged.add(key);
                     chunk.isModified = false;
                     IsoLog.seen(chunk.xPosition, chunk.zPosition, allAroundReady(world, chunk));
                     tell3dIfReady(world, chunk, state);
@@ -1599,6 +1602,7 @@ public class MapManager implements IResourceManagerReloadListener {
                 return true;
             }
             if (surface && chunk.isModified) {
+                if (activeCaveLayer >= 0) caveChanged.add(key);
                 chunk.isModified = false;
                 long signature = surfaceSignature(chunk);
                 if (signatureBits(signature) != state[3]) {
@@ -1791,6 +1795,7 @@ public class MapManager implements IResourceManagerReloadListener {
                 // so the mark is free to use): changes from now on bring the chunk up again.
                 boolean modified = chunk.isModified;
                 if (caveLayer < 0) {
+                    if (modified && activeCaveLayer >= 0) caveChanged.add(chunkKey(cx, cz));
                     chunk.isModified = false;
                 }
                 MapRegion before = map.getLoadedRegion(rx, rz);
@@ -1805,6 +1810,7 @@ public class MapManager implements IResourceManagerReloadListener {
                 }
                 long scanStart = System.nanoTime();
                 ChunkScanner.scan(world, chunk, map, caveLayer, biomeMap);
+                if (caveLayer >= 0) caveChanged.remove(chunkKey(cx, cz));
                 if (caveLayer < 0 && for3d) {
                     IsoLog.scanned(cx, cz, changed, changed && modified, modified, System.nanoTime() - scanStart);
                     // The 3D map keeps the surface's blocks.
@@ -1979,7 +1985,8 @@ public class MapManager implements IResourceManagerReloadListener {
                         int interval = distance <= 1 ? 200 : distance <= 4 ? 600 : 1200;
                         int changedInterval = distance <= 1 || incomplete.contains(key) ? NEAR_CHANGED_RESCAN_TICKS
                             : CHANGED_RESCAN_TICKS;
-                        changed = tick - last >= changedInterval && world.getChunkFromChunkCoords(cx, cz).isModified;
+                        changed = tick - last >= changedInterval
+                            && ((!surface && caveChanged.contains(key)) || world.getChunkFromChunkCoords(cx, cz).isModified);
                         if (tick - last < interval && !changed) {
                             continue;
                         }

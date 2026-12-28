@@ -1302,3 +1302,4 @@ wayfarmap.tp.unsafe=В этой точке нет безопасного мес�
 wayfarmap.gui.confirm_unload=Выгрузить чанки (%s)?
 wayfarmap.gui.confirm_unclaim=Снять приват с чанков (%s)?
 wayfarmap.gui.confirm_both=Выгрузить чанки и снять приват (%s)?
+wayfarmap.chunkload.list=%s в измерении %s (%s/%s)

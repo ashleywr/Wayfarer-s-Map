@@ -115,6 +115,8 @@ public final class ChunkLoadServer {
          * map stops showing those chunks queued. All picks for a job of the commands or one taken up after a restart.
          */
         int seq = Integer.MAX_VALUE;
+        String ownerName = "";
+        boolean denied;
 
         Job(UUID player, int dimension, int centerX, int centerZ, int radius, boolean with3d, int id, long started,
             int batch, boolean savedOnly, boolean full) {
@@ -317,7 +319,7 @@ public final class ChunkLoadServer {
         @Override
         public String getCommandUsage(ICommandSender sender) {
             return "/wf chunkload <2d|3d> <radius in chunks> | /wf regionload <2d|3d> <radius in chunks|full> | "
-                + "/wf chunkload|regionload stop | /wf chunkload|regionload status";
+                + "/wf chunkload|regionload stop [player] | /wf chunkload|regionload status | /wf chunkload list";
         }
 
         /** Operators only (single player: with cheats allowed). */
@@ -332,8 +334,16 @@ public final class ChunkLoadServer {
             if (args.length < 2 || !args[0].equalsIgnoreCase("chunkload") && !regions) {
                 throw new WrongUsageException(getCommandUsage(sender));
             }
+            String what = args[1].toLowerCase(java.util.Locale.ROOT);
+            if (what.equals("list")) {
+                INSTANCE.manage(sender, null);
+                return;
+            }
+            if (what.equals("stop") && args.length == 3) {
+                INSTANCE.manage(sender, args[2]);
+                return;
+            }
             EntityPlayerMP player = getCommandSenderAsPlayer(sender);
-            String what = args[1].toLowerCase();
             if (what.equals("stop")) {
                 INSTANCE.stop(player);
             } else if (what.equals("status")) {
@@ -357,7 +367,7 @@ public final class ChunkLoadServer {
                 return getListOfStringsMatchingLastWord(args, "chunkload", "regionload");
             }
             if (args.length == 2) {
-                return getListOfStringsMatchingLastWord(args, "2d", "3d", "stop", "status");
+                return getListOfStringsMatchingLastWord(args, "2d", "3d", "stop", "status", "list");
             }
             if (args.length == 3 && args[0].equalsIgnoreCase("regionload")) {
                 return getListOfStringsMatchingLastWord(args, "full");
@@ -474,6 +484,7 @@ public final class ChunkLoadServer {
         if (full) {
             job.regionOrder(world);
         }
+        job.ownerName = player.getCommandSenderName();
         jobs.put(job.player, job);
         save();
         WayFarMap.LOG.info(
@@ -486,6 +497,26 @@ public final class ChunkLoadServer {
             with3d ? "3D" : "2D",
             savedOnly ? ", saved chunks only" : "");
         return job;
+    }
+
+    private void manage(ICommandSender sender, String target) {
+        for (Job job : new ArrayList<>(jobs.values())) {
+            String id = job.player.toString();
+            String name = job.ownerName.isEmpty() ? id : job.ownerName;
+            if (target == null) {
+                sender.addChatMessage(
+                    new ChatComponentTranslation("wayfarmap.chunkload.list", name, job.dimension, job.done, job.total));
+            } else if (target.equalsIgnoreCase(name) || target.equalsIgnoreCase(id)) {
+                jobs.remove(job.player);
+                pause(job);
+                EntityPlayerMP owner = online(job.player);
+                if (owner != null) ended(owner, seqOf(owner), false);
+                save();
+                sender.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.stopped", job.done, job.total));
+                return;
+            }
+        }
+        if (target != null || jobs.isEmpty()) sender.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.none"));
     }
 
     private void stop(EntityPlayerMP player) {
@@ -865,6 +896,7 @@ public final class ChunkLoadServer {
             false,
             chunks);
         job.seq = message.seq;
+        job.ownerName = player.getCommandSenderName();
         jobs.put(job.player, job);
         save();
         if (!message.remove) {
@@ -910,6 +942,19 @@ public final class ChunkLoadServer {
             pause(job);
             return;
         }
+        job.ownerName = player.getCommandSenderName();
+        Object[] rights = toldAllowed.get(job.player);
+        if (!(rights != null && rights[0] == player ? (Boolean) rights[1] : mayLoad(player))) {
+            if (!job.denied) {
+                job.denied = true;
+                job.waiting = false;
+                job.sentTo = null;
+                pause(job);
+                player.addChatMessage(new ChatComponentTranslation("wayfarmap.chunkload.not_allowed"));
+            }
+            return;
+        }
+        job.denied = false;
         if (player.dimension != job.dimension) {
             job.waiting = false;
             pause(job);
@@ -1506,6 +1551,7 @@ public final class ChunkLoadServer {
                     tag.getBoolean("savedOnly"),
                     tag.getBoolean("full"),
                     picked(tag.getIntArray("picked")));
+                job.ownerName = tag.getString("ownerName");
                 job.index = tag.getInteger("index");
                 job.done = tag.getLong("done");
                 if (job.full || job.index < job.batches()) {
@@ -1541,6 +1587,7 @@ public final class ChunkLoadServer {
         NBTTagList list = new NBTTagList();
         for (Job job : jobs.values()) {
             NBTTagCompound tag = new NBTTagCompound();
+            tag.setString("ownerName", job.ownerName);
             tag.setLong("most", job.player.getMostSignificantBits());
             tag.setLong("least", job.player.getLeastSignificantBits());
             tag.setInteger("dimension", job.dimension);

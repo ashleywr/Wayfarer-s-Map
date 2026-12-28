@@ -1302,3 +1302,4 @@ wayfarmap.tp.unsafe=Немає безпечного місця для призе
 wayfarmap.gui.confirm_unload=Вивантажити чанки (%s)?
 wayfarmap.gui.confirm_unclaim=Зняти приват із чанків (%s)?
 wayfarmap.gui.confirm_both=Вивантажити чанки й зняти приват (%s)?
+wayfarmap.chunkload.list=%s у вимірі %s (%s/%s)

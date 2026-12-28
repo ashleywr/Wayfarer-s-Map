@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import WayFarMap.io.SafeFile;
 import WayFarMap.Log;
-import WayFarMap.share.DevStress;
+import WayFarMap.Development;
 
 /**
  * The blocks of the explored chunks of one dimension, for the 3D map: {@code dim<id>/blocks/r.X.Z.wfb}, one file per
@@ -545,7 +545,7 @@ public final class BlockStore {
      *               {@link ChunkBlocks#changedBox})
      */
     void put(int chunkX, int chunkZ, ChunkBlocks blocks, long[] timing, int[] box) {
-        DevStress.step(
+        if (Development.TOOLS.tracing()) Development.TOOLS.step(
             "stored",
             chunkX,
             chunkZ,

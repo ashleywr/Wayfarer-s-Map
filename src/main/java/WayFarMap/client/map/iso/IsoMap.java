@@ -29,7 +29,7 @@ import WayFarMap.Log;
 import WayFarMap.client.map.ChunkScanner;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.io.WorldWrites;
-import WayFarMap.share.DevStress;
+import WayFarMap.Development;
 
 /**
  * The 3D (isometric) world map, drawn like Dynmap's HD maps from the blocks themselves: while playing, the blocks
@@ -935,7 +935,7 @@ public final class IsoMap implements BlockStore.Listener {
             long modelsUntil = unloading || forLoad ? t0 + BlockModels.BUDGET_NANOS : deadline;
             blocks = BlockCapture.capture(world, chunk, whole || Config.isoWholeChunks, modelsUntil);
             t1 = System.nanoTime();
-            DevStress.step("copied", cx, cz, "(copy " + (t1 - t0) / 1_000_000 + " ms)");
+            if (Development.TOOLS.tracing()) Development.TOOLS.step("copied", cx, cz, "(copy " + (t1 - t0) / 1_000_000 + " ms)");
             if (blocks != null) {
                 signature = blocks.signature();
                 Long stored = signatures.get(key);
@@ -1065,7 +1065,7 @@ public final class IsoMap implements BlockStore.Listener {
         }
         modelsCopy.remove(key);
         if (earlyStored.remove(key) != null) {
-            DevStress.step("all models made, stored", cx, cz);
+            if (Development.TOOLS.tracing()) Development.TOOLS.step("all models made, stored", cx, cz);
         }
         IsoLog.captured(cx, cz, reason, whole, unloading, t1 - t0, t2 - t1, true, false, 0, deadline - t2);
         unfinished.remove(key);

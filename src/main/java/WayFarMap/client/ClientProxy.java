@@ -8,6 +8,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import WayFarMap.CommonProxy;
 import WayFarMap.Config;
+import WayFarMap.Development;
 import WayFarMap.client.gui.ui.Theme;
 import WayFarMap.client.integration.ChargersLayer;
 import WayFarMap.client.integration.ClaimsLayer;
@@ -44,7 +45,7 @@ public class ClientProxy extends CommonProxy {
 
         KeyHandler keyHandler = new KeyHandler();
         keyHandler.register();
-        AllBlocksTest.register();
+        Development.TOOLS.client();
         FreeShots.register();
         FMLCommonHandler.instance()
             .bus()
@@ -144,12 +145,6 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(WaypointShare.INSTANCE);
         MinecraftForge.EVENT_BUS.register(Lang.ChatTranslator.INSTANCE);
         ClientCommandHandler.instance.registerCommand(new WaypointShare.AddCommand());
-        // Material to make the map's mob icons from: every mob drawn by the game, its skin and model.
-        if (Boolean.getBoolean("wayfarmap.devStress")) {
-            ClientCommandHandler.instance.registerCommand(new MobIconDump());
-            ClientCommandHandler.instance.registerCommand(new MobTextureDump());
-            ClientCommandHandler.instance.registerCommand(new MobTextureDump(true));
-        }
 
         MinecraftForge.EVENT_BUS.register(new MapModelRenderer.NameTags());
         MinecraftForge.EVENT_BUS.register(new MinimapRenderer());

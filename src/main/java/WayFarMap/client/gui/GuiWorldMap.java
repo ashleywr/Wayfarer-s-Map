@@ -26,6 +26,7 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Config;
+import WayFarMap.Development;
 import WayFarMap.Perf;
 import WayFarMap.Tags;
 import WayFarMap.Log;
@@ -1015,13 +1016,13 @@ public class GuiWorldMap extends ScaledScreen {
         return isoShown();
     }
 
-    /** The scripted run over the 3D map, while one goes ({@link IsoBench}). */
-    private IsoBench bench;
+    /** The scripted run over the 3D map, when the developer benchmark is running. */
+    private Development.Benchmark bench;
 
-    private IsoBench.Camera benchCamera() {
+    private Development.Camera benchCamera() {
         syncIsoAngles();
         followPaused = true;
-        return new IsoBench.Camera() {
+        return new Development.Camera() {
 
             @Override
             public double yaw() {
@@ -4485,8 +4486,8 @@ public class GuiWorldMap extends ScaledScreen {
             }
             return;
         }
-        if (IsoBench.ENABLED && isoShown() && keyCode == Keyboard.KEY_F9) {
-            bench = bench == null ? new IsoBench(benchCamera(), mc.mcDataDir) : null;
+        if (Development.TOOLS.benchmarking() && isoShown() && keyCode == Keyboard.KEY_F9) {
+            bench = bench == null ? Development.TOOLS.benchmark(benchCamera(), mc.mcDataDir) : null;
             return;
         }
         if (isoShown() && keyCode == Keyboard.KEY_N) {

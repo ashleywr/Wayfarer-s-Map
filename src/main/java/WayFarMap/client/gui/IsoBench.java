@@ -17,6 +17,8 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
+import WayFarMap.Development;
+import WayFarMap.Development.Camera;
 import WayFarMap.client.map.iso.FreeView;
 
 /**
@@ -26,32 +28,9 @@ import WayFarMap.client.map.iso.FreeView;
  * {@code -Dwayfarmap.bench3d=true}, started with F9 on the 3D map; writes to {@code wayfarmap-bench} in the game
  * directory.
  */
-final class IsoBench {
+public final class IsoBench implements Development.Benchmark {
 
-    static final boolean ENABLED = Boolean.getBoolean("wayfarmap.bench3d");
-
-    /** What the bench moves. */
-    interface Camera {
-
-        double yaw();
-
-        double standardYaw();
-
-        void set(double yaw, double pitch, double scale, double centerX, double centerZ, int cut);
-
-        double scale();
-
-        double centerX();
-
-        double centerZ();
-
-        double groundY();
-
-        /** R as pressed. */
-        void pressR();
-
-        boolean gliding();
-    }
+    public static final boolean ENABLED = Boolean.getBoolean("wayfarmap.bench3d");
 
     private final Camera camera;
     private final File dir;
@@ -74,7 +53,7 @@ final class IsoBench {
     private int settledRun;
     private final List<String> summary = new ArrayList<>();
 
-    IsoBench(Camera camera, File gameDir) {
+    public IsoBench(Camera camera, File gameDir) {
         this.camera = camera;
         dir = new File(gameDir, "wayfarmap-bench");
         dir.mkdirs();
@@ -94,7 +73,8 @@ final class IsoBench {
         next();
     }
 
-    boolean done() {
+    @Override
+    public boolean done() {
         return done;
     }
 
@@ -272,7 +252,8 @@ final class IsoBench {
     private String snapRequest;
 
     /** Before the map is drawn: moves the camera. */
-    void beforeFrame() {
+    @Override
+    public void beforeFrame() {
         if (done) {
             return;
         }
@@ -294,7 +275,8 @@ final class IsoBench {
     }
 
     /** Right after the map is drawn: its stats, and the picture when the step asks for one. */
-    void afterMap() {
+    @Override
+    public void afterMap() {
         if (done) {
             return;
         }

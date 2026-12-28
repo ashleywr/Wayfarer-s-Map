@@ -2,7 +2,6 @@ package WayFarMap;
 
 import WayFarMap.share.AllBlocksWorld;
 import WayFarMap.share.ChunkLoadServer;
-import WayFarMap.share.DevStress;
 import WayFarMap.share.MachineServer;
 import WayFarMap.share.ShareNetwork;
 import WayFarMap.share.TeamMapServer;
@@ -54,9 +53,7 @@ public class CommonProxy {
 
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new ChunkLoadServer.Command());
-        if (DevStress.ENABLED) {
-            event.registerServerCommand(new DevStress.Command());
-        }
+        Development.TOOLS.server(event);
         ChunkLoadServer.INSTANCE.start();
     }
 

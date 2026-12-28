@@ -147,10 +147,11 @@ public final class ChunkLoadServer {
         /** Inner chunks of batch n: {x0, z0, x1, z1}, inclusive, within the area. */
         int[] inner(int n) {
             int i = order[n * 2], j = order[n * 2 + 1];
-            int x0 = Math.max(centerX - radius, centerX + i * batch - batch / 2);
-            int z0 = Math.max(centerZ - radius, centerZ + j * batch - batch / 2);
-            int x1 = Math.min(centerX + radius, centerX + i * batch + batch / 2 - 1);
-            int z1 = Math.min(centerZ + radius, centerZ + j * batch + batch / 2 - 1);
+            int bx = centerX + i * batch - batch / 2, bz = centerZ + j * batch - batch / 2;
+            int x0 = Math.max(centerX - radius, bx);
+            int z0 = Math.max(centerZ - radius, bz);
+            int x1 = Math.min(centerX + radius, bx + batch - 1);
+            int z1 = Math.min(centerZ + radius, bz + batch - 1);
             return new int[] { x0, z0, x1, z1 };
         }
 
@@ -301,7 +302,7 @@ public final class ChunkLoadServer {
 
     /** Whether the batches in column (or row) i hold any chunk within the radius. */
     private static boolean within(int i, int radius, int batch) {
-        return i * batch - batch / 2 <= radius && i * batch + batch / 2 - 1 >= -radius;
+        return i * batch - batch / 2 <= radius && i * batch - batch / 2 + batch - 1 >= -radius;
     }
 
     // ---------------------------------------------------------------- the command

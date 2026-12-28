@@ -178,7 +178,7 @@ final class FreePipeline {
         final int rx, rz;
         final boolean empty;
         volatile Snapshot data;
-        /** Ints in memory (unpacked chunks, a quarter of the packed ones' bytes); -1 once dropped. */
+        /** Ints in memory (unpacked chunks, a quarter of the packed ones' bytes); -1 once measurements.dropped. */
         final AtomicLong ints = new AtomicLong();
         /** Builders using it now; -1 once dropped (it can't be used any more). */
         final AtomicInteger users = new AtomicInteger();
@@ -225,7 +225,7 @@ final class FreePipeline {
             if (!lock.tryLock()) {
                 long start = System.nanoTime();
                 lock.lock();
-                lockWaitNanos.addAndGet(System.nanoTime() - start);
+                measurements.lockWaitNanos.addAndGet(System.nanoTime() - start);
             }
         }
 
@@ -245,7 +245,7 @@ final class FreePipeline {
                 if (old != null) {
                     bytes -= old.bytes();
                     if (old.time == c.time) {
-                        repeatedColumns.incrementAndGet();
+                        measurements.repeatedColumns.incrementAndGet();
                     }
                 }
                 bytes += c.bytes();
@@ -581,7 +581,7 @@ final class FreePipeline {
             }
             c = FreeColumns.build(worker.access, blocks, cx, cz, time);
             columns.put(key(cx, cz), c);
-            columnsBuilt.incrementAndGet();
+            measurements.columnsBuilt.incrementAndGet();
             return c;
         } finally {
             for (Unpacked u : pins) {
@@ -635,9 +635,9 @@ final class FreePipeline {
                     failures.remove(job.id);
                     finished = true;
                     jobs.incrementAndGet();
-                    built[job.kind].incrementAndGet();
+                    measurements.built[job.kind].incrementAndGet();
                 } catch (FreeAccess.NotReady e) {
-                    deferred.incrementAndGet();
+                    measurements.deferred.incrementAndGet();
                     inFlight.remove(job.id);
                     changed = true;
                     wake();
@@ -730,14 +730,14 @@ final class FreePipeline {
                     publish(wanted, regions, regionPriority);
                     cache.write(false);
                     if (loadNext(regions, regionPriority)) {
-                        // Its jobs at once; the next region is read while they are built.
+                        // Its jobs at once; the next region is read while they are measurements.built.
                         changed = true;
                     }
                 }
             } catch (Throwable t) {
                 Log.LOGGER.warn("Free 3D view: loader failed", t);
             }
-            loaderBusy.addAndGet(System.nanoTime() - start);
+            measurements.loaderBusy.addAndGet(System.nanoTime() - start);
             if (LOG && System.nanoTime() - lastLog > 5_000_000_000L) {
                 lastLog = System.nanoTime();
                 Log.LOGGER.info("Free 3D view: {}", line());
@@ -779,8 +779,8 @@ final class FreePipeline {
             if (!store.headerKnown(rx, rz)) {
                 long start = System.nanoTime();
                 store.loadHeader(rx, rz);
-                headerNanos.addAndGet(System.nanoTime() - start);
-                headersRead.incrementAndGet();
+                measurements.headerNanos.addAndGet(System.nanoTime() - start);
+                measurements.headersRead.incrementAndGet();
             }
         }
         if (!headersWanted.isEmpty()) {
@@ -818,7 +818,7 @@ final class FreePipeline {
                 times[i] = blob == null ? 0 : time;
                 fresh.set(i, blob);
                 ints += (blob == null ? 0 : blob.length / 4) - old;
-                chunksRefreshed.incrementAndGet();
+                measurements.chunksRefreshed.incrementAndGet();
             }
             if (fresh != null) {
                 fresh.owner = u;
@@ -1092,7 +1092,7 @@ final class FreePipeline {
         if (!u.empty) {
             residentInts.addAndGet(-u.ints.getAndSet(-1));
             residentCount.decrementAndGet();
-            dropped.incrementAndGet();
+            measurements.dropped.incrementAndGet();
         }
         return true;
     }
@@ -1125,13 +1125,13 @@ final class FreePipeline {
         resident.put(k, u);
         residentInts.addAndGet(ints);
         residentCount.incrementAndGet();
-        regionsRead.incrementAndGet();
-        readNanos.addAndGet(got.readNanos);
-        bytesRead.addAndGet(got.bytes);
+        measurements.regionsRead.incrementAndGet();
+        measurements.readNanos.addAndGet(got.readNanos);
+        measurements.bytesRead.addAndGet(got.bytes);
         long hash = Arrays.hashCode(times);
         Long before = readBefore.put(k, hash);
         if (before != null && before == hash) {
-            repeatedReads.incrementAndGet();
+            measurements.repeatedReads.incrementAndGet();
         }
         if (readBefore.size() > 65536) {
             readBefore.clear();
@@ -1174,7 +1174,7 @@ final class FreePipeline {
         long start = System.nanoTime();
         try {
             ChunkBlocks blocks = ChunkBlocks.decode(blob);
-            chunksDecoded.incrementAndGet();
+            measurements.chunksDecoded.incrementAndGet();
             return blocks;
         } catch (IOException | RuntimeException e) {
             if (store.timeIfKnown(cx, cz) == time) {
@@ -1187,27 +1187,18 @@ final class FreePipeline {
             }
             return null;
         } finally {
-            chunkDecodeNanos.addAndGet(System.nanoTime() - start);
+            measurements.chunkDecodeNanos.addAndGet(System.nanoTime() - start);
         }
     }
 
     // ---------------------------------------------------------------- measures
 
-    private final AtomicLong loaderBusy = new AtomicLong(), readNanos = new AtomicLong(),
-        regionDecodeNanos = new AtomicLong(), chunkDecodeNanos = new AtomicLong(), headerNanos = new AtomicLong(),
-        bytesRead = new AtomicLong(), lockWaitNanos = new AtomicLong();
-    private final AtomicLong regionsRead = new AtomicLong(), chunksDecoded = new AtomicLong(),
-        chunksRefreshed = new AtomicLong(), headersRead = new AtomicLong(), deferred = new AtomicLong(),
-        dropped = new AtomicLong(), repeatedReads = new AtomicLong(), repeatedColumns = new AtomicLong(),
-        columnsBuilt = new AtomicLong();
-    private final AtomicLong[] built = { new AtomicLong(), new AtomicLong(), new AtomicLong() };
-    private long lastLine = System.nanoTime();
-    private long[] lastCounts = new long[4];
+    private final PipelineStats measurements = new PipelineStats();
 
     /** Totals since the start: {regions read, chunks unpacked, chunks drawn block by block, columns, tiles}. */
     long[] totals() {
-        return new long[] { regionsRead.get(), chunksDecoded.get(), built[NEAR].get(),
-            built[COLUMNS].get() + columnsBuilt.get(), built[TILE].get() };
+        return new long[] { measurements.regionsRead.get(), measurements.chunksDecoded.get(), measurements.built[NEAR].get(),
+            measurements.built[COLUMNS].get() + measurements.columnsBuilt.get(), measurements.built[TILE].get() };
     }
 
     /** Builder time: {busy, idle with nothing to do, idle waiting for data, processor time busy}, all builders. */
@@ -1235,9 +1226,9 @@ final class FreePipeline {
     /** How it goes, for the log: rates since the last line, totals, each builder's share of time busy. */
     synchronized String line() {
         long now = System.nanoTime();
-        double seconds = Math.max(1e-3, (now - lastLine) / 1e9);
-        long[] counts = { chunksDecoded.get(), built[COLUMNS].get() + columnsBuilt.get(), built[NEAR].get(),
-            built[TILE].get() };
+        double seconds = Math.max(1e-3, (now - measurements.lastLine) / 1e9);
+        long[] counts = { measurements.chunksDecoded.get(), measurements.built[COLUMNS].get() + measurements.columnsBuilt.get(), measurements.built[NEAR].get(),
+            measurements.built[TILE].get() };
         StringBuilder b = new StringBuilder();
         b.append(
             String.format(
@@ -1246,19 +1237,19 @@ final class FreePipeline {
                     + " regions %.0f MB, columns %.0f MB, heap %d MB | ready %d, blocked %d, in flight %d, plan %d,"
                     + " deferred %d | repeats: reads %d, columns %d | columns on disk: read %d (%d files, %.0f ms),"
                     + " written %d (%d files, %.0f ms) | loader busy %.0f ms, lock wait %.1f ms |",
-                (counts[0] - lastCounts[0]) / seconds,
-                (counts[1] - lastCounts[1]) / seconds,
-                (counts[2] - lastCounts[2]) / seconds,
-                (counts[3] - lastCounts[3]) / seconds,
-                regionsRead.get(),
-                bytesRead.get() / 1048576.0,
-                readNanos.get() / 1e6,
-                chunkDecodeNanos.get() / 1e6,
-                chunksDecoded.get() == 0 ? 0 : chunkDecodeNanos.get() / 1e6 / chunksDecoded.get(),
-                headersRead.get(),
-                headerNanos.get() / 1e6,
-                chunksRefreshed.get(),
-                dropped.get(),
+                (counts[0] - measurements.lastCounts[0]) / seconds,
+                (counts[1] - measurements.lastCounts[1]) / seconds,
+                (counts[2] - measurements.lastCounts[2]) / seconds,
+                (counts[3] - measurements.lastCounts[3]) / seconds,
+                measurements.regionsRead.get(),
+                measurements.bytesRead.get() / 1048576.0,
+                measurements.readNanos.get() / 1e6,
+                measurements.chunkDecodeNanos.get() / 1e6,
+                measurements.chunksDecoded.get() == 0 ? 0 : measurements.chunkDecodeNanos.get() / 1e6 / measurements.chunksDecoded.get(),
+                measurements.headersRead.get(),
+                measurements.headerNanos.get() / 1e6,
+                measurements.chunksRefreshed.get(),
+                measurements.dropped.get(),
                 residentCount.get(),
                 residentInts.get() * 4 / 1048576.0,
                 columns.bytes() / 1048576.0,
@@ -1271,17 +1262,17 @@ final class FreePipeline {
                 blockedJobs,
                 inFlight.size(),
                 plan.size(),
-                deferred.get(),
-                repeatedReads.get(),
-                repeatedColumns.get(),
+                measurements.deferred.get(),
+                measurements.repeatedReads.get(),
+                measurements.repeatedColumns.get(),
                 cache.chunksRead,
                 cache.filesRead,
                 cache.readNanos / 1e6,
                 cache.chunksWritten,
                 cache.filesWritten,
                 cache.writeNanos / 1e6,
-                loaderBusy.get() / 1e6,
-                lockWaitNanos.get() / 1e6));
+                measurements.loaderBusy.get() / 1e6,
+                measurements.lockWaitNanos.get() / 1e6));
         for (Worker w : workers) {
             long busy = w.busyNanos.get(), idle = w.idleNoWork.get(), waiting = w.idleWaiting.get();
             long all = Math.max(1, busy + idle + waiting);
@@ -1295,8 +1286,8 @@ final class FreePipeline {
                     waiting * 100 / all,
                     w.jobs.get()));
         }
-        lastLine = now;
-        lastCounts = counts;
+        measurements.lastLine = now;
+        measurements.lastCounts = counts;
         return b.toString();
     }
 }

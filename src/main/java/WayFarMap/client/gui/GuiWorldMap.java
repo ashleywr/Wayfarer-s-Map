@@ -294,6 +294,7 @@ public class GuiWorldMap extends ScaledScreen {
     @Override
     public void initGui() {
         super.initGui();
+        MapManager.INSTANCE.setMapScreenOpen(true, GuiWorldMap::isVisible);
         checkWelcome();
         updateSurfaceView();
         if (!initialized && mc.thePlayer != null) {
@@ -4653,6 +4654,7 @@ public class GuiWorldMap extends ScaledScreen {
     public void onGuiClosed() {
         cancelDrags();
         super.onGuiClosed();
+        MapManager.INSTANCE.setMapScreenOpen(false, GuiWorldMap::isVisible);
         FreeView.showAllLayers();
         MapManager.INSTANCE.setSurfaceView(false);
         Keyboard.enableRepeatEvents(false);

@@ -42,7 +42,6 @@ import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.WayFarMap;
 import WayFarMap.client.MapDrawer;
-import WayFarMap.client.gui.GuiWorldMap;
 import WayFarMap.io.SafeFile;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.map.iso.FreeView;
@@ -770,13 +769,13 @@ public class MapManager implements IResourceManagerReloadListener {
             FlatLog.hitch(
                 tickStart - lastTickEnd,
                 lastMapTick,
-                (mc.currentScreen instanceof GuiWorldMap ? "worldMapOpen" : "inGame")
+                (mapScreenOpen ? "worldMapOpen" : "inGame")
                     + (Config.isometric ? " 3D" : " 2D")
                     + (ChunkLoadClient.INSTANCE.statusText() != null ? " chunkload" : ""));
         }
         long isoStart = System.nanoTime();
         IsoMap.INSTANCE.tick(world);
-        if (Config.isometric && Config.record3d && !(mc.currentScreen instanceof GuiWorldMap) && mc.thePlayer != null) {
+        if (Config.isometric && Config.record3d && !mapScreenOpen && mc.thePlayer != null) {
             // The 3D map's blocks around the player drawn ahead: opened, the map shows them at once.
             FreeView.INSTANCE.background(world.provider.dimensionId, mc.thePlayer.posX, mc.thePlayer.posZ);
         }
@@ -845,10 +844,18 @@ public class MapManager implements IResourceManagerReloadListener {
                 logSaveAll("AUTOSAVE", maps, queued, System.nanoTime() - start);
             }
             IsoMap.INSTANCE.save();
-            if (!GuiWorldMap.isVisible(mc)) {
+            if (!mapVisible.test(mc)) {
                 trimAroundPlayer(mc.thePlayer);
             }
         }
+    }
+
+    private boolean mapScreenOpen;
+    private java.util.function.Predicate<Minecraft> mapVisible = mc -> false;
+
+    public void setMapScreenOpen(boolean open, java.util.function.Predicate<Minecraft> visible) {
+        mapScreenOpen = open;
+        mapVisible = visible;
     }
 
     private void updateCaveMode(WorldClient world, EntityPlayer player) {

@@ -36,7 +36,7 @@ import WayFarMap.client.map.LodTile;
 import WayFarMap.client.map.MapDimension;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.MapRegion;
-import WayFarMap.client.waypoint.WaypointRenderer;
+import WayFarMap.client.waypoint.ItemSprites;
 
 /** Shared drawing code of the minimap and the fullscreen map. */
 public final class MapDrawer {
@@ -876,7 +876,7 @@ public final class MapDrawer {
                 pushUpright(sx, sy);
                 if (drop.isXp()) {
                     drawXpOrb(sx, sy, half * 0.6f, alpha);
-                } else if (!WaypointRenderer.drawMapItem(drop.stack, sx, sy, iconSize, alpha)) {
+                } else if (!ItemSprites.drawMapItem(drop.stack, sx, sy, iconSize, alpha)) {
                     drawDot(sx, sy, 1f, withAlpha(0xFFFFFFFF, alpha), alpha);
                 }
                 if (drop.count > 1) {

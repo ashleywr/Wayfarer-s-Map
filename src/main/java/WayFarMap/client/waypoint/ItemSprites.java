@@ -2,6 +2,9 @@ package WayFarMap.client.waypoint;
 
 import java.nio.IntBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -9,6 +12,9 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.util.IIcon;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.shader.Framebuffer;
@@ -21,6 +27,7 @@ import org.lwjgl.opengl.GL12;
 
 import WayFarMap.WayFarMap;
 import WayFarMap.client.OwnFramebuffer;
+import cpw.mods.fml.common.registry.GameData;
 
 /**
  * Pictures of items exactly as the game draws them in the inventory (blocks in 3D, items with their own renderer,
@@ -84,6 +91,171 @@ public final class ItemSprites {
     private static Object pictureWorld;
 
     private ItemSprites() {}
+
+    /**
+     * Items never drawn: their renderer fails and leaves the game's drawing broken (GregTech's volumetric flasks). Left
+     * out of the icon picker too.
+     */
+    private static final Set<String> UNDRAWABLE_ITEMS = new HashSet<>(
+        Arrays.asList(
+            "gregtech:gt.Volumetric_Flask",
+            "miscutils:gt.Volumetric_Flask_8k",
+            "miscutils:gt.Volumetric_Flask_32k",
+            "miscutils:gt.Volumetric_Flask_Infinite"));
+
+    /** Whether the item's icon is never drawn (see {@link #UNDRAWABLE_ITEMS}). */
+    public static boolean isUndrawable(ItemStack stack) {
+        Object name = GameData.getItemRegistry()
+            .getNameForObject(stack.getItem());
+        return name != null && UNDRAWABLE_ITEMS.contains(name.toString());
+    }
+
+    /** Items whose renderer failed once ({@link #itemKey}): not drawn again, so they can't break the drawing. */
+    private static final Set<String> BROKEN_ITEMS = new HashSet<>();
+
+    private static String itemKey(ItemStack stack) {
+        return Item.getIdFromItem(stack.getItem()) + ":" + stack.getItemDamage();
+    }
+
+    /**
+     * Draws the item as in an inventory slot at 0,0, surviving modded renderers that fail or leave things behind: a
+     * renderer that throws halfway left the game's tessellator in the middle of a drawing, and every item after it
+     * then failed too (the icon picker went empty for good). Whatever happens, the tessellator is finished and the
+     * matrices the renderer left pushed are taken off. False if the item can't be drawn.
+     *
+     * After a failure, the settings such renderers change on the way (GregTech's flask: the depth test, left so that
+     * the world and the screens drew nothing anymore) are set back to the game's usual ones with plain GL calls,
+     * which mods caching the GL state (Angelica in GTNH) see too.
+     */
+    public static boolean renderItemSafely(RenderItem renderItem, Minecraft mc, ItemStack stack) {
+        String key = itemKey(stack);
+        if (BROKEN_ITEMS.contains(key) || isUndrawable(stack)) {
+            return false;
+        }
+        int modelview = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
+        float zLevel = renderItem.zLevel;
+        boolean ok = true;
+        try {
+            renderItem.renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, 0, 0);
+        } catch (Throwable t) {
+            ok = false;
+            BROKEN_ITEMS.add(key);
+            WayFarMap.LOG.warn("Could not draw the icon of item " + key + "; it is left out", t);
+            finishTessellator();
+            // Matrices it pushed and never took off (the game's item code pushes one around it); items are drawn in
+            // the model-view mode.
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+            for (int extra = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH) - modelview; extra > 0; extra--) {
+                GL11.glPopMatrix();
+            }
+            resetGuiState();
+            // The game raises it before drawing and lowers it after, which a failure skips.
+            renderItem.zLevel = zLevel;
+        }
+        return ok;
+    }
+
+    /** The game's usual settings for drawing screens, after a renderer that failed halfway changed some. */
+    private static void resetGuiState() {
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthMask(true);
+        GL11.glColorMask(true, true, true, true);
+        GL11.glAlphaFunc(GL11.GL_GREATER, 0.1f);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+    }
+
+    /**
+     * Ends a drawing a failed renderer left open, without showing what it had: drawn shrunk to nothing (only the
+     * matrix changes, put back right after).
+     */
+    private static void finishTessellator() {
+        GL11.glPushMatrix();
+        GL11.glScalef(0f, 0f, 0f);
+        try {
+            Tessellator.instance.draw();
+        } catch (Throwable ignored) {
+            // Wasn't drawing: nothing to finish.
+        } finally {
+            GL11.glPopMatrix();
+        }
+    }
+
+    /**
+     * Draws an item icon on a map (the item radar): its picture, taken later while the HUD is drawn (not here, inside
+     * the minimap's own buffer), or its flat icon until then.
+     *
+     * @return false if the item has no icon at all
+     */
+    public static boolean drawMapItem(ItemStack stack, double centerX, double centerY, float size, float alpha) {
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        boolean drawn;
+        try {
+            drawn = drawFlatItem(stack, (float) centerX, (float) centerY, size, alpha);
+        } finally {
+            GL11.glPopAttrib();
+        }
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        return drawn;
+    }
+
+    /**
+     * Draws the item's icon as a flat textured square centered on (0-based) {@code centerX}/{@code centerY} in the
+     * current coordinate space. Unlike the GUI item renderer this works in any 3D transform.
+     *
+     * @return false if the item has no usable icon (e.g. it only has a custom 3D renderer)
+     */
+    static boolean drawFlatItem(ItemStack stack, float centerX, float centerY, float size, float alpha) {
+        Item item = stack.getItem();
+        if (item == null) {
+            return false;
+        }
+        // The whole item as in the inventory (a block's icon alone is one face; own renderers have none). Its
+        // picture isn't taken here, while the world is drawn, but next time the HUD is.
+        if (ItemSprites.draw(stack, centerX, centerY, size, false, alpha)) {
+            GL11.glColor4f(1f, 1f, 1f, 1f);
+            return true;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        TextureManager textureManager = mc.getTextureManager();
+        boolean drew = false;
+        try {
+            textureManager.bindTexture(textureManager.getResourceLocation(stack.getItemSpriteNumber()));
+            boolean multiPass = item.requiresMultipleRenderPasses();
+            int passes = multiPass ? item.getRenderPasses(stack.getItemDamage()) : 1;
+            float x0 = centerX - size / 2f, y0 = centerY - size / 2f, x1 = x0 + size, y1 = y0 + size;
+            Tessellator tessellator = Tessellator.instance;
+            for (int pass = 0; pass < passes; pass++) {
+                IIcon icon = multiPass ? item.getIcon(stack, pass) : stack.getIconIndex();
+                if (icon == null) {
+                    continue;
+                }
+                int color = item.getColorFromItemStack(stack, pass);
+                GL11.glColor4f(
+                    ((color >> 16) & 0xFF) / 255f,
+                    ((color >> 8) & 0xFF) / 255f,
+                    (color & 0xFF) / 255f,
+                    alpha);
+                tessellator.startDrawingQuads();
+                tessellator.addVertexWithUV(x0, y1, 0, icon.getMinU(), icon.getMaxV());
+                tessellator.addVertexWithUV(x1, y1, 0, icon.getMaxU(), icon.getMaxV());
+                tessellator.addVertexWithUV(x1, y0, 0, icon.getMaxU(), icon.getMinV());
+                tessellator.addVertexWithUV(x0, y0, 0, icon.getMinU(), icon.getMinV());
+                tessellator.draw();
+                drew = true;
+            }
+        } catch (Throwable ignored) {
+            // Some modded items can't give an icon outside of their own renderer.
+        }
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        return drew;
+    }
 
     /**
      * Forgets the pictures and the world they were taken in (the world left): kept, they held the old world in memory
@@ -258,7 +430,7 @@ public final class ItemSprites {
             GL11.glEnable(GL12.GL_RESCALE_NORMAL);
             GL11.glColor4f(1f, 1f, 1f, 1f);
             RenderHelper.enableGUIStandardItemLighting();
-            boolean rendered = WaypointRenderer.renderItemSafely(RENDER_ITEM, mc, stack);
+            boolean rendered = renderItemSafely(RENDER_ITEM, mc, stack);
             RenderHelper.disableStandardItemLighting();
             if (!rendered) {
                 return null;

@@ -229,6 +229,7 @@ public final class IsoMap implements BlockStore.Listener {
             writer = null;
             saver = null;
         }
+        BlockModels.clear();
         dimensions.clear();
         lastCapture.clear();
         captureQueue.clear();

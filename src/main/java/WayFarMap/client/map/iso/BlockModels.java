@@ -261,11 +261,7 @@ final class BlockModels {
         DIRTY.remove(key);
     }
 
-    /** Listens to the world for blocks the game draws again: their models are made again. */
-    private static void listen(World world) {
-        if (world == listened) {
-            return;
-        }
+    static void clear() {
         MADE.clear();
         DIRTY.clear();
         ALIKE.clear();
@@ -274,6 +270,16 @@ final class BlockModels {
         DATA_HASHES.clear();
         WAITING.clear();
         WAITED.clear();
+        SEEDS.clear();
+        listened = null;
+    }
+
+    /** Listens to the world for blocks the game draws again: their models are made again. */
+    private static void listen(World world) {
+        if (world == listened) {
+            return;
+        }
+        clear();
         listened = world;
         world.addWorldAccess(new net.minecraft.world.IWorldAccess() {
 

@@ -47,6 +47,7 @@ public final class OwnFramebuffer {
 
     /** Binds a framebuffer by its name (0 for the screen). */
     public static void bind(int name) {
+        if (!supported()) return;
         if (core) {
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, name);
         } else {

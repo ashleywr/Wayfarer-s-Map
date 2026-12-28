@@ -20,6 +20,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import WayFarMap.WayFarMap;
+import WayFarMap.client.OwnFramebuffer;
 
 /**
  * Pictures of items exactly as the game draws them in the inventory (blocks in 3D, items with their own renderer,
@@ -223,14 +224,12 @@ public final class ItemSprites {
         GL11.glPushMatrix();
         GL11.glMatrixMode(GL11.GL_MODELVIEW);
         GL11.glPushMatrix();
-        boolean bound = false;
         try {
             if (framebuffer == null) {
                 framebuffer = new Framebuffer(SIZE, SIZE, true);
                 readBuffer = BufferUtils.createIntBuffer(SIZE * SIZE);
             }
             framebuffer.bindFramebuffer(true);
-            bound = true;
             GL11.glClearColor(0f, 0f, 0f, 0f);
             GL11.glClearDepth(1.0);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
@@ -290,15 +289,7 @@ public final class ItemSprites {
             }
             return null;
         } finally {
-            if (bound) {
-                // Back to the buffer bound before: the game's own while a frame is drawn.
-                Framebuffer game = mc.getFramebuffer();
-                if (game != null && previous != 0 && previous == game.framebufferObject) {
-                    game.bindFramebuffer(false);
-                } else {
-                    framebuffer.unbindFramebuffer();
-                }
-            }
+            OwnFramebuffer.bind(previous);
             GL11.glMatrixMode(GL11.GL_PROJECTION);
             GL11.glPopMatrix();
             GL11.glMatrixMode(GL11.GL_MODELVIEW);

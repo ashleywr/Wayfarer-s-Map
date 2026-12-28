@@ -76,6 +76,8 @@ public final class WorldSession {
         NetHandlerPlayClient handler = mc.getNetHandler();
         boolean entered = events.update(world, handler == null ? null : handler.getNetworkManager());
         if (world != null && mc.thePlayer != null) {
+            String target = DesktopLinks.pollFailure();
+            if (target != null) mc.thePlayer.addChatMessage(Lang.chat("wayfarmap.gui.open_failed", target));
             Mods.Addon addon = Mods.pollFailure();
             if (addon != null) mc.thePlayer.addChatMessage(Lang.chat("wayfarmap.layer.failed", addon.name()));
             SafeFile.Notice notice = SafeFile.pollNotice();

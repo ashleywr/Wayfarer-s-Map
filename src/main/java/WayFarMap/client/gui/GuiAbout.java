@@ -1,6 +1,5 @@
 package WayFarMap.client.gui;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,11 +11,10 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.util.ResourceLocation;
 
-import org.lwjgl.Sys;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.Log;
+import WayFarMap.client.DesktopLinks;
 import WayFarMap.Tags;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
@@ -505,21 +503,7 @@ public class GuiAbout extends ScaledScreen {
 
     /** Opens the page in the system browser. */
     static void openLink(String url) {
-        try {
-            Class<?> desktopClass = Class.forName("java.awt.Desktop");
-            Object desktop = desktopClass.getMethod("getDesktop")
-                .invoke(null);
-            desktopClass.getMethod("browse", URI.class)
-                .invoke(desktop, new URI(url));
-            return;
-        } catch (Throwable ignored) {
-            // No AWT desktop (common on Linux): LWJGL knows the platform's own way.
-        }
-        try {
-            Sys.openURL(url);
-        } catch (Throwable t) {
-            Log.LOGGER.warn("Couldn't open " + url, t);
-        }
+        DesktopLinks.browse(url);
     }
 
     @Override

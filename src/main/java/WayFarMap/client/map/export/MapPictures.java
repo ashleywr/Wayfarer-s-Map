@@ -10,7 +10,6 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -23,9 +22,9 @@ import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
-import org.lwjgl.Sys;
 
 import WayFarMap.Log;
+import WayFarMap.client.DesktopLinks;
 
 /**
  * The pictures of the map the mod made, in {@link MapExport#folder()}: listing them, reading them small enough to
@@ -339,22 +338,7 @@ public final class MapPictures {
 
     /** Opens the file (a picture, a page, a folder) with what the system uses for it. */
     public static void open(File file) {
-        try {
-            Class<?> desktopClass = Class.forName("java.awt.Desktop");
-            Object desktop = desktopClass.getMethod("getDesktop")
-                .invoke(null);
-            desktopClass.getMethod("open", File.class)
-                .invoke(desktop, file);
-            return;
-        } catch (Throwable ignored) {
-            // No AWT desktop (common on Linux): LWJGL knows the platform's own way.
-        }
-        try {
-            URI uri = file.toURI();
-            Sys.openURL(uri.toString());
-        } catch (Throwable t) {
-            Log.LOGGER.warn("Couldn't open " + file, t);
-        }
+        DesktopLinks.open(file);
     }
 
     /** Deletes the picture (the file, or the page's folder); only inside the mod's pictures folder. */

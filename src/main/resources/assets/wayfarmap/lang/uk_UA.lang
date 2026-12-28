@@ -1308,3 +1308,4 @@ wayfarmap.pictures.counting=Підрахунок…
 wayfarmap.gui.offline_waypoint=Локальна копія від %s
 wayfarmap.clean.incomplete=Не вдалося видалити файлів або папок — %s. Подробиці в журналі.
 wayfarmap.wireless.observed=Помічена поруч. Підключення до вашої мережі не підтверджено.
+wayfarmap.gui.open_failed=Не вдалося відкрити %s

@@ -103,6 +103,7 @@ public final class TeamMapServer {
     private long budgetReset;
     /** The team each capable player was last told about, to notice joining, creating or leaving one. */
     private final Map<UUID, String> knownTeams = new HashMap<>();
+    private Merge merge;
     private File root;
     private long lastSave;
     private int tick;
@@ -171,6 +172,14 @@ public final class TeamMapServer {
                 WayFarMap.LOG.warn("Team map: could not handle a message from " + player.getCommandSenderName(), e);
             }
         }
+        if (merge != null) {
+            try {
+                if (merge.step()) merge = null;
+            } catch (RuntimeException e) {
+                WayFarMap.LOG.warn("Team map merge paused until next restart", e);
+                merge = null;
+            }
+        }
         for (Sync sync : new ArrayList<>(syncs.values())) {
             try {
                 sync.step();
@@ -206,6 +215,7 @@ public final class TeamMapServer {
     /** Saves everything and forgets the world (server stopping). */
     public void stop() {
         RequestLimits.clear();
+        merge = null;
         for (Sync sync : new ArrayList<>(syncs.values())) {
             finishSync(sync.id);
         }
@@ -494,13 +504,17 @@ public final class TeamMapServer {
         final ArrayDeque<ChunkRecord> pending = new ArrayDeque<>();
         int dimension;
         long since, started;
-        boolean done, incomplete;
+        boolean done, incomplete, initialized;
         CompletableFuture<SafeFile.Loaded<StoredRegion>> loading;
 
         Sync(EntityPlayerMP player, TeamStore store) {
             this.id = player.getUniqueID();
             this.player = player;
             this.store = store;
+        }
+
+        private void initialize() {
+            initialized = true;
             dimensions.add(player.dimension);
             for (int other : store.dimensions()) {
                 if (other != player.dimension) {
@@ -542,6 +556,8 @@ public final class TeamMapServer {
                 player = null;
                 return;
             }
+            if (merge != null && merge.shared == store) return;
+            if (!initialized) initialize();
             if (!regions.isEmpty()) {
                 RegionKey key = regions.peek();
                 StoredRegion region = store.loaded.get(key);
@@ -591,66 +607,94 @@ public final class TeamMapServer {
             store = new TeamStore(teamDirectory(teamId));
             teams.put(teamId, store);
             if (EVERYONE.equals(teamId) && Config.mergeTeamMapsIntoShared) {
-                mergeTeamMaps(store);
+                merge = new Merge(store);
             }
         }
         return store;
     }
 
-    /** Lists the team maps already copied into the shared map, one folder name a line. */
-    private static final String MERGED_FILE = "merged-teams.txt";
+    /** One source and one destination at a time. Only the server tick touches the live store. */
+    private static final class Merge {
 
-    /**
-     * Copies into the shared map the maps teams gathered before it was turned on, each team once (a newer chunk wins,
-     * as with uploads), so turning it on loses nothing explored. The team maps are kept as they are.
-     */
-    private void mergeTeamMaps(TeamStore shared) {
-        File[] teamDirs = shared.dir.getParentFile() == null ? null
-            : shared.dir.getParentFile()
-                .listFiles(File::isDirectory);
-        if (teamDirs == null) {
-            return;
+        final TeamStore shared;
+        TeamMerge cursor;
+        TeamMerge.Entry entry;
+        RegionKey key;
+        StoredRegion source, destination;
+        CompletableFuture<Boolean> loading;
+        CompletableFuture<Void> saving;
+
+        Merge(TeamStore shared) {
+            this.shared = shared;
+            loading = CompletableFuture.supplyAsync(this::load, WRITER);
         }
-        File mergedFile = new File(shared.dir, MERGED_FILE);
-        Set<String> merged = new HashSet<>();
-        try {
-            if (mergedFile.isFile()) {
-                for (String line : java.nio.file.Files
-                    .readAllLines(mergedFile.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
-                    if (!line.trim()
-                        .isEmpty()) {
-                        merged.add(line.trim());
-                    }
+
+        private boolean load() {
+            try {
+                if (cursor == null) cursor = new TeamMerge(shared.dir);
+                entry = cursor.next();
+                if (entry == null) return false;
+                key = new RegionKey(entry.dimension, entry.layer, entry.x, entry.z);
+                SafeFile.Loaded<StoredRegion> from = TeamStore.read(entry.file, false);
+                if (from.state != SafeFile.State.OK) throw new IOException("Cannot merge " + entry.file);
+                source = from.value;
+                File file = shared.file(key);
+                SafeFile.Loaded<StoredRegion> to = TeamStore.read(file, false);
+                if (to.state != SafeFile.State.OK && to.state != SafeFile.State.MISSING) {
+                    throw new IOException("Cannot update " + file);
+                }
+                destination = to.value == null ? new StoredRegion() : to.value;
+                return true;
+            } catch (IOException e) {
+                throw new java.util.concurrent.CompletionException(e);
+            }
+        }
+
+        boolean step() {
+            if (saving != null) {
+                if (!saving.isDone()) return false;
+                saving.join();
+                if (!destination.dirty && !destination.failed && destination.writing.get() == 0) {
+                    shared.loaded.remove(key, destination);
+                }
+                source = destination = null;
+                saving = null;
+                loading = CompletableFuture.supplyAsync(this::load, WRITER);
+                return false;
+            }
+            if (!loading.isDone()) return false;
+            if (!loading.join()) return true;
+            StoredRegion current = shared.loaded.putIfAbsent(key, destination);
+            if (current != null) destination = current;
+            if (destination.noSave) throw new IllegalStateException("Read-only shared region");
+            long now = System.currentTimeMillis();
+            for (Map.Entry<Integer, StoredChunk> item : source.chunks.entrySet()) {
+                StoredChunk mine = destination.chunks.get(item.getKey());
+                StoredChunk theirs = item.getValue();
+                if (mine == null || mine.record.time < theirs.record.time) {
+                    destination.chunks.put(item.getKey(), new StoredChunk(theirs.record, theirs.author, now));
+                    destination.newest = Math.max(destination.newest, now);
                 }
             }
-        } catch (IOException e) {
-            WayFarMap.LOG.warn("Team map: could not read " + mergedFile, e);
-        }
-        boolean any = false;
-        for (File teamDir : teamDirs) {
-            String name = teamDir.getName();
-            if (name.equals(EVERYONE) || merged.contains(name)) {
-                continue;
-            }
-            long start = System.currentTimeMillis();
-            int chunks = shared.mergeFrom(new TeamStore(teamDir));
-            if (chunks < 0) continue;
-            merged.add(name);
-            any = true;
-            WayFarMap.LOG.info(
-                "Team map: copied team {}'s map into the map shared with everyone ({} chunks, {} ms)",
-                name,
-                chunks,
-                System.currentTimeMillis() - start);
-        }
-        if (any) {
-            try {
-                shared.dir.mkdirs();
-                SafeFile.replace(mergedFile,
-                    out -> out.write(String.join("\n", merged).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-            } catch (IOException e) {
-                WayFarMap.LOG.warn("Team map: could not save " + mergedFile, e);
-            }
+            Map<RegionKey, Long> index = shared.index.get(key.dimension);
+            if (index != null) index.put(key, destination.newest);
+            List<StoredChunk> snapshot = new ArrayList<>(destination.chunks.values());
+            long newest = destination.newest;
+            File file = shared.file(key);
+            destination.dirty = false;
+            destination.writing.incrementAndGet();
+            saving = CompletableFuture.runAsync(() -> {
+                try {
+                    TeamStore.write(file, newest, snapshot);
+                    cursor.commit(entry);
+                } catch (IOException | RuntimeException e) {
+                    destination.failed = true;
+                    throw new java.util.concurrent.CompletionException(e);
+                } finally {
+                    destination.writing.decrementAndGet();
+                }
+            }, WRITER);
+            return false;
         }
     }
 
@@ -776,58 +820,6 @@ public final class TeamMapServer {
             }
             region.lastUse = System.currentTimeMillis();
             return region;
-        }
-
-        /**
-         * Copies another map's chunks into this one where they are newer, region by region, writing each at once
-         * rather than keeping them all loaded. They count as received now, so every player gets them on catching up.
-         * Returns how many chunks were taken.
-         */
-        int mergeFrom(TeamStore other) {
-            int taken = 0;
-            long now = System.currentTimeMillis();
-            for (int dimension : other.dimensions()) {
-                for (RegionKey key : new ArrayList<>(
-                    other.index(dimension)
-                        .keySet())) {
-                    SafeFile.Loaded<StoredRegion> result = read(other.file(key));
-                    if (!result.writable()) return -1;
-                    StoredRegion source = result.value;
-                    if (source == null || source.chunks.isEmpty()) {
-                        continue;
-                    }
-                    boolean wasLoaded = loaded.containsKey(key);
-                    StoredRegion target = region(key, true);
-                    if (target.noSave) return -1;
-                    boolean changed = false;
-                    for (Map.Entry<Integer, StoredChunk> entry : source.chunks.entrySet()) {
-                        StoredChunk mine = target.chunks.get(entry.getKey());
-                        StoredChunk theirs = entry.getValue();
-                        if (mine == null || mine.record.time < theirs.record.time) {
-                            target.chunks.put(entry.getKey(), new StoredChunk(theirs.record, theirs.author, now));
-                            changed = true;
-                            taken++;
-                        }
-                    }
-                    if (!changed) {
-                        continue;
-                    }
-                    target.newest = Math.max(target.newest, now);
-                    index(dimension).put(key, target.newest);
-                    if (wasLoaded) {
-                        target.dirty = true;
-                        continue;
-                    }
-                    try {
-                        write(file(key), target.newest, new ArrayList<>(target.chunks.values()));
-                        loaded.remove(key);
-                    } catch (IOException e) {
-                        WayFarMap.LOG.warn("Team map: could not save " + file(key), e);
-                        target.dirty = true;
-                    }
-                }
-            }
-            return taken;
         }
 
         Map<RegionKey, Long> index(int dimension) {

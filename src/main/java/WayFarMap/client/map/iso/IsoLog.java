@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import WayFarMap.Config;
 import WayFarMap.Perf;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * A detailed log of how chunks get onto the 3D map, for finding why some take long: every step of a chunk (seen by
@@ -150,7 +150,7 @@ public final class IsoLog {
         }
         File directory = new File(new File(dataDirectory, "wayfarmap"), "logs");
         if (!directory.isDirectory() && !directory.mkdirs()) {
-            WayFarMap.LOG.warn("Could not create {}", directory);
+            Log.LOGGER.warn("Could not create {}", directory);
             return;
         }
         File[] old = directory.listFiles((d, name) -> name.startsWith("3d-") && name.endsWith(".log"));
@@ -169,7 +169,7 @@ public final class IsoLog {
         try {
             out = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(target), StandardCharsets.UTF_8));
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not create the 3D map log " + target, e);
+            Log.LOGGER.warn("Could not create the 3D map log " + target, e);
             return;
         }
         file = target;
@@ -180,7 +180,7 @@ public final class IsoLog {
         writer.setDaemon(true);
         writer.start();
         thread = writer;
-        WayFarMap.LOG.info("3D map log: {}", target);
+        Log.LOGGER.info("3D map log: {}", target);
         Perf.reset();
         Perf.on = true;
         lastPerf = System.currentTimeMillis();
@@ -349,7 +349,7 @@ public final class IsoLog {
                 out.newLine();
             }
         } catch (IOException | InterruptedException e) {
-            WayFarMap.LOG.warn("3D map log stopped", e);
+            Log.LOGGER.warn("3D map log stopped", e);
         } finally {
             try {
                 out.close();

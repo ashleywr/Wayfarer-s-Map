@@ -25,7 +25,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.OwnFramebuffer;
 import cpw.mods.fml.common.registry.GameData;
 
@@ -140,7 +140,7 @@ public final class ItemSprites {
         } catch (Throwable t) {
             ok = false;
             BROKEN_ITEMS.add(key);
-            WayFarMap.LOG.warn("Could not draw the icon of item " + key + "; it is left out", t);
+            Log.LOGGER.warn("Could not draw the icon of item " + key + "; it is left out", t);
             finishTessellator();
             // Matrices it pushed and never took off (the game's item code pushes one around it); items are drawn in
             // the model-view mode.
@@ -458,7 +458,7 @@ public final class ItemSprites {
         } catch (Throwable t) {
             // A modded renderer that fails here: the item is drawn another way.
             if (++failures >= 5) {
-                WayFarMap.LOG.warn("Waypoint icons can't be drawn off-screen; plain icons are used", t);
+                Log.LOGGER.warn("Waypoint icons can't be drawn off-screen; plain icons are used", t);
             }
             return null;
         } finally {

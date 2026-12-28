@@ -32,6 +32,7 @@ import net.minecraftforge.event.terraingen.SaplingGrowTreeEvent;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 
+import WayFarMap.Log;
 import WayFarMap.Config;
 import WayFarMap.client.gui.GuiWorldMap;
 import WayFarMap.client.gui.ui.ScaledScreen;
@@ -751,7 +752,7 @@ public final class AllBlocksTest {
                     break;
                 case OFF:
                     if (!turnOff()) {
-                        WayFarMap.WayFarMap.LOG
+                        Log.LOGGER
                             .warn("Test mode is on from the launcher: remove -Dwayfarmap.3dMapTest=true there");
                     }
                     break;

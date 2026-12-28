@@ -11,7 +11,7 @@ import java.util.Map;
 
 import net.minecraft.world.biome.BiomeGenBase;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 
 /**
@@ -170,7 +170,7 @@ public final class BiomePalette {
             return true;
         } catch (IOException e) {
             text.setLength(length);
-            WayFarMap.LOG.warn("Could not write the biome palette {}: {}", file, e.toString());
+            Log.LOGGER.warn("Could not write the biome palette {}: {}", file, e.toString());
             return false;
         }
     }

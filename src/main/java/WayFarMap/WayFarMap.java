@@ -1,6 +1,5 @@
 package WayFarMap;
 
-import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import cpw.mods.fml.common.Mod;
@@ -20,7 +19,7 @@ import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 public class WayFarMap {
 
     public static final String MODID = "wayfarmap";
-    public static final Logger LOG = LogManager.getLogger(MODID);
+    public static final Logger LOG = Log.LOGGER;
 
     @SidedProxy(clientSide = "WayFarMap.ClientProxy", serverSide = "WayFarMap.CommonProxy")
     public static CommonProxy proxy;

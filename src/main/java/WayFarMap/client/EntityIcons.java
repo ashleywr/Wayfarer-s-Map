@@ -31,7 +31,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Flat 2D icons of mobs, cut out of their own skin: the front face of the head of the model the game renders them
@@ -203,7 +203,7 @@ public final class EntityIcons {
             try {
                 return Optional.ofNullable(readOutline(face, width, height));
             } catch (RuntimeException e) {
-                WayFarMap.LOG.debug("Could not read the outline for mob skin " + name, e);
+                Log.LOGGER.debug("Could not read the outline for mob skin " + name, e);
                 return Optional.empty();
             }
         })
@@ -294,7 +294,7 @@ public final class EntityIcons {
                 }
             }
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Mob icons are unavailable", t);
+            Log.LOGGER.warn("Mob icons are unavailable", t);
         }
         if (textureMethod == null || mainModelField == null || quadListField == null) {
             reflectionFailed = true;

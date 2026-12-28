@@ -11,7 +11,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.JsonFile;
 import WayFarMap.io.SafeFile;
 
@@ -74,7 +74,7 @@ public final class WaypointPresets {
         try {
             if (!readOnly) JsonFile.write(file, GSON.toJson(presets));
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not save waypoint presets to " + file, e);
+            Log.LOGGER.warn("Could not save waypoint presets to " + file, e);
         }
     }
 

@@ -36,7 +36,7 @@ import net.minecraftforge.common.DimensionManager;
 
 import WayFarMap.Config;
 import WayFarMap.Perf;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -125,7 +125,7 @@ public final class TeamMapServer {
         try {
             serverTick(event);
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Team map tick failed", e);
+            Log.LOGGER.warn("Team map tick failed", e);
         } finally {
             Perf.end(Perf.Part.TEAM_MAP, perf);
         }
@@ -169,14 +169,14 @@ public final class TeamMapServer {
                     onUpload(player, (ShareNetwork.Chunks) entry[1]);
                 }
             } catch (Exception e) {
-                WayFarMap.LOG.warn("Team map: could not handle a message from " + player.getCommandSenderName(), e);
+                Log.LOGGER.warn("Team map: could not handle a message from " + player.getCommandSenderName(), e);
             }
         }
         if (merge != null) {
             try {
                 if (merge.step()) merge = null;
             } catch (RuntimeException e) {
-                WayFarMap.LOG.warn("Team map merge paused until next restart", e);
+                Log.LOGGER.warn("Team map merge paused until next restart", e);
                 merge = null;
             }
         }
@@ -184,7 +184,7 @@ public final class TeamMapServer {
             try {
                 sync.step();
             } catch (Exception e) {
-                WayFarMap.LOG.warn("Team map: sync failed for " + sync.id, e);
+                Log.LOGGER.warn("Team map: sync failed for " + sync.id, e);
                 syncs.remove(sync.id);
             }
         }
@@ -227,7 +227,7 @@ public final class TeamMapServer {
         try {
             done.get(60, TimeUnit.SECONDS);
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Team map: saving took too long", e);
+            Log.LOGGER.warn("Team map: saving took too long", e);
         }
         waypoints.stop();
         teams.clear();
@@ -407,7 +407,7 @@ public final class TeamMapServer {
         if (budget[0] >= MAX_UPLOADS_PER_SECOND || !limits.allowUpload(message.packedSize())) return;
         if (!message.unpack(ChunkCodec.MAX_BYTES)) {
             if (limits.badUpload()) {
-                WayFarMap.LOG.warn("Ignoring malformed team map uploads from {} until reconnect", id);
+                Log.LOGGER.warn("Ignoring malformed team map uploads from {} until reconnect", id);
             }
             return;
         }
@@ -863,7 +863,7 @@ public final class TeamMapServer {
                                 } catch (IOException e) {
                                     // Request a guarded read instead of silently advancing the sync past this region.
                                     regions.put(key, Long.MAX_VALUE);
-                                    WayFarMap.LOG.warn("Team map: could not read header " + file, e);
+                                    Log.LOGGER.warn("Team map: could not read header " + file, e);
                                 }
                             } catch (NumberFormatException e) {
                                 // Not a region file.
@@ -925,7 +925,7 @@ public final class TeamMapServer {
                 try {
                     lastSyncs = file.isFile() ? CompressedStreamTools.read(file) : null;
                 } catch (IOException e) {
-                    WayFarMap.LOG.warn("Team map: could not read " + file, e);
+                    Log.LOGGER.warn("Team map: could not read " + file, e);
                 }
                 if (lastSyncs == null) {
                     lastSyncs = new NBTTagCompound();
@@ -949,7 +949,7 @@ public final class TeamMapServer {
                         try {
                             write(file, newest, chunks);
                         } catch (IOException e) {
-                            WayFarMap.LOG.warn("Team map: could not save " + file, e);
+                            Log.LOGGER.warn("Team map: could not save " + file, e);
                             region.failed = true;
                         } finally {
                             region.writing.decrementAndGet();
@@ -964,7 +964,7 @@ public final class TeamMapServer {
                         out -> CompressedStreamTools.write(lastSyncs, new DataOutputStream(out)));
                     lastSyncsDirty = false;
                 } catch (IOException e) {
-                    WayFarMap.LOG.warn("Team map: could not save " + dir, e);
+                    Log.LOGGER.warn("Team map: could not save " + dir, e);
                 }
             }
         }

@@ -15,7 +15,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -164,7 +164,7 @@ public final class MachineServer {
             }
         } catch (Throwable t) {
             broken = true;
-            WayFarMap.LOG
+            Log.LOGGER
                 .error("The wireless chargers and drone centres layers failed and are turned off until restart", t);
         }
         due.clear();

@@ -22,7 +22,7 @@ public class CommonProxy {
     // members of a ServerUtilities team.
     public void preInit(FMLPreInitializationEvent event) {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
-        WayFarMap.LOG.info("WayFarMap version " + Tags.VERSION);
+        Log.LOGGER.info("WayFarMap version " + Tags.VERSION);
         ShareNetwork.register();
         AllBlocksWorld.register();
     }

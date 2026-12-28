@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -99,7 +99,7 @@ public final class WirelessServer {
         } catch (Throwable t) {
             // An AE2 version this doesn't fit: off for the session rather than failing every two seconds.
             broken = true;
-            WayFarMap.LOG.error("AE2 wireless coverage failed and is turned off until restart", t);
+            Log.LOGGER.error("AE2 wireless coverage failed and is turned off until restart", t);
         }
         capable.retainAll(online);
         sent.keySet()

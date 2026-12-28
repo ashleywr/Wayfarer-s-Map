@@ -2,7 +2,7 @@ package WayFarMap.client.map.iso;
 
 import java.io.File;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Files of earlier versions of the mod that took pictures of block sides from the game for the 3D map: the pictures
@@ -24,7 +24,7 @@ final class OldPictures {
             if (file.delete()) {
                 IsoLog.log("OLD_PICTURES deleted " + file + " (" + (bytes >> 10) + " KB)");
             } else {
-                WayFarMap.LOG.debug("Could not delete {}", file);
+                Log.LOGGER.debug("Could not delete {}", file);
             }
         }
     }

@@ -18,7 +18,7 @@ import java.util.zip.GZIPOutputStream;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 
 /**
@@ -239,7 +239,7 @@ final class TeamWaypointServer {
                 }
             });
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Team waypoints: could not save " + store.file, e);
+            Log.LOGGER.warn("Team waypoints: could not save " + store.file, e);
             store.dirty = true;
         }
     }

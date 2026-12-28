@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 
 /**
@@ -66,7 +66,7 @@ public final class Chargers {
                     gtLocked = optionalField(gtCharger, "locked");
                     gt = true;
                 } catch (Throwable t) {
-                    WayFarMap.LOG.info("GregTech wireless chargers are not available: {}", t.toString());
+                    Log.LOGGER.info("GregTech wireless chargers are not available: {}", t.toString());
                 }
             }
         }
@@ -200,7 +200,7 @@ public final class Chargers {
                         .getField("wirelessChargerRange");
                     enderIo = true;
                 } catch (Throwable t) {
-                    WayFarMap.LOG.info("EnderIO wireless chargers are not available: {}", t.toString());
+                    Log.LOGGER.info("EnderIO wireless chargers are not available: {}", t.toString());
                 }
             }
         }

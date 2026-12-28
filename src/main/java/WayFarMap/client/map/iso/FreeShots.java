@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.OwnFramebuffer;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -189,7 +189,7 @@ public final class FreeShots {
         try {
             step(block);
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("3D map pictures: drawing failed", t);
+            Log.LOGGER.warn("3D map pictures: drawing failed", t);
             finish(block, null, String.valueOf(t));
         }
     }
@@ -248,7 +248,7 @@ public final class FreeShots {
             boolean late = System.currentTimeMillis() - block.started > MAX_WAIT_MS;
             if (block.settledFrames >= SETTLED_FRAMES || late) {
                 if (late) {
-                    WayFarMap.LOG.warn(
+                    Log.LOGGER.warn(
                         "3D map pictures: block {},{} not all built after {} s, drawn as it is",
                         block.bu,
                         block.bv,

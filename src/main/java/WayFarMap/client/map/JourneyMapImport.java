@@ -24,7 +24,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.waypoint.Waypoint;
 import WayFarMap.client.waypoint.WaypointManager;
 
@@ -70,14 +70,14 @@ public final class JourneyMapImport {
         try {
             regions = copyMaps(source, worldDirectory);
         } catch (RuntimeException e) {
-            WayFarMap.LOG.warn("Could not copy the JourneyMap map from {}", source, e);
+            Log.LOGGER.warn("Could not copy the JourneyMap map from {}", source, e);
         }
         try {
             waypoints = copyWaypoints(new File(source, "waypoints"));
         } catch (RuntimeException e) {
-            WayFarMap.LOG.warn("Could not copy the JourneyMap waypoints from {}", source, e);
+            Log.LOGGER.warn("Could not copy the JourneyMap waypoints from {}", source, e);
         }
-        WayFarMap.LOG.info(
+        Log.LOGGER.info(
             "Copied from JourneyMap ({}): {} regions of the map, {} waypoints, in {} ms",
             source,
             regions,
@@ -94,7 +94,7 @@ public final class JourneyMapImport {
                 Files.write(new File(worldDirectory, NOTICE_FILE).toPath(), notice.getBytes(StandardCharsets.UTF_8));
             }
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not save that JourneyMap's data was copied to {}", worldDirectory, e);
+            Log.LOGGER.warn("Could not save that JourneyMap's data was copied to {}", worldDirectory, e);
         }
     }
 
@@ -116,10 +116,10 @@ public final class JourneyMapImport {
             notice = new Object[] { Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()),
                 parts.length > 2 ? parts[2] : "" };
         } catch (IOException | RuntimeException e) {
-            WayFarMap.LOG.warn("Could not read {}", file, e);
+            Log.LOGGER.warn("Could not read {}", file, e);
         }
         if (!file.delete()) {
-            WayFarMap.LOG.warn("Could not delete {}", file);
+            Log.LOGGER.warn("Could not delete {}", file);
         }
         return notice;
     }
@@ -167,7 +167,7 @@ public final class JourneyMapImport {
                     copied++;
                 }
             } catch (IOException | RuntimeException e) {
-                WayFarMap.LOG.warn("Could not copy the JourneyMap region {}", image, e);
+                Log.LOGGER.warn("Could not copy the JourneyMap region {}", image, e);
             }
         }
         return copied;
@@ -232,7 +232,7 @@ public final class JourneyMapImport {
                 }
                 json = element.getAsJsonObject();
             } catch (IOException | RuntimeException e) {
-                WayFarMap.LOG.warn("Could not read the JourneyMap waypoint {}", file, e);
+                Log.LOGGER.warn("Could not read the JourneyMap waypoint {}", file, e);
                 continue;
             }
             String name = string(json, "name", "");

@@ -16,7 +16,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** The game's model renderer in a map camera. No dependency on either map's tiles or projection. */
@@ -91,7 +91,7 @@ public final class MapModelRenderer {
             RenderManager.instance.renderEntityWithPosYaw(entity, 0, 0, 0, yaw, partialTicks);
             return true;
         } catch (Throwable t) {
-            WayFarMap.LOG.warn(
+            Log.LOGGER.warn(
                 "Could not draw " + entity.getClass()
                     .getName() + " on the 3D map; it is left out",
                 t);

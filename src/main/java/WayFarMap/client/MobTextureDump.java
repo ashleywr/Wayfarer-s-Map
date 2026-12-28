@@ -63,7 +63,7 @@ import org.lwjgl.opengl.GL12;
 
 import com.google.gson.GsonBuilder;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
 
@@ -161,7 +161,7 @@ public final class MobTextureDump extends CommandBase {
                             .getAbsolutePath())));
             sender.addChatMessage(message);
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Could not dump the mob textures", t);
+            Log.LOGGER.warn("Could not dump the mob textures", t);
             sender.addChatMessage(
                 new ChatComponentText(EnumChatFormatting.RED + Lang.format("wayfarmap.mobtextures.failed", t)));
         }

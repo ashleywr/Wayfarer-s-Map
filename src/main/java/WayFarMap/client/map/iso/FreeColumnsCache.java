@@ -20,7 +20,7 @@ import java.util.zip.Inflater;
 import net.minecraft.client.Minecraft;
 
 import WayFarMap.io.SafeFile;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
 
@@ -163,7 +163,7 @@ final class FreeColumnsCache {
             }
             filesRead++;
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Free 3D view: can't read {}: {}", f, e.toString());
+            Log.LOGGER.warn("Free 3D view: can't read {}: {}", f, e.toString());
             return new Region();
         } finally {
             readNanos += System.nanoTime() - start;
@@ -294,7 +294,7 @@ final class FreeColumnsCache {
             filesWritten++;
         } catch (IOException e) {
             // Not kept then (a full disk, a read-only folder): the view works as without.
-            WayFarMap.LOG.warn("Free 3D view: can't write {}: {}; columns are not kept on disk", f, e.toString());
+            Log.LOGGER.warn("Free 3D view: can't write {}: {}; columns are not kept on disk", f, e.toString());
             failed = true;
         } finally {
             writeNanos += System.nanoTime() - start;

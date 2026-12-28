@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.TeamMates;
 import WayFarMap.client.waypoint.TeamWaypoints;
 import WayFarMap.share.ChunkRecord;
@@ -190,7 +190,7 @@ public final class TeamMapClient {
 
     private void onServerHello(ShareNetwork.Hello hello) {
         if (!serverShares) {
-            WayFarMap.LOG.info("This server shares the map between team members");
+            Log.LOGGER.info("This server shares the map between team members");
         }
         serverShares = true;
         TeamWaypoints.INSTANCE.onTeam(hello.protocol >= ShareNetwork.WAYPOINTS_PROTOCOL, hello.team);
@@ -202,7 +202,7 @@ public final class TeamMapClient {
         String mapGroup = hello.mapGroup != null ? hello.mapGroup : hello.team;
         if (!mapGroup.equals(team)) {
             team = mapGroup;
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 team.isEmpty() ? "Team map: not in a team"
                     : team.equals("everyone") ? "Team map: this server shares the map with every player"
                         : "Team map: in team " + team);
@@ -327,13 +327,13 @@ public final class TeamMapClient {
                     // A failed save is logged by the saver; its chunks go with the next upload.
                 }
             }
-            WayFarMap.LOG.info("Team map: uploading the existing map from {}", worldDirectory);
+            Log.LOGGER.info("Team map: uploading the existing map from {}", worldDirectory);
             Properties progress = new Properties();
             if (progressFile.isFile()) {
                 try (InputStream in = new FileInputStream(progressFile)) {
                     progress.load(in);
                 } catch (IOException e) {
-                    WayFarMap.LOG.warn("Team map: could not read " + progressFile, e);
+                    Log.LOGGER.warn("Team map: could not read " + progressFile, e);
                 }
             }
             File[] dimensions = worldDirectory.listFiles(
@@ -359,7 +359,7 @@ public final class TeamMapClient {
                     return;
                 }
             }
-            WayFarMap.LOG.info("Team map: existing map uploaded ({} chunks)", total);
+            Log.LOGGER.info("Team map: existing map uploaded ({} chunks)", total);
         }
 
         /** Uploads one layer of one dimension; returns the number of chunks queued. */
@@ -450,7 +450,7 @@ public final class TeamMapClient {
                 try (OutputStream out = new FileOutputStream(progressFile)) {
                     progress.store(out, "WayFarMap: map already uploaded to this team, per dimension and layer");
                 } catch (IOException e) {
-                    WayFarMap.LOG.warn("Team map: could not save " + progressFile, e);
+                    Log.LOGGER.warn("Team map: could not save " + progressFile, e);
                 }
             }
             return count;

@@ -28,7 +28,7 @@ import org.lwjgl.opengl.GL11;
 import WayFarMap.Config;
 import WayFarMap.Perf;
 import WayFarMap.Tags;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 import WayFarMap.client.IsoEntityDrawer;
 import WayFarMap.client.KeyHandler;
@@ -1687,7 +1687,7 @@ public class GuiWorldMap extends ScaledScreen {
         try {
             return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not read " + file, e);
+            Log.LOGGER.warn("Could not read " + file, e);
             // Not shown again and again only because the file can't be read.
             return Tags.VERSION;
         }
@@ -1741,7 +1741,7 @@ public class GuiWorldMap extends ScaledScreen {
             }
             Files.write(file.toPath(), Tags.VERSION.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not write " + file, e);
+            Log.LOGGER.warn("Could not write " + file, e);
         }
     }
 
@@ -4743,7 +4743,7 @@ public class GuiWorldMap extends ScaledScreen {
         try {
             SafeFile.replace(file, out -> views.store(out, "WayFarMap: last map position per dimension"));
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not save the map position to " + file, e);
+            Log.LOGGER.warn("Could not save the map position to " + file, e);
         }
     }
 

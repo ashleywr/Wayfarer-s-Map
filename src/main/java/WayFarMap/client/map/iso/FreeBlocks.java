@@ -22,7 +22,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * What the free 3D view knows of block kinds: how each is drawn up close (by the view's own builders off the render
@@ -285,10 +285,10 @@ final class FreeBlocks {
                 .getTexture(TextureMap.locationBlocksTexture);
             atlasMap = map instanceof TextureMap ? (TextureMap) map : null;
             atlas = pixels;
-            WayFarMap.LOG
+            Log.LOGGER
                 .info("Free 3D view: block atlas {}x{} read at level {} for colors from afar", width0, height0, level);
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Free 3D view: could not read the block atlas", t);
+            Log.LOGGER.warn("Free 3D view: could not read the block atlas", t);
             atlasWidth = 1;
             atlasHeight = 1;
             atlasShift = 31;

@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
+import WayFarMap.Log;
 import WayFarMap.WayFarMap;
 import WayFarMap.share.RequestLimits.Kind;
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -634,7 +635,7 @@ public final class ShareNetwork {
                     puts.add(SharedWaypoint.read(in));
                 }
             } catch (IOException | RuntimeException e) {
-                WayFarMap.LOG.warn("Bad team waypoints message", e);
+                Log.LOGGER.warn("Bad team waypoints message", e);
                 full = false;
                 ids.clear();
                 puts.clear();
@@ -688,7 +689,7 @@ public final class ShareNetwork {
             if (message.valid) {
                 WayFarMap.proxy.receiveChunkLoad(message);
             } else if (LoadBatch.WARNED.compareAndSet(false, true)) {
-                WayFarMap.LOG.warn("Ignored invalid map chunk batch");
+                Log.LOGGER.warn("Ignored invalid map chunk batch");
             }
             return null;
         }

@@ -13,7 +13,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -55,7 +55,7 @@ public final class TeleportServer {
             try {
                 teleport((EntityPlayerMP) next[0], (ShareNetwork.TeleportRequest) next[1]);
             } catch (RuntimeException e) {
-                WayFarMap.LOG.warn("Teleport from the map failed", e);
+                Log.LOGGER.warn("Teleport from the map failed", e);
             }
         }
     }

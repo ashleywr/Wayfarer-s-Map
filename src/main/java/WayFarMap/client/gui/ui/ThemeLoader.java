@@ -34,7 +34,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Finds the themes besides the built-in ones and reads them:
@@ -784,7 +784,7 @@ public final class ThemeLoader {
         String line = origin + ": " + message;
         if (!problems.contains(line)) {
             problems.add(line);
-            WayFarMap.LOG.warn("Theme {}", line);
+            Log.LOGGER.warn("Theme {}", line);
         }
     }
 

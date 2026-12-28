@@ -40,7 +40,7 @@ import net.minecraftforge.event.world.ChunkWatchEvent;
 
 import WayFarMap.Config;
 import WayFarMap.Perf;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 import WayFarMap.mixins.early.AnvilAccess;
 import WayFarMap.mixins.early.ProviderAccess;
@@ -458,7 +458,7 @@ public final class ChunkLoadServer {
             MinecraftForge.EVENT_BUS.post(new ChunkWatchEvent.Watch(at, player));
         } catch (RuntimeException e) {
             // A mod failing on it: its blocks are drawn without what it would have sent.
-            WayFarMap.LOG.debug("A mod failed on chunk " + chunk.xPosition + ", " + chunk.zPosition + " watched", e);
+            Log.LOGGER.debug("A mod failed on chunk " + chunk.xPosition + ", " + chunk.zPosition + " watched", e);
         }
     }
 
@@ -506,7 +506,7 @@ public final class ChunkLoadServer {
         job.ownerName = player.getCommandSenderName();
         jobs.put(job.player, job);
         save();
-        WayFarMap.LOG.info(
+        Log.LOGGER.info(
             "{} started mapping {} chunks around {}, {} in dimension {} ({}{})",
             player.getCommandSenderName(),
             job.total,
@@ -1050,7 +1050,7 @@ public final class ChunkLoadServer {
                 // Generated (and decorated once its neighbours are there) if it wasn't yet.
                 provider.loadChunk(x, z);
             } catch (RuntimeException e) {
-                WayFarMap.LOG.warn("Could not load chunk " + x + ", " + z + " for /wf chunkload", e);
+                Log.LOGGER.warn("Could not load chunk " + x + ", " + z + " for /wf chunkload", e);
             }
             job.loadingAt++;
         }
@@ -1080,7 +1080,7 @@ public final class ChunkLoadServer {
                         world.theChunkProviderServer.loadChunk(x, z);
                         reloaded++;
                     } catch (RuntimeException e) {
-                        WayFarMap.LOG.warn("Could not load chunk " + x + ", " + z + " for /wf chunkload", e);
+                        Log.LOGGER.warn("Could not load chunk " + x + ", " + z + " for /wf chunkload", e);
                     }
                 }
                 if (world.theChunkProviderServer.chunkExists(x, z)) {
@@ -1097,7 +1097,7 @@ public final class ChunkLoadServer {
             return;
         }
         if (reloaded > 0 || missing > 0) {
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "/wf chunkload batch {}: {} chunks let go by the server before they were sent were loaded again, {} "
                     + "could not be loaded",
                 job.index,
@@ -1150,7 +1150,7 @@ public final class ChunkLoadServer {
                 } catch (RuntimeException e) {
                     job.packetErrors++;
                     if (job.failedTiles.add(tileEntity.getClass())) {
-                        WayFarMap.LOG.warn("Chunkload could not send " + tileEntity.getClass().getName(), e);
+                        Log.LOGGER.warn("Chunkload could not send " + tileEntity.getClass().getName(), e);
                     }
                 }
             }
@@ -1223,7 +1223,7 @@ public final class ChunkLoadServer {
             save();
             EntityPlayerMP player = online(job.player);
             if (job.packetErrors > 0) {
-                WayFarMap.LOG.warn("Chunkload {} skipped {} tile packets", job.id, job.packetErrors);
+                Log.LOGGER.warn("Chunkload {} skipped {} tile packets", job.id, job.packetErrors);
             }
             long seconds = (System.currentTimeMillis() - job.started) / 1000;
             // Chunks that could not be loaded stay queued on the map otherwise.
@@ -1289,7 +1289,7 @@ public final class ChunkLoadServer {
             && Math.abs(((int) Math.floor(player.posZ) >> 4) - z) <= view) {
             return;
         }
-        WayFarMap.LOG.debug(
+        Log.LOGGER.debug(
             "Chunkload unwatch {},{} for {} at {},{}", x, z, job.player, player.posX, player.posZ);
         Watching.unwatch(world, player, x, z);
     }
@@ -1355,7 +1355,7 @@ public final class ChunkLoadServer {
                         }
                     }
                 } catch (ReflectiveOperationException | RuntimeException e) {
-                    WayFarMap.LOG
+                    Log.LOGGER
                         .warn("/wf chunkload can't make the player watch the chunks it sends: {}", e.toString());
                     watcher = null;
                 }
@@ -1388,7 +1388,7 @@ public final class ChunkLoadServer {
                 add.invoke(chunkWatcher, player);
                 return true;
             } catch (ReflectiveOperationException | RuntimeException e) {
-                WayFarMap.LOG.warn("/wf chunkload could not make the player watch chunk " + x + ", " + z, e);
+                Log.LOGGER.warn("/wf chunkload could not make the player watch chunk " + x + ", " + z, e);
                 failed = true;
                 return false;
             }
@@ -1417,7 +1417,7 @@ public final class ChunkLoadServer {
                     }
                 }
             } catch (ReflectiveOperationException | RuntimeException e) {
-                WayFarMap.LOG.warn("/wf chunkload could not let go of chunk " + x + ", " + z, e);
+                Log.LOGGER.warn("/wf chunkload could not let go of chunk " + x + ", " + z, e);
             }
         }
 
@@ -1444,7 +1444,7 @@ public final class ChunkLoadServer {
                         new String[] { "remove", "func_76159_d" },
                         long.class);
                 } catch (ReflectiveOperationException | RuntimeException e) {
-                    WayFarMap.LOG.warn("/wf chunkload can't drop chunk watchers left empty: {}", e.toString());
+                    Log.LOGGER.warn("/wf chunkload can't drop chunk watchers left empty: {}", e.toString());
                     instances = null;
                 }
             }
@@ -1456,7 +1456,7 @@ public final class ChunkLoadServer {
                     ((java.util.List<?>) withPlayers.get(manager)).remove(chunkWatcher);
                 }
             } catch (ReflectiveOperationException | RuntimeException e) {
-                WayFarMap.LOG.debug("Could not drop the watcher of chunk " + x + ", " + z, e);
+                Log.LOGGER.debug("Could not drop the watcher of chunk " + x + ", " + z, e);
             }
             world.theChunkProviderServer.unloadChunksIfNotNearSpawn(x, z);
         }
@@ -1494,7 +1494,7 @@ public final class ChunkLoadServer {
             try {
                 MinecraftForge.EVENT_BUS.post(new ChunkWatchEvent.UnWatch(new ChunkCoordIntPair(x, z), player));
             } catch (RuntimeException e) {
-                WayFarMap.LOG.debug("A mod failed on chunk " + x + ", " + z + " no longer watched", e);
+                Log.LOGGER.debug("A mod failed on chunk " + x + ", " + z + " no longer watched", e);
             }
         }
     }
@@ -1606,7 +1606,7 @@ public final class ChunkLoadServer {
             }
         } catch (IOException | RuntimeException e) {
             readOnly = true;
-            WayFarMap.LOG.warn("Could not read " + file, e);
+            Log.LOGGER.warn("Could not read " + file, e);
         }
     }
 
@@ -1676,7 +1676,7 @@ public final class ChunkLoadServer {
                 SafeFile.replace(file, out -> CompressedStreamTools.writeCompressed(root, out));
                 return true;
             } catch (IOException | RuntimeException e) {
-                WayFarMap.LOG.warn("Could not save " + file, e);
+                Log.LOGGER.warn("Could not save " + file, e);
                 return false;
             }
         }, TeamMapServer.WRITER);

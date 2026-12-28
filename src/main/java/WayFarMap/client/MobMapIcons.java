@@ -15,7 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.util.ResourceLocation;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /** Ready-made icons for the flat map and minimap, looked up by the same mob key as in the texture dump. */
 public final class MobMapIcons {
@@ -66,7 +66,7 @@ public final class MobMapIcons {
         } catch (FileNotFoundException ignored) {
             return Optional.empty();
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not read map icon " + png, e);
+            Log.LOGGER.warn("Could not read map icon " + png, e);
             return Optional.empty();
         }
     }

@@ -17,7 +17,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.JsonFile;
 import WayFarMap.io.SafeFile;
 
@@ -102,7 +102,7 @@ public class WaypointManager {
             }
             JsonFile.write(file, GSON.toJson(data));
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not save waypoints to " + file, e);
+            Log.LOGGER.warn("Could not save waypoints to " + file, e);
         }
         TeamWaypoints.INSTANCE.localChanged();
     }
@@ -212,7 +212,7 @@ public class WaypointManager {
             JsonFile.write(target, GSON.toJson(out));
             return out.waypoints.size();
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not export waypoints to " + target, e);
+            Log.LOGGER.warn("Could not export waypoints to " + target, e);
             return -1;
         }
     }
@@ -227,7 +227,7 @@ public class WaypointManager {
         try (Reader reader = Files.newBufferedReader(source.toPath(), StandardCharsets.UTF_8)) {
             in = GSON.fromJson(reader, Data.class);
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not import waypoints from " + source, e);
+            Log.LOGGER.warn("Could not import waypoints from " + source, e);
             return null;
         }
         if (in == null || in.waypoints == null) {

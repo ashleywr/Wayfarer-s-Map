@@ -8,7 +8,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 
 /**
@@ -37,7 +37,7 @@ final class GtPollution {
         if (available == null) {
             available = Loader.isModLoaded("gregtech") && find() && enabled();
             if (available) {
-                WayFarMap.LOG.info("GregTech pollution found: the pollution map layer is offered to players");
+                Log.LOGGER.info("GregTech pollution found: the pollution map layer is offered to players");
             }
         }
         return available && !failed;
@@ -108,7 +108,7 @@ final class GtPollution {
             return value instanceof Number ? Math.max(0, ((Number) value).intValue()) : 0;
         } catch (Throwable t) {
             failed = true;
-            WayFarMap.LOG.error("Could not read GregTech pollution; the pollution layer is off until restart", t);
+            Log.LOGGER.error("Could not read GregTech pollution; the pollution layer is off until restart", t);
             return -1;
         }
     }

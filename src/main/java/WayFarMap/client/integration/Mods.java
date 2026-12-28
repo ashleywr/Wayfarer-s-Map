@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.share.Chargers;
 import WayFarMap.share.DroneCentres;
 import WayFarMap.share.FlightZones;
@@ -235,7 +235,7 @@ public final class Mods {
                 break;
         }
         if (FAILED.add(addon)) {
-            WayFarMap.LOG.error("The " + addon + " map layer failed and is turned off until restart", t);
+            Log.LOGGER.error("The " + addon + " map layer failed and is turned off until restart", t);
         }
     }
 
@@ -252,7 +252,7 @@ public final class Mods {
 
     private static boolean supported(String mod, String minVersion, boolean apiPresent) {
         if (!apiPresent) {
-            WayFarMap.LOG.warn(
+            Log.LOGGER.warn(
                 "{} is installed but too old for Wayfarer's Map ({} or newer is needed); its map layers are off",
                 mod,
                 minVersion);

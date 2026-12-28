@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GLContext;
 
 import com.google.gson.Gson;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Icons a waypoint can show instead of an item: the Phosphor icons (phosphoricons.com, MIT license, in
@@ -82,7 +82,7 @@ public final class Symbols {
                 tags.add(icon.size() > 1 ? icon.get(1) : "");
             }
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not read the waypoint icons", e);
+            Log.LOGGER.warn("Could not read the waypoint icons", e);
         }
     }
 

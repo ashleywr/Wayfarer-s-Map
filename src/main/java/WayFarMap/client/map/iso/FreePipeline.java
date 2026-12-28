@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * How the free 3D view's drawings get made, for one dimension's recorded blocks: one loader thread reads and unpacks
@@ -405,7 +405,7 @@ final class FreePipeline {
             w.thread.start();
         }
         wakeWorkers();
-        WayFarMap.LOG.info("Free 3D view: {} builder threads, one loader", count);
+        Log.LOGGER.info("Free 3D view: {} builder threads, one loader", count);
     }
 
     synchronized int workers() {
@@ -645,7 +645,7 @@ final class FreePipeline {
                     Failure failure = new Failure(revision(job), failures.get(job.id));
                     failures.put(job.id, failure);
                     if (failure.count == 1) {
-                        WayFarMap.LOG.warn("Free 3D view: building {} {} {} failed", job.kind, job.x, job.z, t);
+                        Log.LOGGER.warn("Free 3D view: building {} {} {} failed", job.kind, job.x, job.z, t);
                     }
                     inFlight.remove(job.id);
                 } finally {
@@ -735,12 +735,12 @@ final class FreePipeline {
                     }
                 }
             } catch (Throwable t) {
-                WayFarMap.LOG.warn("Free 3D view: loader failed", t);
+                Log.LOGGER.warn("Free 3D view: loader failed", t);
             }
             loaderBusy.addAndGet(System.nanoTime() - start);
             if (LOG && System.nanoTime() - lastLog > 5_000_000_000L) {
                 lastLog = System.nanoTime();
-                WayFarMap.LOG.info("Free 3D view: {}", line());
+                Log.LOGGER.info("Free 3D view: {}", line());
             }
             if (!closed) {
                 synchronized (loaderSignal) {
@@ -1180,7 +1180,7 @@ final class FreePipeline {
             if (store.timeIfKnown(cx, cz) == time) {
                 Long previous = unreadable.put(key(cx, cz), time);
                 if (previous == null || previous != time) {
-                    WayFarMap.LOG.warn("Could not decode 3D chunk " + cx + ", " + cz, e);
+                    Log.LOGGER.warn("Could not decode 3D chunk " + cx + ", " + cz, e);
                 }
                 changed = true;
                 wake();

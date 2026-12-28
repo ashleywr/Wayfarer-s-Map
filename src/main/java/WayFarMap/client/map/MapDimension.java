@@ -12,7 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.SafeFile;
 import WayFarMap.io.SafeFile.Loaded;
 import WayFarMap.io.SafeFile.State;
@@ -427,7 +427,7 @@ public class MapDimension {
             return future.get();
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-            WayFarMap.LOG.warn("Could not load map region", e);
+            Log.LOGGER.warn("Could not load map region", e);
             FlatLog.problem("READ_FAILED", label, rx, rz, "background read threw " + e);
             return new Loaded<>(State.UNAVAILABLE, null);
         }
@@ -516,7 +516,7 @@ public class MapDimension {
                     MapRegion.write(file, data, trace);
                     ok = true;
                 } catch (Exception | OutOfMemoryError e) {
-                    WayFarMap.LOG.warn("Could not save map region " + file, e);
+                    Log.LOGGER.warn("Could not save map region " + file, e);
                     result = "FAILED " + e;
                 } finally {
                     region.saveDone(data.revision, ok);
@@ -563,7 +563,7 @@ public class MapDimension {
             } catch (java.util.concurrent.RejectedExecutionException e) {
                 region.saveDone(data.revision, false);
                 SAVES_QUEUED.decrementAndGet();
-                WayFarMap.LOG.warn("Map writer rejected " + file, e);
+                Log.LOGGER.warn("Map writer rejected " + file, e);
             }
         }
         FlatLog.saveRound(label, futures.size(), copyTotal);

@@ -2,7 +2,7 @@ package WayFarMap.client.map.iso;
 
 import java.lang.reflect.Field;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * The render pass Forge tells block and tile entity renderers ({@code ForgeHooksClient.getWorldRenderPass()},
@@ -27,12 +27,12 @@ final class RenderPass {
             Class<?> hooks = Class.forName("net.minecraftforge.client.ForgeHooksClient");
             worldPass = field(hooks, "worldRenderPass");
             entityPass = field(hooks, "renderPass");
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "3D map: Forge block render pass {}, tile entity render pass {}",
                 worldPass != null ? "found" : "not found",
                 entityPass != null ? "found" : "not found");
         } catch (Throwable t) {
-            WayFarMap.LOG.debug("No Forge render pass for the 3D map's pictures", t);
+            Log.LOGGER.debug("No Forge render pass for the 3D map's pictures", t);
         }
     }
 

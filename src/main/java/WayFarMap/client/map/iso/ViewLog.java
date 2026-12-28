@@ -22,7 +22,7 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * A log of the 3D map while it is open and looked at, for catching what it draws wrong: every view (zoom, turn,
@@ -165,7 +165,7 @@ public final class ViewLog {
                     + "them.");
             return true;
         } catch (IOException | RuntimeException e) {
-            WayFarMap.LOG.warn("3D view log could not be started", e);
+            Log.LOGGER.warn("3D view log could not be started", e);
             return false;
         }
     }

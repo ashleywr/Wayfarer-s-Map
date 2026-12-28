@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * A detailed log of the flat (2D) map, for finding what is slow or wrong: every chunk from the scanner finding it to
@@ -158,7 +158,7 @@ public final class FlatLog {
         try {
             out = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(target), StandardCharsets.UTF_8));
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not create the flat map log " + target, e);
+            Log.LOGGER.warn("Could not create the flat map log " + target, e);
             return;
         }
         file = target;
@@ -195,7 +195,7 @@ public final class FlatLog {
         writer.setDaemon(true);
         writer.start();
         thread = writer;
-        WayFarMap.LOG.info("Flat map log: {}", target);
+        Log.LOGGER.info("Flat map log: {}", target);
         Runtime runtime = Runtime.getRuntime();
         line(
             "START world=" + worldDirectory
@@ -294,7 +294,7 @@ public final class FlatLog {
                 out.newLine();
             }
         } catch (IOException | InterruptedException e) {
-            WayFarMap.LOG.warn("Flat map log stopped", e);
+            Log.LOGGER.warn("Flat map log stopped", e);
         } finally {
             try {
                 out.close();

@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Keeps one block's drawing by the game's renderers (mods' ones included) where the block is. Some renderers move the
@@ -44,7 +44,7 @@ final class TessGuard {
                 isDrawing = field("isDrawing", "field_78415_z");
             } catch (Throwable t) {
                 failed = true;
-                WayFarMap.LOG.warn("3D map: blocks' drawings can't be checked (the tessellator is not as expected)", t);
+                Log.LOGGER.warn("3D map: blocks' drawings can't be checked (the tessellator is not as expected)", t);
             }
         }
         return !failed;
@@ -138,7 +138,7 @@ final class TessGuard {
                 }
                 if (logged < 5) {
                     logged++;
-                    WayFarMap.LOG.info(
+                    Log.LOGGER.info(
                         "3D map: {} of {} quads drawn far from the block at {} {} {} left out",
                         dropped,
                         (end - start) / quad,
@@ -209,7 +209,7 @@ final class TessGuard {
                     + " attribute sets (undone)");
         }
         if (off && leftovers++ < 8) {
-            WayFarMap.LOG.warn(
+            Log.LOGGER.warn(
                 "3D map: {} left {} matrices, {} projections and {} attribute sets on the stacks, undone",
                 what,
                 modelview,

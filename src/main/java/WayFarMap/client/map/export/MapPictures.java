@@ -25,7 +25,7 @@ import javax.imageio.stream.ImageInputStream;
 
 import org.lwjgl.Sys;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * The pictures of the map the mod made, in {@link MapExport#folder()}: listing them, reading them small enough to
@@ -158,7 +158,7 @@ public final class MapPictures {
                 reader.dispose();
             }
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
-            WayFarMap.LOG.warn("Could not read the map picture " + file, e);
+            Log.LOGGER.warn("Could not read the map picture " + file, e);
             return null;
         }
     }
@@ -214,7 +214,7 @@ public final class MapPictures {
                     .setContents(new ImageSelection(opaque), null);
                 done.accept(null);
             } catch (Throwable t) {
-                WayFarMap.LOG.warn("Could not copy the map picture", t);
+                Log.LOGGER.warn("Could not copy the map picture", t);
                 done.accept(t.getMessage() == null ? t.toString() : t.getMessage());
             } finally {
                 if (file != null) {
@@ -292,7 +292,7 @@ public final class MapPictures {
                 return "interrupted";
             }
         }
-        WayFarMap.LOG.warn("Could not copy the map picture with the system's tool: {}", failure);
+        Log.LOGGER.warn("Could not copy the map picture with the system's tool: {}", failure);
         return failure;
     }
 
@@ -340,7 +340,7 @@ public final class MapPictures {
             URI uri = file.toURI();
             Sys.openURL(uri.toString());
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Couldn't open " + file, t);
+            Log.LOGGER.warn("Couldn't open " + file, t);
         }
     }
 

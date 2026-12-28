@@ -34,7 +34,7 @@ import com.sinthoras.visualprospecting.integration.model.locations.OreVeinLocati
 import com.sinthoras.visualprospecting.integration.model.locations.UndergroundFluidLocation;
 import com.sinthoras.visualprospecting.integration.model.render.DimensionStoneBackground;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.client.gui.ui.ScaledScreen;
@@ -384,7 +384,7 @@ public final class ProspectingLayer {
     /** Logs a problem with VisualProspecting data once per kind, so a broken entry doesn't flood the log. */
     private static void warnOnce(String what, Throwable t) {
         if (WARNED.add(what)) {
-            WayFarMap.LOG.warn("Skipping VisualProspecting " + what + " on the map", t);
+            Log.LOGGER.warn("Skipping VisualProspecting " + what + " on the map", t);
         }
     }
 

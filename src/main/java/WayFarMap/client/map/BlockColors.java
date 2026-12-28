@@ -16,7 +16,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Resolves the color a block shows on the map: the average color of its top texture (or its vanilla map color as a
@@ -264,7 +264,7 @@ public final class BlockColors {
             }
             return (int) (r / count) << 16 | (int) (g / count) << 8 | (int) (b / count);
         } catch (Exception e) {
-            WayFarMap.LOG.debug("Could not read texture {} for map colors", location);
+            Log.LOGGER.debug("Could not read texture {} for map colors", location);
             return -1;
         }
     }

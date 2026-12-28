@@ -49,7 +49,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.IWorldGenerator;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -124,7 +124,7 @@ public final class AllBlocksWorld {
 
     /** Before the worlds are made (pre-init): the type is in the list of world types from then on. */
     public static void register() {
-        WayFarMap.LOG.info("World type {} registered (id {})", TYPE.getWorldTypeName(), TYPE.getWorldTypeID());
+        Log.LOGGER.info("World type {} registered (id {})", TYPE.getWorldTypeName(), TYPE.getWorldTypeID());
         MinecraftForge.EVENT_BUS.register(INSTANCE);
         FMLCommonHandler.instance()
             .bus()
@@ -218,7 +218,7 @@ public final class AllBlocksWorld {
                 }
             } catch (Throwable ignored) {}
         }
-        WayFarMap.LOG.info("All blocks world: random ticks stopped for {} blocks", RANDOM_TICKS.size());
+        Log.LOGGER.info("All blocks world: random ticks stopped for {} blocks", RANDOM_TICKS.size());
     }
 
     private static void restoreRandomTicks() {
@@ -238,7 +238,7 @@ public final class AllBlocksWorld {
         try {
             return ReflectionHelper.findField(Block.class, "needsRandomTick", "field_149789_z");
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("All blocks world: random ticks can't be stopped", t);
+            Log.LOGGER.warn("All blocks world: random ticks can't be stopped", t);
             return null;
         }
     }
@@ -334,7 +334,7 @@ public final class AllBlocksWorld {
         int x = te.xCoord, y = te.yCoord, z = te.zCoord;
         Block b = w.getBlock(x, y, z);
         GameRegistry.UniqueIdentifier u = GameRegistry.findUniqueIdentifierFor(b);
-        WayFarMap.LOG.warn(
+        Log.LOGGER.warn(
             "All blocks world: removed {}@{} ({}) at {} {} {}, writing failed in {}",
             u,
             w.getBlockMetadata(x, y, z),
@@ -464,7 +464,7 @@ public final class AllBlocksWorld {
     private static synchronized List<Entry> entries() {
         if (entries == null) {
             entries = collect();
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "All blocks world: {} blocks, {} rows of {} from 0, {}, 0",
                 entries.size(),
                 (entries.size() + ROW - 1) / ROW,
@@ -549,7 +549,7 @@ public final class AllBlocksWorld {
             }
             checkPlaced(w, x, y, z);
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("All blocks world: could not place {} at {} {} {}: {}", e.label, x, y, z, t.toString());
+            Log.LOGGER.warn("All blocks world: could not place {} at {} {} {}: {}", e.label, x, y, z, t.toString());
             try {
                 w.setBlock(x, y, z, Blocks.air, 0, 2);
             } catch (Throwable ignored) {}
@@ -583,7 +583,7 @@ public final class AllBlocksWorld {
             String id = Item.itemRegistry.getNameForObject(item);
             if (id == null || UNSAFE.matcher(id + " " + safeName(item))
                 .find()) {
-                WayFarMap.LOG.info("All blocks world: left out (acts on the world by itself): {}", id);
+                Log.LOGGER.info("All blocks world: left out (acts on the world by itself): {}", id);
                 continue;
             }
             for (ItemStack s : kinds(item)) {

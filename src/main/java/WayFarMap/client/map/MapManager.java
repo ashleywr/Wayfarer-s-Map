@@ -40,7 +40,7 @@ import net.minecraftforge.event.world.WorldEvent;
 
 import WayFarMap.Config;
 import WayFarMap.Perf;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.MapDrawer;
 import WayFarMap.io.SafeFile;
 import WayFarMap.client.map.export.MapExport;
@@ -251,7 +251,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             String text = provider.getDimensionName() + "\n" + provider.hasNoSky + "\n";
             Files.write(new File(directory, INFO_FILE).toPath(), text.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Could not save the dimension name to {}", directory, e);
+            Log.LOGGER.warn("Could not save the dimension name to {}", directory, e);
         }
     }
 
@@ -1188,7 +1188,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         lastAutosave = System.currentTimeMillis();
         IsoMap.INSTANCE.open(worldDirectory);
         FlatLog.open(mc.mcDataDir, dimensionDirectory, dimensionId);
-        WayFarMap.LOG.info("Map data for dimension {} is stored in {}", dimensionId, dimensionDirectory);
+        Log.LOGGER.info("Map data for dimension {} is stored in {}", dimensionId, dimensionDirectory);
     }
 
     private void close() {
@@ -1204,7 +1204,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             try {
                 future.get();
             } catch (Exception e) {
-                WayFarMap.LOG.warn("Error while saving the map", e);
+                Log.LOGGER.warn("Error while saving the map", e);
             }
         }
         if (FlatLog.on()) {
@@ -1280,10 +1280,10 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             if (legacy != null && legacy.length > 0 && account.mkdirs()) {
                 for (File file : legacy) {
                     if (!file.renameTo(new File(account, file.getName()))) {
-                        WayFarMap.LOG.warn("Could not move {} into {}", file, account);
+                        Log.LOGGER.warn("Could not move {} into {}", file, account);
                     }
                 }
-                WayFarMap.LOG.info("Moved the map saved before per-account maps to {}", account);
+                Log.LOGGER.info("Moved the map saved before per-account maps to {}", account);
             }
         }
         return account;
@@ -1312,7 +1312,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             try {
                 saved = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
             } catch (IOException e) {
-                WayFarMap.LOG.warn("Could not read {}", file, e);
+                Log.LOGGER.warn("Could not read {}", file, e);
                 directory = fallback;
             }
             if (saved != null && !saved.isEmpty() && !saved.equals(seed)) {
@@ -1320,10 +1320,10 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                     directory.getParentFile(),
                     directory.getName() + "-seed" + sanitize(saved) + "-" + System.currentTimeMillis());
                 if (!directory.renameTo(aside)) {
-                    WayFarMap.LOG.warn("The map in {} is of another world but could not be moved", directory);
+                    Log.LOGGER.warn("The map in {} is of another world but could not be moved", directory);
                     directory = fallback;
                 } else {
-                    WayFarMap.LOG.info("Previous world map moved to {}", aside);
+                    Log.LOGGER.info("Previous world map moved to {}", aside);
                 }
             } else if (seed.equals(saved)) {
                 return directory;
@@ -1333,7 +1333,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             file = new File(directory, WORLD_FILE);
             SafeFile.replace(file, out -> out.write(seed.getBytes(StandardCharsets.UTF_8)));
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not save the world's seed to {}", file, e);
+            Log.LOGGER.warn("Could not save the world's seed to {}", file, e);
         }
         return directory;
     }
@@ -1417,14 +1417,14 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             return;
         }
         if (!newWorld.isDirectory() && !newWorld.mkdirs()) {
-            WayFarMap.LOG.warn("Could not make {} to move the map of {} into", newWorld, source);
+            Log.LOGGER.warn("Could not make {} to move the map of {} into", newWorld, source);
             return;
         }
         if (!source.renameTo(account)) {
-            WayFarMap.LOG.warn("Could not move the map in {} to {}", source, account);
+            Log.LOGGER.warn("Could not move the map in {} to {}", source, account);
             return;
         }
-        WayFarMap.LOG.info("Moved the map in {} to {}, named as the world's folder in saves", source, account);
+        Log.LOGGER.info("Moved the map in {} to {}, named as the world's folder in saves", source, account);
         File cache = new File(new File(root, "cache"), "singleplayer");
         File oldCache = new File(new File(cache, oldName), source.getName());
         File newCache = new File(new File(cache, newWorld.getName()), account.getName());
@@ -1432,7 +1432,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             newCache.getParentFile()
                 .mkdirs();
             if (!oldCache.renameTo(newCache)) {
-                WayFarMap.LOG.warn("Could not move the 3D map cache {} to {}", oldCache, newCache);
+                Log.LOGGER.warn("Could not move the 3D map cache {} to {}", oldCache, newCache);
             }
             deleteIfEmpty(oldCache.getParentFile());
         }
@@ -1442,7 +1442,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
     private static void deleteIfEmpty(File directory) {
         String[] files = directory.list();
         if (files != null && files.length == 0 && !directory.delete()) {
-            WayFarMap.LOG.warn("Could not delete the empty folder {}", directory);
+            Log.LOGGER.warn("Could not delete the empty folder {}", directory);
         }
     }
 
@@ -1463,7 +1463,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
             String saved = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
             return saved.isEmpty() ? null : saved;
         } catch (IOException e) {
-            WayFarMap.LOG.warn("Could not read {}", file, e);
+            Log.LOGGER.warn("Could not read {}", file, e);
             return null;
         }
     }
@@ -1867,7 +1867,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
                 }
                 TeamMapClient.INSTANCE.onChunkScanned(map, biomeMap, caveLayer, cx, cz);
             } catch (Exception e) {
-                WayFarMap.LOG.warn("Failed to map chunk " + cx + ", " + cz, e);
+                Log.LOGGER.warn("Failed to map chunk " + cx + ", " + cz, e);
             }
         }
 

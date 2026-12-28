@@ -9,7 +9,7 @@ import net.minecraft.block.Block;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Connected textures as the game draws them, where Angelica (MCPatcher's connected textures module) is installed:
@@ -61,7 +61,7 @@ final class ConnectedTextures {
                     .unreflectGetter(f);
             } catch (Throwable t) {
                 current = null;
-                WayFarMap.LOG.info("3D map: MCPatcher's compact connected textures not found, drawn framed", t);
+                Log.LOGGER.info("3D map: MCPatcher's compact connected textures not found, drawn framed", t);
             }
         } catch (Throwable t) {
             get = null;
@@ -113,7 +113,7 @@ final class ConnectedTextures {
             return connected == null ? icon : connected;
         } catch (Throwable t) {
             failed = true;
-            WayFarMap.LOG.warn("Connected textures unavailable to the 3D map, blocks drawn with their own icons", t);
+            Log.LOGGER.warn("Connected textures unavailable to the 3D map, blocks drawn with their own icons", t);
             return icon;
         }
     }
@@ -131,7 +131,7 @@ final class ConnectedTextures {
             return tiles != null && tiles.length >= 5 ? tiles : null;
         } catch (Throwable t) {
             compactFailed = true;
-            WayFarMap.LOG.warn("3D map: compact connected textures unavailable, drawn framed", t);
+            Log.LOGGER.warn("3D map: compact connected textures unavailable, drawn framed", t);
             return null;
         }
     }

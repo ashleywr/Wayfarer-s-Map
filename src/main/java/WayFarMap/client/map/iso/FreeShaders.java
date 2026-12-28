@@ -5,7 +5,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * The free 3D view's two small shader programs (GLSL 1.20, any OpenGL 2 card): the terrain, which leaves out what is
@@ -191,7 +191,7 @@ final class FreeShaders {
             lLight = GL20.glGetUniformLocation(lid, "light");
             ready = true;
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Free 3D view: no shaders, the cut is drawn without its lid", t);
+            Log.LOGGER.warn("Free 3D view: no shaders, the cut is drawn without its lid", t);
         }
         return ready;
     }
@@ -207,7 +207,7 @@ final class FreeShaders {
         GL20.glAttachShader(program, fs);
         GL20.glLinkProgram(program);
         if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) {
-            WayFarMap.LOG
+            Log.LOGGER
                 .warn("Free 3D view: the {} shader didn't link: {}", name, GL20.glGetProgramInfoLog(program, 4096));
             return -1;
         }
@@ -219,7 +219,7 @@ final class FreeShaders {
         GL20.glShaderSource(shader, source);
         GL20.glCompileShader(shader);
         if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) {
-            WayFarMap.LOG
+            Log.LOGGER
                 .warn("Free 3D view: the {} shader didn't compile: {}", name, GL20.glGetShaderInfoLog(shader, 4096));
             return -1;
         }

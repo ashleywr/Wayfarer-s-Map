@@ -11,7 +11,7 @@ import net.minecraft.world.chunk.Chunk;
 
 import WayFarMap.Config;
 import WayFarMap.Perf;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.Teleport;
 import WayFarMap.client.map.iso.IsoLog;
@@ -415,14 +415,14 @@ public final class ChunkLoadClient {
                     }
                     if (world.getChunkProvider()
                         .chunkExists(x, z)) {
-                        WayFarMap.LOG.debug(
+                        Log.LOGGER.debug(
                             "Chunkload drop {},{} at {},{}", x, z, mc.thePlayer.posX, mc.thePlayer.posZ);
                         world.doPreChunk(x, z, false);
                     }
                 }
             }
         } catch (RuntimeException e) {
-            WayFarMap.LOG.warn("Could not let go of chunks loaded for /wf chunkload", e);
+            Log.LOGGER.warn("Could not let go of chunks loaded for /wf chunkload", e);
         } finally {
             lettingGo = false;
         }

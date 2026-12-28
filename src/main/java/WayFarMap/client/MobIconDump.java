@@ -67,7 +67,7 @@ import org.lwjgl.opengl.GL12;
 
 import com.google.gson.GsonBuilder;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.registry.EntityRegistry;
 
 /**
@@ -151,7 +151,7 @@ public final class MobIconDump extends CommandBase {
                             .getAbsolutePath())));
             sender.addChatMessage(message);
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Could not dump the mob icons", t);
+            Log.LOGGER.warn("Could not dump the mob icons", t);
             sender.addChatMessage(
                 new ChatComponentText(EnumChatFormatting.RED + Lang.format("wayfarmap.mobicons.failed", t)));
         }

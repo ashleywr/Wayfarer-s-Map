@@ -32,7 +32,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.map.export.MapExport;
 import WayFarMap.client.gui.ui.ScaledScreen;
 import WayFarMap.share.DevStress;
@@ -334,7 +334,7 @@ public final class FreeView {
                 dimensionWindow = now;
                 dimensionChanges = 0;
             }
-            if (++dimensionChanges == 6) WayFarMap.LOG.warn("3D map changed dimension six times in two seconds");
+            if (++dimensionChanges == 6) Log.LOGGER.warn("3D map changed dimension six times in two seconds");
         }
         if (dimensionId != dimension || store != s) {
             reset();
@@ -1216,12 +1216,12 @@ public final class FreeView {
             benchFrameNanos / 1e6 / benchFrames,
             benchMaxFrame / 1e6);
         benchLines.add(line);
-        WayFarMap.LOG.info(line);
-        WayFarMap.LOG.info("PIPELINE_BENCH stats: {}", pipeline.line());
+        Log.LOGGER.info(line);
+        Log.LOGGER.info("PIPELINE_BENCH stats: {}", pipeline.line());
         benchNext(now);
         if (benchIndex >= benchCounts.length) {
             for (String l : benchLines) {
-                WayFarMap.LOG.info("PIPELINE_BENCH_SUMMARY {}", l);
+                Log.LOGGER.info("PIPELINE_BENCH_SUMMARY {}", l);
             }
         }
     }
@@ -1333,16 +1333,16 @@ public final class FreeView {
                     nanos[3] / 1e6,
                     nanos[3] * 100.0 / Math.max(1, nanos[0]),
                     (FreePipeline.gcNanos() - gcStart) / 1e6);
-                WayFarMap.LOG.info(line);
-                WayFarMap.LOG.info("PIPELINE_THROUGHPUT stats: {}", p.line());
+                Log.LOGGER.info(line);
+                Log.LOGGER.info("PIPELINE_THROUGHPUT stats: {}", p.line());
                 lines.add(line);
                 p.close();
             }
             for (String line : lines) {
-                WayFarMap.LOG.info("PIPELINE_THROUGHPUT_SUMMARY {}", line);
+                Log.LOGGER.info("PIPELINE_THROUGHPUT_SUMMARY {}", line);
             }
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Free 3D view: throughput bench failed", t);
+            Log.LOGGER.warn("Free 3D view: throughput bench failed", t);
         }
     }
 
@@ -2421,7 +2421,7 @@ public final class FreeView {
             }
             if (!BlockModels.take(tessellator, target) && !failed) {
                 failed = true;
-                WayFarMap.LOG
+                Log.LOGGER
                     .warn("3D map: the blocks drawn by the game's renderers can't be taken from the tessellator");
             }
         }
@@ -2552,7 +2552,7 @@ public final class FreeView {
                     BlockModels.draw(tessellator, recorded, model, pass, x, y, z, own, texturesOnly, into);
                 } catch (RuntimeException e) {
                     // This block only: the chunk's others are still drawn.
-                    WayFarMap.LOG.debug("Free 3D view: the model at {} {} {} failed", x, y, z, e);
+                    Log.LOGGER.debug("Free 3D view: the model at {} {} {} failed", x, y, z, e);
                     ViewLog.once(
                         "model " + block,
                         "MODEL_FAILED",
@@ -2752,7 +2752,7 @@ public final class FreeView {
                 return box && drawBox(renderBlocks, tessellator, block, x, y, z);
             } catch (Throwable t) {
                 broken.add(block);
-                WayFarMap.LOG.debug("Free 3D view: {} is drawn as a box", block.getUnlocalizedName(), t);
+                Log.LOGGER.debug("Free 3D view: {} is drawn as a box", block.getUnlocalizedName(), t);
                 ViewLog.once(
                     "failed " + block,
                     "RENDERER_FAILED",

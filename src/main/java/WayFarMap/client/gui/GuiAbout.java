@@ -17,7 +17,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 import WayFarMap.Tags;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.Icons;
 import WayFarMap.client.gui.ui.ScaledScreen;
@@ -518,7 +518,7 @@ public class GuiAbout extends ScaledScreen {
         try {
             Sys.openURL(url);
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Couldn't open " + url, t);
+            Log.LOGGER.warn("Couldn't open " + url, t);
         }
     }
 

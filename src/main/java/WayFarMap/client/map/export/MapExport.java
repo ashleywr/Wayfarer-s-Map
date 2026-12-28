@@ -20,7 +20,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumChatFormatting;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.client.map.iso.IsoExport;
@@ -209,7 +209,7 @@ public final class MapExport {
                 future.get();
             }
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Could not save the map before exporting it", t);
+            Log.LOGGER.warn("Could not save the map before exporting it", t);
         }
         current.waitingForSave = false;
         try {
@@ -273,13 +273,13 @@ public final class MapExport {
                 : TilePyramid.writePicture(request.source, output, progress);
             if (current.cancelled) throw new TilePyramid.CancelledException();
             Files.move(output.toPath(), job.folder.toPath());
-            WayFarMap.LOG.info("Exported the map ({} tiles) to {}", tiles, job.folder);
+            Log.LOGGER.info("Exported the map ({} tiles) to {}", tiles, job.folder);
             job.result = "done";
         } catch (TilePyramid.CancelledException e) {
             job.failed = true;
             job.result = "cancelled";
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Could not export the map", t);
+            Log.LOGGER.warn("Could not export the map", t);
             job.failed = true;
             job.result = t.getMessage() == null ? t.toString() : t.getMessage();
         } finally {

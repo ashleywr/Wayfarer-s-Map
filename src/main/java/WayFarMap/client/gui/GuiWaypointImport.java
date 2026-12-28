@@ -15,7 +15,7 @@ import org.lwjgl.Sys;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.gui.ui.FlatButton;
 import WayFarMap.client.gui.ui.Icons;
@@ -118,7 +118,7 @@ public class GuiWaypointImport extends ScaledScreen {
                     "file://" + folder.getAbsolutePath()
                         .replace('\\', '/'));
             } catch (Throwable t2) {
-                WayFarMap.LOG.warn("Could not open " + folder, t2);
+                Log.LOGGER.warn("Could not open " + folder, t2);
             }
         }
     }

@@ -26,7 +26,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.io.JsonFile;
 import WayFarMap.io.SafeFile;
 import WayFarMap.client.Lang;
@@ -296,7 +296,7 @@ public final class WirelessLayer implements MachineScanner.Layer {
             try {
                 JsonFile.write(file, content);
             } catch (IOException e) {
-                WayFarMap.LOG.warn("Could not write " + file, e);
+                Log.LOGGER.warn("Could not write " + file, e);
             }
         });
     }

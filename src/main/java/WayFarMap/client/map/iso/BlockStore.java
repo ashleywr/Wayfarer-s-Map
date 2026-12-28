@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import WayFarMap.io.SafeFile;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.share.DevStress;
 
 /**
@@ -696,7 +696,7 @@ public final class BlockStore {
                     writeStart - copyStart,
                     System.nanoTime() - writeStart,
                     false);
-                WayFarMap.LOG.warn("Could not save 3D map data " + file, e);
+                Log.LOGGER.warn("Could not save 3D map data " + file, e);
                 synchronized (region) {
                     region.dirty = true;
                     region.saving = false;

@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.tileentity.TileEntity;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 
 /**
@@ -63,7 +63,7 @@ public final class DroneCentres {
                 }
             }
             if (!found) {
-                WayFarMap.LOG.info("GregTech's Drone Centre is not available");
+                Log.LOGGER.info("GregTech's Drone Centre is not available");
             }
         }
         available = found;

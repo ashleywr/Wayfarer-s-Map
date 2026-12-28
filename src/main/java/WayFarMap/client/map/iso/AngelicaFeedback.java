@@ -10,7 +10,7 @@ import java.nio.FloatBuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Gives Angelica's feedback what it leaves out: its stand-in for OpenGL's feedback mode reads only each vertex's place
@@ -93,7 +93,7 @@ public final class AngelicaFeedback {
             ready = true;
         } catch (Throwable t) {
             broken = true;
-            WayFarMap.LOG.warn("3D map: Angelica's feedback can't be given textures", t);
+            Log.LOGGER.warn("3D map: Angelica's feedback can't be given textures", t);
         }
         return ready;
     }
@@ -135,13 +135,13 @@ public final class AngelicaFeedback {
             }
             if (!logged && given + missed >= 4096) {
                 logged = true;
-                WayFarMap.LOG
+                Log.LOGGER
                     .info("3D map: Angelica's feedback given textures, {} vertices of {}", given, given + missed);
             }
         } catch (Throwable t) {
             broken = true;
             ready = false;
-            WayFarMap.LOG.warn("3D map: Angelica's feedback can't be given textures", t);
+            Log.LOGGER.warn("3D map: Angelica's feedback can't be given textures", t);
         }
     }
 

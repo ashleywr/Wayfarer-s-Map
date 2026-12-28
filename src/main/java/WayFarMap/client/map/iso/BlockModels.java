@@ -23,7 +23,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * The 3D models of the blocks whose look the map can't work out from its recorded blocks alone: those drawn from their
@@ -684,7 +684,7 @@ final class BlockModels {
                 + " us";
         }
         if (DEBUG && count > 0) {
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "3D map models: chunk {} {}: {} models ({} made, {} kept), {} ints, {} us",
                 chunk.xPosition,
                 chunk.zPosition,
@@ -758,7 +758,7 @@ final class BlockModels {
                 taken++;
             }
             if (DEBUG) {
-                WayFarMap.LOG.info("3D map models: {} taken from the stored copy", taken);
+                Log.LOGGER.info("3D map models: {} taken from the stored copy", taken);
             }
         }
     }
@@ -1718,7 +1718,7 @@ final class BlockModels {
             lastFeedback = "error " + t;
             if (!feedbackLogged) {
                 feedbackLogged = true;
-                WayFarMap.LOG.debug(
+                Log.LOGGER.debug(
                     "3D map: the model of {} could not be taken",
                     tileEntity.getClass()
                         .getName(),
@@ -1740,7 +1740,7 @@ final class BlockModels {
             real.bindTexture(TextureMap.locationBlocksTexture);
         }
         if (DEBUG) {
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "3D map models: tile entity {} pass {}: feedback {} floats, textures {}",
                 tileEntity.getClass()
                     .getSimpleName(),
@@ -1802,7 +1802,7 @@ final class BlockModels {
                         shadeFeedback(v, n);
                     }
                     if (DEBUG && size == 0) {
-                        WayFarMap.LOG
+                        Log.LOGGER
                             .info("3D map models: first polygon {}", Arrays.toString(Arrays.copyOf(v, n * 11)));
                     }
                     for (int c = 0; c < n; c++) {
@@ -1863,7 +1863,7 @@ final class BlockModels {
             out = ensure(out, size);
         }
         if (DEBUG) {
-            WayFarMap.LOG
+            Log.LOGGER
                 .info("3D map models: {} parts' quads taken from the model itself", parts.length / ModelCapture.QUAD);
         }
         return Arrays.copyOf(out, size);
@@ -2119,7 +2119,7 @@ final class BlockModels {
             // Not what a renderer drew far from the block (or after moving the translation): not part of it.
             TessGuard.keepNear(tessellator, start, 0, 0, 0);
             if (DEBUG) {
-                WayFarMap.LOG.info(
+                Log.LOGGER.info(
                     "3D map models: {} at {} {} {} pass {}: {} vertices",
                     block.getUnlocalizedName(),
                     x,
@@ -2136,7 +2136,7 @@ final class BlockModels {
             drawFailed = true;
             if (!failedLogged) {
                 failedLogged = true;
-                WayFarMap.LOG.debug("3D map: the model of {} could not be recorded", block.getUnlocalizedName(), t);
+                Log.LOGGER.debug("3D map: the model of {} could not be recorded", block.getUnlocalizedName(), t);
             }
             return null;
         } finally {
@@ -2186,7 +2186,7 @@ final class BlockModels {
             tessellator.startDrawingQuads();
             return true;
         } catch (Throwable t) {
-            WayFarMap.LOG.debug("3D map: the tessellator's vertices could not be taken", t);
+            Log.LOGGER.debug("3D map: the tessellator's vertices could not be taken", t);
             return false;
         }
     }
@@ -2222,7 +2222,7 @@ final class BlockModels {
                 reset = method("reset", "func_78379_d");
             } catch (Throwable t) {
                 reflectionFailed = true;
-                WayFarMap.LOG.warn("3D map: block models can't be recorded (the tessellator is not as expected)", t);
+                Log.LOGGER.warn("3D map: block models can't be recorded (the tessellator is not as expected)", t);
             }
         }
         return !reflectionFailed;

@@ -23,7 +23,7 @@ import com.google.gson.JsonParser;
 
 import WayFarMap.Config;
 import WayFarMap.Tags;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -114,7 +114,7 @@ public final class UpdateChecker {
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             connection.setRequestProperty("User-Agent", "WayFarMap/" + Tags.VERSION);
             if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                WayFarMap.LOG.info("Update check: GitHub answered {}", connection.getResponseCode());
+                Log.LOGGER.info("Update check: GitHub answered {}", connection.getResponseCode());
                 return;
             }
             JsonObject release;
@@ -142,7 +142,7 @@ public final class UpdateChecker {
             downloadUrl = jar != null ? jar : releaseUrl;
             latest = tag;
         } catch (Exception e) {
-            WayFarMap.LOG.info("Update check: GitHub could not be reached ({})", e.toString());
+            Log.LOGGER.info("Update check: GitHub could not be reached ({})", e.toString());
         } finally {
             if (connection != null) {
                 connection.disconnect();

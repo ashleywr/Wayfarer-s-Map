@@ -20,7 +20,7 @@ import net.minecraft.util.IIcon;
 
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.Lang;
 import WayFarMap.client.waypoint.WaypointRenderer;
 
@@ -80,9 +80,9 @@ public final class PowerfailLayer {
                 sendToServer = networkField.getType()
                     .getMethod("sendToServer", Class.forName("gregtech.api.net.GTPacket"));
                 available = true;
-                WayFarMap.LOG.info("GregTech power failures found, showing them on the map");
+                Log.LOGGER.info("GregTech power failures found, showing them on the map");
             } catch (Throwable t) {
-                WayFarMap.LOG.info("GregTech power failures are not available: {}", t.toString());
+                Log.LOGGER.info("GregTech power failures are not available: {}", t.toString());
                 available = false;
             }
         }
@@ -153,7 +153,7 @@ public final class PowerfailLayer {
         } catch (Throwable t) {
             if (!warned) {
                 warned = true;
-                WayFarMap.LOG.warn("Could not read GregTech power failures", t);
+                Log.LOGGER.warn("Could not read GregTech power failures", t);
             }
         }
         cached = result;
@@ -209,7 +209,7 @@ public final class PowerfailLayer {
                 container.remove(powerfail.source);
             }
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Could not clear a GregTech power failure", t);
+            Log.LOGGER.warn("Could not clear a GregTech power failure", t);
         }
         lastRefresh = 0;
     }

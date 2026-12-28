@@ -20,6 +20,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.world.World;
 
+import WayFarMap.Log;
 import WayFarMap.WayFarMap;
 
 /**
@@ -73,7 +74,7 @@ public final class DevStress {
         if (!SEEN.add(k + " " + what)) {
             return;
         }
-        WayFarMap.LOG.info(
+        Log.LOGGER.info(
             "STRESS {} chunk {} {} ({}): {} ms after the fill {}",
             what,
             cx,
@@ -129,7 +130,7 @@ public final class DevStress {
                                 .getMethod("inspect", int.class, int.class, int.class, int.class)
                                 .invoke(view, dimension, x, y, z);
                         } catch (ReflectiveOperationException e) {
-                            WayFarMap.LOG.warn("STRESS pick failed", e);
+                            Log.LOGGER.warn("STRESS pick failed", e);
                         }
                     });
             } else {
@@ -159,7 +160,7 @@ public final class DevStress {
                             + (te == null ? ""
                                 : " " + te.getClass()
                                     .getName());
-                        WayFarMap.LOG.info("STRESS list {}", line);
+                        Log.LOGGER.info("STRESS list {}", line);
                     }
                 }
             }
@@ -242,7 +243,7 @@ public final class DevStress {
                                         }
                                     }
                                 } catch (Throwable t) {
-                                    WayFarMap.LOG.info("STRESS build failed at {} {} {}", wx, y, wz, t);
+                                    Log.LOGGER.info("STRESS build failed at {} {} {}", wx, y, wz, t);
                                 }
                             }
                         }
@@ -259,7 +260,7 @@ public final class DevStress {
                 + " kinds), "
                 + wholes
                 + " whole blocks";
-            WayFarMap.LOG.info("STRESS build {}", done);
+            Log.LOGGER.info("STRESS build {}", done);
             sender.addChatMessage(new ChatComponentText(done));
         }
 
@@ -358,7 +359,7 @@ public final class DevStress {
                     }
                     ok = materials > 0;
                 } catch (Throwable t) {
-                    WayFarMap.LOG.info("STRESS build: no microblocks", t);
+                    Log.LOGGER.info("STRESS build: no microblocks", t);
                 }
             }
 
@@ -499,7 +500,7 @@ public final class DevStress {
                         ok = false;
                         top = 0;
                         if (failedNames.add(String.valueOf(c[0]))) {
-                            WayFarMap.LOG.info("STRESS allblocks {} left out: its tile entity fails", c[0], t);
+                            Log.LOGGER.info("STRESS allblocks {} left out: its tile entity fails", c[0], t);
                         }
                     }
                 }
@@ -519,11 +520,11 @@ public final class DevStress {
                     } catch (Throwable t) {
                         ok = false;
                         if (failedNames.add(String.valueOf(c[0]))) {
-                            WayFarMap.LOG.info("STRESS allblocks {} failed at y {}", c[0], y, t);
+                            Log.LOGGER.info("STRESS allblocks {} failed at y {}", c[0], y, t);
                         }
                     }
                     if (!ok && failedNames.add(String.valueOf(c[0]))) {
-                        WayFarMap.LOG.info("STRESS allblocks {} not placed at y {}", c[0], y);
+                        Log.LOGGER.info("STRESS allblocks {} not placed at y {}", c[0], y);
                     }
                 }
                 if (ok) {
@@ -532,7 +533,7 @@ public final class DevStress {
                 } else {
                     failed++;
                 }
-                WayFarMap.LOG.info(
+                Log.LOGGER.info(
                     "STRESS allblocks {} {} {} {}:{}{} {}",
                     wx,
                     wz,
@@ -543,7 +544,7 @@ public final class DevStress {
                     te ? "tile entity" : "");
             }
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "STRESS allblocks done: {} columns ({} with tile entities, {} failed) in chunks {}..{} {}..{} in {} ms",
                 placed,
                 tiles,
@@ -671,7 +672,7 @@ public final class DevStress {
             FILLED.put(k, System.nanoTime());
             final long key = k;
             SEEN.removeIf(s -> s.startsWith(key + " "));
-            WayFarMap.LOG.info(
+            Log.LOGGER.info(
                 "STRESS filled chunk {} {} ({}): 65536 blocks, {} tile entities in {} ms",
                 cx,
                 cz,
@@ -733,7 +734,7 @@ public final class DevStress {
                 world.markBlockForUpdate(x, y, z);
                 return tag;
             } catch (ReflectiveOperationException | RuntimeException e) {
-                WayFarMap.LOG.warn("STRESS Little Tiles failed", e);
+                Log.LOGGER.warn("STRESS Little Tiles failed", e);
                 return null;
             }
         }

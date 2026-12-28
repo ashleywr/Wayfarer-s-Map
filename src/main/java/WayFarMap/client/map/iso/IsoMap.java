@@ -25,7 +25,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
 import WayFarMap.Config;
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.map.ChunkScanner;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.share.DevStress;
@@ -209,7 +209,7 @@ public final class IsoMap implements BlockStore.Listener {
         executor.shutdown();
         try {
             if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
-                WayFarMap.LOG.warn("Saving the 3D map took too long");
+                Log.LOGGER.warn("Saving the 3D map took too long");
             }
         } catch (InterruptedException e) {
             Thread.currentThread()
@@ -993,7 +993,7 @@ public final class IsoMap implements BlockStore.Listener {
             }
             modelsToMake = blocks != null && BlockModels.pending(cx, cz);
         } catch (RuntimeException e) {
-            WayFarMap.LOG.debug("Could not copy chunk blocks for the 3D map", e);
+            Log.LOGGER.debug("Could not copy chunk blocks for the 3D map", e);
             // Where it was thrown too: an exception thrown often loses its message (and its stack trace).
             StackTraceElement[] trace = e.getStackTrace();
             IsoLog.captureFailed(cx, cz, "exception " + e + (trace.length > 0 ? " at " + trace[0] : ""));
@@ -1139,7 +1139,7 @@ public final class IsoMap implements BlockStore.Listener {
                     IsoLog.chunkDiff(cx, cz, trace, before, blocks);
                 }
             } catch (RuntimeException e) {
-                WayFarMap.LOG.warn("Could not store chunk blocks for the 3D map", e);
+                Log.LOGGER.warn("Could not store chunk blocks for the 3D map", e);
                 IsoLog.log("STORE_FAILED " + cx + "," + cz + " " + e);
             } finally {
                 IsoLog.stored(trace, cx, cz, 0, timing);
@@ -1163,7 +1163,7 @@ public final class IsoMap implements BlockStore.Listener {
                     storedQuietSignatures.put(key, stored.quietSignature());
                 }
             } catch (RuntimeException e) {
-                WayFarMap.LOG.debug("Could not read the stored 3D map chunk", e);
+                Log.LOGGER.debug("Could not read the stored 3D map chunk", e);
             } finally {
                 if (storedSignatures.size() > 100_000) {
                     storedSignatures.clear();
@@ -1251,7 +1251,7 @@ public final class IsoMap implements BlockStore.Listener {
                         removed++;
                     }
                 } catch (RuntimeException e) {
-                    WayFarMap.LOG.warn("Could not delete a chunk from the 3D map", e);
+                    Log.LOGGER.warn("Could not delete a chunk from the 3D map", e);
                 }
             }
             IsoLog.log("DELETE_CHUNKS dim=" + dimensionId + " asked=" + list.size() + " removed=" + removed);

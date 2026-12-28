@@ -36,7 +36,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 
 /**
  * Mob icons drawn by the game itself: each kind of mob is drawn once by its own renderer into an off-screen buffer,
@@ -348,7 +348,7 @@ public final class MobIcons {
                 return null;
             }
             if (++failures >= 5) {
-                WayFarMap.LOG.warn("Mob icons can't be drawn off-screen; their faces are cut out of the skins", t);
+                Log.LOGGER.warn("Mob icons can't be drawn off-screen; their faces are cut out of the skins", t);
             }
             return null;
         } finally {
@@ -1013,7 +1013,7 @@ public final class MobIcons {
                 }
             }
         } catch (Throwable t) {
-            WayFarMap.LOG.warn("Mob icons are unavailable", t);
+            Log.LOGGER.warn("Mob icons are unavailable", t);
         }
         if (textureMethod == null || mainModelField == null) {
             reflectionFailed = true;

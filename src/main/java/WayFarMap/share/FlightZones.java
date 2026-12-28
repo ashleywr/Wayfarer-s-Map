@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 
 import net.minecraft.tileentity.TileEntity;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 
 /**
@@ -73,7 +73,7 @@ public final class FlightZones {
                 maglevRange.setAccessible(true);
                 found = true;
             } catch (Throwable t) {
-                WayFarMap.LOG.info("GregTech MagLev Pylons are not available: {}", t.toString());
+                Log.LOGGER.info("GregTech MagLev Pylons are not available: {}", t.toString());
             }
         }
         maglevs = found;
@@ -102,7 +102,7 @@ public final class FlightZones {
                     .getMethod("getAmount", aspect);
                 found = true;
             } catch (Throwable t) {
-                WayFarMap.LOG.info("Automagy Thaumostatic Spires are not available: {}", t.toString());
+                Log.LOGGER.info("Automagy Thaumostatic Spires are not available: {}", t.toString());
             }
         }
         spires = found;

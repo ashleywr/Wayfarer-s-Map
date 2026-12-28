@@ -10,7 +10,7 @@ import net.minecraft.network.play.client.C14PacketTabComplete;
 import net.minecraft.network.play.server.S3APacketTabComplete;
 import net.minecraft.world.World;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.map.ChunkLoadView;
 import WayFarMap.client.map.MapManager;
 import WayFarMap.share.ShareNetwork;
@@ -206,7 +206,7 @@ public final class Teleport {
                 .pipeline()
                 .addBefore("packet_handler", "wayfarmap:permission_probe", new ProbeHandler());
         } catch (Exception e) {
-            WayFarMap.LOG.warn("Teleport permission check unavailable", e);
+            Log.LOGGER.warn("Teleport permission check unavailable", e);
         }
     }
 

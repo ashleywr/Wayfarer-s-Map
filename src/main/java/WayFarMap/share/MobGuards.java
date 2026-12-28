@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 
 import net.minecraft.tileentity.TileEntity;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import cpw.mods.fml.common.Loader;
 
 /**
@@ -74,7 +74,7 @@ public final class MobGuards {
                 }
             }
             if (!found) {
-                WayFarMap.LOG.info("GregTech Monster Repellators are not available");
+                Log.LOGGER.info("GregTech Monster Repellators are not available");
             }
         }
         repellators = found;
@@ -92,7 +92,7 @@ public final class MobGuards {
                 vertical = torch.getMethod("getVerticalTorchRangeSquared");
                 found = true;
             } catch (Throwable t) {
-                WayFarMap.LOG.info("Extra Utilities Magnum Torches are not available: {}", t.toString());
+                Log.LOGGER.info("Extra Utilities Magnum Torches are not available: {}", t.toString());
             }
         }
         torches = found;

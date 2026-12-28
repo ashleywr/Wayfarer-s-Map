@@ -2120,7 +2120,7 @@ public class Config {
                 old.delete();
             }
             if (suggestedFile.renameTo(old)) {
-                WayFarMap.LOG.info("Settings moved from {} to {}", suggestedFile, folder);
+                Log.LOGGER.info("Settings moved from {} to {}", suggestedFile, folder);
             }
         }
     }

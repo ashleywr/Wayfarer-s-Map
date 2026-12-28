@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.texture.TextureUtil;
 
 import org.lwjgl.opengl.GL11;
 
-import WayFarMap.WayFarMap;
+import WayFarMap.Log;
 import WayFarMap.client.GlTextures;
 
 /**
@@ -101,7 +101,7 @@ public final class Skin {
         try {
             BufferedImage image = source.call();
             if (image == null) {
-                WayFarMap.LOG.warn("Theme atlas {} is not a picture", description);
+                Log.LOGGER.warn("Theme atlas {} is not a picture", description);
                 return false;
             }
             // Sprites reaching out of the picture are left out (the part keeps its colors).

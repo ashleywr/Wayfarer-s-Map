@@ -57,27 +57,25 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
      * A guard the client saw. A repellator: its tier, switched on ({@code active}) and powered (-1 not known, 0 or
      * 1, from the server). A torch: the radii of its ellipsoid.
      */
-    private static final class Seen {
+    private static final class Seen extends MachineRequests.Site {
 
-        final int kind, x, y, z;
+        final int kind;
         int tier, powered = -1;
         double horizontal, vertical;
         boolean active = true;
-        /** When the server last told about it. */
-        long serverAt;
+
+        @Override
+        boolean queryServer() {
+            return kind == MobGuards.KIND_REPELLATOR;
+        }
 
         Seen(int kind, int x, int y, int z) {
+            super(x, y, z);
             this.kind = kind;
-            this.x = x;
-            this.y = y;
-            this.z = z;
         }
     }
 
     private final Queue<ShareNetwork.MachineList> inbox = new ConcurrentLinkedQueue<>();
-    /** The server has the mod and answers; what it was last asked. */
-    private boolean serverAnswers;
-    private String asked;
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
 
     /** From the network thread. */
@@ -213,8 +211,7 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
 
     /** What the server says about the repellators seen; it is told only about those. */
     private void apply(ShareNetwork.MachineList message) {
-        boolean first = !serverAnswers;
-        serverAnswers = true;
+        boolean first = beginReply();
         long now = System.currentTimeMillis();
         for (MachinePoint p : message.points) {
             Seen point = seenAt(p.dimension, MobGuards.KIND_REPELLATOR, p.x, p.y, p.z);
@@ -232,40 +229,8 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
         }
     }
 
-    /** Tells the server where the repellators seen are, the current dimension's first, when that changed. */
     private void ask(Minecraft mc) {
-        if (!serverAnswers || mc.theWorld == null) {
-            return;
-        }
-        int current = mc.theWorld.provider.dimensionId;
-        List<int[]> positions = new ArrayList<>();
-        StringBuilder key = new StringBuilder();
-        for (boolean here : new boolean[] { true, false }) {
-            for (Map.Entry<Integer, Map<Long, Seen>> dimension : seen.entrySet()) {
-                if ((dimension.getKey() == current) != here) {
-                    continue;
-                }
-                for (Seen p : dimension.getValue()
-                    .values()) {
-                    if (p.kind == MobGuards.KIND_REPELLATOR && positions.size() < ShareNetwork.MachineAsk.MAX) {
-                        positions.add(new int[] { dimension.getKey(), p.x, p.y, p.z });
-                        key.append(dimension.getKey())
-                            .append(',')
-                            .append(p.x)
-                            .append(',')
-                            .append(p.y)
-                            .append(',')
-                            .append(p.z)
-                            .append(';');
-                    }
-                }
-            }
-        }
-        if (!key.toString()
-            .equals(asked)) {
-            asked = key.toString();
-            ShareNetwork.sendToServer(new ShareNetwork.MachineAsk(ShareNetwork.MachineList.GUARDS, positions));
-        }
+        request(mc, ShareNetwork.MachineList.GUARDS, seen);
     }
 
     // ---------------------------------------------------------------- storage
@@ -273,8 +238,6 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
     @Override
     void clearSession() {
         seen.clear();
-        serverAnswers = false;
-        asked = null;
         inbox.clear();
     }
 

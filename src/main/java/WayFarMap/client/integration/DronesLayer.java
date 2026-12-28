@@ -55,25 +55,17 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
     }
 
     /** A centre the client saw itself; {@code known} when this GregTech told it the drone level. */
-    private static final class Seen {
+    private static final class Seen extends MachineRequests.Site {
 
-        final int x, y, z;
         int level, range;
         boolean known, active;
-        /** When the server last told about it. */
-        long serverAt;
 
         Seen(int x, int y, int z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
+            super(x, y, z);
         }
     }
 
     private final Queue<ShareNetwork.MachineList> inbox = new ConcurrentLinkedQueue<>();
-    /** The server has the mod and answers; what it was last asked. */
-    private boolean serverAnswers;
-    private String asked;
     private final Map<Integer, Map<Long, Seen>> seen = new HashMap<>();
 
     /** From the network thread. */
@@ -189,12 +181,7 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
 
     /** What the server says about the centres seen; it is told only about those. */
     private void apply(ShareNetwork.MachineList message) {
-        boolean first = !serverAnswers;
-        serverAnswers = true;
-        // A message replaces the previous snapshot of the requested machines.
-        for (Map<Long, Seen> dimension : seen.values()) {
-            for (Seen point : dimension.values()) point.serverAt = 0;
-        }
+        boolean first = beginReply();
         long now = System.currentTimeMillis();
         for (MachinePoint p : message.points) {
             Seen point = seenAt(p.dimension, p.x, p.y, p.z);
@@ -213,40 +200,8 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
         }
     }
 
-    /** Tells the server where the centres seen are, the current dimension's first, when that changed. */
     private void ask(Minecraft mc) {
-        if (!serverAnswers || mc.theWorld == null) {
-            return;
-        }
-        int current = mc.theWorld.provider.dimensionId;
-        List<int[]> positions = new ArrayList<>();
-        StringBuilder key = new StringBuilder();
-        for (boolean here : new boolean[] { true, false }) {
-            for (Map.Entry<Integer, Map<Long, Seen>> dimension : seen.entrySet()) {
-                if ((dimension.getKey() == current) != here) {
-                    continue;
-                }
-                for (Seen p : dimension.getValue()
-                    .values()) {
-                    if (positions.size() < ShareNetwork.MachineAsk.MAX) {
-                        positions.add(new int[] { dimension.getKey(), p.x, p.y, p.z });
-                        key.append(dimension.getKey())
-                            .append(',')
-                            .append(p.x)
-                            .append(',')
-                            .append(p.y)
-                            .append(',')
-                            .append(p.z)
-                            .append(';');
-                    }
-                }
-            }
-        }
-        if (!key.toString()
-            .equals(asked)) {
-            asked = key.toString();
-            ShareNetwork.sendToServer(new ShareNetwork.MachineAsk(ShareNetwork.MachineList.DRONES, positions));
-        }
+        request(mc, ShareNetwork.MachineList.DRONES, seen);
     }
 
     // ---------------------------------------------------------------- storage
@@ -254,8 +209,6 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
     @Override
     void clearSession() {
         seen.clear();
-        serverAnswers = false;
-        asked = null;
         inbox.clear();
     }
 

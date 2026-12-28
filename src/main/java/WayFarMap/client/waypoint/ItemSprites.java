@@ -114,7 +114,7 @@ public final class ItemSprites {
     private static final Set<String> BROKEN_ITEMS = new HashSet<>();
 
     private static String itemKey(ItemStack stack) {
-        return Item.getIdFromItem(stack.getItem()) + ":" + stack.getItemDamage();
+        return GameData.getItemRegistry().getNameForObject(stack.getItem()) + ":" + stack.getItemDamage();
     }
 
     /**
@@ -262,6 +262,7 @@ public final class ItemSprites {
      * until an item icon was drawn in another one, and their textures until then too.
      */
     public static void reset() {
+        BROKEN_ITEMS.clear();
         for (DynamicTexture old : PICTURES.values()) {
             old.deleteGlTexture();
         }

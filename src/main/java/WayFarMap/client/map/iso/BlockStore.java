@@ -29,6 +29,8 @@ public final class BlockStore {
 
     private static final int MAGIC = 0x57464231; // "WFB1"
     private static final int CHUNKS = 32;
+    private static final int MAX_CHUNK_BYTES = 4 << 20;
+    private static final int HEADER_BYTES = 4 + 16 * CHUNKS * CHUNKS;
     /**
      * Compressed chunks kept in memory before regions that weren't used lately are dropped: a 32nd of the game's
      * memory, 96 to 384 MB. Too little and flying back and forth reads the same region files again and again.
@@ -217,13 +219,20 @@ public final class BlockStore {
                 DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file), 1 << 16))) {
                 Region check = new Region(region.rx, region.rz);
                 readHeader(in, check);
+                long remaining = file.length() - HEADER_BYTES;
                 for (int i = 0; i < blobs.length; i++) {
-                    if (check.lengths[i] > 0) {
-                        blobs[i] = new byte[check.lengths[i]];
-                        in.readFully(blobs[i]);
+                    int length = check.lengths[i];
+                    if (length < 0 || length > MAX_CHUNK_BYTES || length > remaining) {
+                        throw new SafeFile.Damaged("Invalid 3D chunk length at " + i + ": " + length);
+                    }
+                    if (length > 0) {
+                        byte[] blob = new byte[length];
+                        in.readFully(blob);
+                        blobs[i] = blob;
+                        remaining -= length;
                     }
                 }
-            } catch (IOException e) {
+            } catch (IOException | OutOfMemoryError e) {
                 WayFarMap.LOG.warn("Could not read 3D map data " + file, e);
             }
         }

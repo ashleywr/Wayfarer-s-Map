@@ -96,7 +96,7 @@ public final class TeamMapClient {
 
     /** True while connected to a server that shares team maps, in a team, with sharing on. */
     public boolean isActive() {
-        return serverShares && !team.isEmpty() && Config.shareMapWithTeam;
+        return serverShares && !team.isEmpty() && Config.shareMapWithTeam.get();
     }
 
     /** From the network thread. */

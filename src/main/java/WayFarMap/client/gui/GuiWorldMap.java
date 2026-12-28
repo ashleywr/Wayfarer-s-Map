@@ -447,19 +447,19 @@ public class GuiWorldMap extends ScaledScreen {
         List<MenuEntry> entries = new ArrayList<>();
         if (Mods.isVisualProspectingLoaded()) {
             entries.add(
-                addonToggle("wayfarmap.gui.ores", Config.showOreVeins, Config::toggleOreVeins).icon(Icons.ORE)
+                addonToggle("wayfarmap.gui.ores", Config.showOreVeins.get(), Config::toggleOreVeins).icon(Icons.ORE)
                     .iconColor(0xFF5BD6E0)
                     .key("ores"));
             entries.add(
-                addonToggle("wayfarmap.gui.fluids", Config.showUndergroundFluids, Config::toggleUndergroundFluids)
+                addonToggle("wayfarmap.gui.fluids", Config.showUndergroundFluids.get(), Config::toggleUndergroundFluids)
                     .icon(Icons.SMALL_DROP)
                     .iconColor(0xFF3F8FE8)
                     .key("fluids"));
         }
         if (Mods.isClaimsAvailable()) {
-            entries.add(addonToggle("wayfarmap.gui.claims", Config.showClaims, () -> {
+            entries.add(addonToggle("wayfarmap.gui.claims", Config.showClaims.get(), () -> {
                 Config.toggleClaims();
-                if (Config.showClaims) {
+                if (Config.showClaims.get()) {
                     MapLayers.run(Mods.Addon.CLAIMS, () -> ClaimsLayer.onShow());
                 }
             }).icon(Icons.CLAIM)
@@ -468,63 +468,63 @@ public class GuiWorldMap extends ScaledScreen {
         }
         if (Mods.isPowerfailsAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.powerfails", Config.showPowerfails, Config::togglePowerfails)
+                addonToggle("wayfarmap.gui.powerfails", Config.showPowerfails.get(), Config::togglePowerfails)
                     .icon(Icons.POWER)
                     .iconColor(0xFFFFD23F)
                     .key("powerfails"));
         }
         if (Mods.isThaumcraftNodesAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.nodes", Config.showThaumcraftNodes, Config::toggleThaumcraftNodes)
+                addonToggle("wayfarmap.gui.nodes", Config.showThaumcraftNodes.get(), Config::toggleThaumcraftNodes)
                     .icon(Icons.NODE)
                     .iconColor(0xFFC08CFF)
                     .key("nodes"));
         }
         if (Mods.isAe2Loaded()) {
             entries.add(
-                addonToggle("wayfarmap.gui.wireless", Config.showWireless, Config::toggleWireless).icon(Icons.WIRELESS)
+                addonToggle("wayfarmap.gui.wireless", Config.showWireless.get(), Config::toggleWireless).icon(Icons.WIRELESS)
                     .iconColor(0xFF4FC3F7)
                     .key("wireless"));
         }
         if (Mods.isChargersAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.chargers", Config.showChargers, Config::toggleChargers).icon(Icons.CHARGER)
+                addonToggle("wayfarmap.gui.chargers", Config.showChargers.get(), Config::toggleChargers).icon(Icons.CHARGER)
                     .iconColor(0xFFFFB300)
                     .key("chargers"));
         }
         if (Mods.isDronesAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.drones", Config.showDrones, Config::toggleDrones).icon(Icons.DRONE)
+                addonToggle("wayfarmap.gui.drones", Config.showDrones.get(), Config::toggleDrones).icon(Icons.DRONE)
                     .iconColor(0xFF1DE9B6)
                     .key("drones"));
         }
         if (Mods.isGuardsAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.guards", Config.showGuards, Config::toggleGuards).icon(Icons.REPELLATOR)
+                addonToggle("wayfarmap.gui.guards", Config.showGuards.get(), Config::toggleGuards).icon(Icons.REPELLATOR)
                     .iconColor(0xFF76FF03)
                     .key("guards"));
         }
         if (Mods.isPollutionAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.pollution", Config.showPollution, Config::togglePollution).icon(Icons.SMOG)
+                addonToggle("wayfarmap.gui.pollution", Config.showPollution.get(), Config::togglePollution).icon(Icons.SMOG)
                     .iconColor(0xFFFF8F00)
                     .key("pollution"));
         }
         if (Mods.isOpisAllowed()) {
             entries.add(
-                addonToggle("wayfarmap.gui.opis_times", Config.showOpisTimes, GuiWorldMap::toggleOpisTimes)
+                addonToggle("wayfarmap.gui.opis_times", Config.showOpisTimes.get(), GuiWorldMap::toggleOpisTimes)
                     .icon(Icons.CHUNK_TIME)
                     .iconColor(0xFFFF7043)
                     .key("opis_times"));
             entries.add(
-                addonToggle("wayfarmap.gui.opis_loaded", Config.showOpisLoaded, GuiWorldMap::toggleOpisLoaded)
+                addonToggle("wayfarmap.gui.opis_loaded", Config.showOpisLoaded.get(), GuiWorldMap::toggleOpisLoaded)
                     .icon(Icons.CHUNK_LOADED)
                     .iconColor(0xFF66BB6A)
                     .key("opis_loaded"));
         }
         if (Mods.isFlightAvailable()) {
             entries.add(
-                addonToggle("wayfarmap.gui.flight", Config.showFlight, Config::toggleFlight).icon(Icons.FLIGHT)
+                addonToggle("wayfarmap.gui.flight", Config.showFlight.get(), Config::toggleFlight).icon(Icons.FLIGHT)
                     .iconColor(0xFFE040FB)
                     .key("flight"));
         }
@@ -685,20 +685,20 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFF5BD6E0,
                 "wayfarmap.gui.ores",
                 "ores",
-                () -> Config.showOreVeins,
+                () -> Config.showOreVeins.get(),
                 Config::toggleOreVeins);
             addLayer(
                 Icons.SMALL_DROP,
                 0xFF3F8FE8,
                 "wayfarmap.gui.fluids",
                 "fluids",
-                () -> Config.showUndergroundFluids,
+                () -> Config.showUndergroundFluids.get(),
                 Config::toggleUndergroundFluids);
         }
         if (Mods.isClaimsAvailable()) {
-            addLayer(Icons.CLAIM, 0xFFF2C14E, "wayfarmap.gui.claims", "claims", () -> Config.showClaims, () -> {
+            addLayer(Icons.CLAIM, 0xFFF2C14E, "wayfarmap.gui.claims", "claims", () -> Config.showClaims.get(), () -> {
                 Config.toggleClaims();
-                if (Config.showClaims) {
+                if (Config.showClaims.get()) {
                     MapLayers.run(Mods.Addon.CLAIMS, () -> ClaimsLayer.onShow());
                 }
             });
@@ -709,7 +709,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFFFFD23F,
                 "wayfarmap.gui.powerfails",
                 "powerfails",
-                () -> Config.showPowerfails,
+                () -> Config.showPowerfails.get(),
                 Config::togglePowerfails);
         }
         if (Mods.isThaumcraftNodesAvailable()) {
@@ -718,7 +718,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFFC08CFF,
                 "wayfarmap.gui.nodes",
                 "nodes",
-                () -> Config.showThaumcraftNodes,
+                () -> Config.showThaumcraftNodes.get(),
                 Config::toggleThaumcraftNodes);
         }
         if (Mods.isAe2Loaded()) {
@@ -727,7 +727,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFF4FC3F7,
                 "wayfarmap.gui.wireless",
                 "wireless",
-                () -> Config.showWireless,
+                () -> Config.showWireless.get(),
                 Config::toggleWireless);
         }
         if (Mods.isChargersAvailable()) {
@@ -736,7 +736,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFFFFB300,
                 "wayfarmap.gui.chargers",
                 "chargers",
-                () -> Config.showChargers,
+                () -> Config.showChargers.get(),
                 Config::toggleChargers);
         }
         if (Mods.isDronesAvailable()) {
@@ -745,7 +745,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFF1DE9B6,
                 "wayfarmap.gui.drones",
                 "drones",
-                () -> Config.showDrones,
+                () -> Config.showDrones.get(),
                 Config::toggleDrones);
         }
         if (Mods.isGuardsAvailable()) {
@@ -754,7 +754,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFF76FF03,
                 "wayfarmap.gui.guards",
                 "guards",
-                () -> Config.showGuards,
+                () -> Config.showGuards.get(),
                 Config::toggleGuards);
         }
         if (Mods.isPollutionAvailable()) {
@@ -763,7 +763,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFFFF8F00,
                 "wayfarmap.gui.pollution",
                 "pollution",
-                () -> Config.showPollution,
+                () -> Config.showPollution.get(),
                 Config::togglePollution);
         }
         if (builtOpis) {
@@ -772,14 +772,14 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFFFF7043,
                 "wayfarmap.gui.opis_times",
                 "opis_times",
-                () -> Config.showOpisTimes,
+                () -> Config.showOpisTimes.get(),
                 GuiWorldMap::toggleOpisTimes);
             addLayer(
                 Icons.CHUNK_LOADED,
                 0xFF66BB6A,
                 "wayfarmap.gui.opis_loaded",
                 "opis_loaded",
-                () -> Config.showOpisLoaded,
+                () -> Config.showOpisLoaded.get(),
                 GuiWorldMap::toggleOpisLoaded);
         }
         if (Mods.isFlightAvailable()) {
@@ -788,7 +788,7 @@ public class GuiWorldMap extends ScaledScreen {
                 0xFFE040FB,
                 "wayfarmap.gui.flight",
                 "flight",
-                () -> Config.showFlight,
+                () -> Config.showFlight.get(),
                 Config::toggleFlight);
         }
         int step = 19;
@@ -1134,23 +1134,23 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private static boolean nodesShown() {
-        return Config.showThaumcraftNodes && Mods.isThaumcraftNodesAvailable();
+        return Config.showThaumcraftNodes.get() && Mods.isThaumcraftNodesAvailable();
     }
 
     private static boolean dronesShown() {
-        return Config.showDrones && Mods.isDronesAvailable();
+        return Config.showDrones.get() && Mods.isDronesAvailable();
     }
 
     private static boolean guardsShown() {
-        return Config.showGuards && Mods.isGuardsAvailable();
+        return Config.showGuards.get() && Mods.isGuardsAvailable();
     }
 
     private static boolean pollutionShown() {
-        return Config.showPollution && Mods.isPollutionAvailable();
+        return Config.showPollution.get() && Mods.isPollutionAvailable();
     }
 
     private static boolean opisShown() {
-        return (Config.showOpisTimes || Config.showOpisLoaded) && Mods.isOpisAllowed();
+        return (Config.showOpisTimes.get() || Config.showOpisLoaded.get()) && Mods.isOpisAllowed();
     }
 
     private static void toggleOpisTimes() {
@@ -1164,19 +1164,19 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private static boolean flightShown() {
-        return Config.showFlight && Mods.isFlightAvailable();
+        return Config.showFlight.get() && Mods.isFlightAvailable();
     }
 
     private static boolean chargersShown() {
-        return Config.showChargers && Mods.isChargersAvailable();
+        return Config.showChargers.get() && Mods.isChargersAvailable();
     }
 
     private static boolean wirelessShown() {
-        return Config.showWireless && Mods.isAe2Loaded();
+        return Config.showWireless.get() && Mods.isAe2Loaded();
     }
 
     private static boolean powerfailsShown() {
-        return Config.showPowerfails && Mods.isPowerfailsAvailable();
+        return Config.showPowerfails.get() && Mods.isPowerfailsAvailable();
     }
 
     private boolean biomeViewShown() {
@@ -1189,7 +1189,7 @@ public class GuiWorldMap extends ScaledScreen {
     }
 
     private static boolean prospectingLayerShown() {
-        return Mods.isVisualProspectingLoaded() && (Config.showOreVeins || Config.showUndergroundFluids);
+        return Mods.isVisualProspectingLoaded() && (Config.showOreVeins.get() || Config.showUndergroundFluids.get());
     }
 
     /** Sends the search text to the layers that are shown; the others search for nothing. */
@@ -1379,7 +1379,7 @@ public class GuiWorldMap extends ScaledScreen {
         mobsButton.badge = peaceful && !hostile ? Theme.SUCCESS : hostile && !peaceful ? Theme.DANGER : 0;
         mobsButton.tooltip = mobsButtonText();
         if (addonsButton != null) {
-            addonsButton.active = prospectingLayerShown() || Config.showClaims && Mods.isClaimsAvailable()
+            addonsButton.active = prospectingLayerShown() || Config.showClaims.get() && Mods.isClaimsAvailable()
                 || powerfailsShown()
                 || nodesShown()
                 || wirelessShown()
@@ -2110,7 +2110,7 @@ public class GuiWorldMap extends ScaledScreen {
             right = Lang.format("wayfarmap.gui.iso_hint");
         } else if (claimsShown() && !chunkloadShown()) {
             right = MapLayers.query(Mods.Addon.CLAIMS, () -> ClaimsLayer.countsText(), "");
-        } else if (Config.showClaims && Mods.isClaimsAvailable() && otherDimension) {
+        } else if (Config.showClaims.get() && Mods.isClaimsAvailable() && otherDimension) {
             // ServerUtilities takes the dimension of every claim change from the player, so claims can only be
             // shown and changed in the dimension the player is in.
             right = Lang.format("wayfarmap.claims.other_dimension");
@@ -2119,7 +2119,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (opisShown() && !iso && !chunkloadShown() && exportStatus == null && loadStatus == null) {
             OpisLayer.Status opis = MapLayers.query(
                 Mods.Addon.OPIS,
-                () -> OpisLayer.status(dimensionId, Config.showOpisTimes, Config.showOpisLoaded),
+                () -> OpisLayer.status(dimensionId, Config.showOpisTimes.get(), Config.showOpisLoaded.get()),
                 null);
             if (opis != null) {
                 boolean alone = right == null || right.isEmpty();
@@ -2672,7 +2672,7 @@ public class GuiWorldMap extends ScaledScreen {
         // The vein under the mouse right now: the menu keeps it, since the mouse leaves the vein to click an entry.
         // The 3D view has no layers to point at.
         boolean flat = !isoShown() && !chunkloadShown();
-        final Object vein = flat && Mods.isVisualProspectingLoaded() && Config.showOreVeins
+        final Object vein = flat && Mods.isVisualProspectingLoaded() && Config.showOreVeins.get()
             ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null)
             : null;
         // Same for the power failure under the mouse.
@@ -2785,7 +2785,7 @@ public class GuiWorldMap extends ScaledScreen {
         if (flat && opisShown()
             && MapLayers.query(
                 Mods.Addon.OPIS,
-                () -> OpisLayer.has(dimension, chunkX, chunkZ, Config.showOpisTimes, Config.showOpisLoaded),
+                () -> OpisLayer.has(dimension, chunkX, chunkZ, Config.showOpisTimes.get(), Config.showOpisLoaded.get()),
                 false)) {
             entries.add(new MenuEntry(Lang.format("wayfarmap.opis.teleport"), true, () -> {
                 mc.displayGuiScreen(null);
@@ -3657,7 +3657,7 @@ public class GuiWorldMap extends ScaledScreen {
             Object vein = hovered == null && !isoShown()
                 && !chunkloadShown()
                 && Mods.isVisualProspectingLoaded()
-                && Config.showOreVeins
+                && Config.showOreVeins.get()
                     ? MapLayers.query(Mods.Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredVein(), null)
                     : null;
             if (vein != null) {
@@ -4262,7 +4262,7 @@ public class GuiWorldMap extends ScaledScreen {
 
     /** Claims come from the server for the player's dimension only, so other dimensions don't show them. */
     private static boolean claimsShown() {
-        return Config.showClaims && Mods.isClaimsAvailable() && !MapManager.INSTANCE.isViewingOtherDimension();
+        return Config.showClaims.get() && Mods.isClaimsAvailable() && !MapManager.INSTANCE.isViewingOtherDimension();
     }
 
     /**
@@ -4439,7 +4439,7 @@ public class GuiWorldMap extends ScaledScreen {
         if ((keyCode == Keyboard.KEY_DELETE || keyCode == Keyboard.KEY_BACK) && !isoShown()
             && !chunkloadShown()
             && Mods.isVisualProspectingLoaded()
-            && Config.showOreVeins) {
+            && Config.showOreVeins.get()) {
             // Text editing above still receives repeats; a held Del must toggle a vein only once.
             if (Keyboard.isRepeatEvent() || menu != null || dimensionList != null) {
                 return;

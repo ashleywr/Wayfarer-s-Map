@@ -388,7 +388,7 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
                     "drone:" + dimension + ":" + p.x + ":" + p.y + ":" + p.z,
                     sx,
                     sy,
-                    Config.dronesFullRange ? full : slice,
+                    Config.dronesFullRange.get() ? full : slice,
                     mouseX,
                     mouseY)) {
                     areaHovered = p;
@@ -405,7 +405,7 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
         if (marked.isEmpty()) {
             return;
         }
-        CoverageDrawer.draw(coverage, minimap, Config.dronesFullRange);
+        CoverageDrawer.draw(coverage, minimap, Config.dronesFullRange.get());
         if (!minimap && areaCircle != null) {
             CoverageDrawer.highlight(
                 areaCircle[0],
@@ -413,7 +413,7 @@ public final class DronesLayer extends MachineLayer<DronesLayer.Saved> {
                 areaCircle[2],
                 areaCircle[3],
                 color(areaHovered),
-                Config.dronesFullRange,
+                Config.dronesFullRange.get(),
                 minimap);
         }
 

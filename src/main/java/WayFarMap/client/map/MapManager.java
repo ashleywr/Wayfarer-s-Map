@@ -864,7 +864,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         MapExport.tick();
         updateCaveMode(world, mc.thePlayer);
 
-        int budget = Config.chunksScannedPerTick;
+        int budget = Config.chunksScannedPerTick.get();
         long scanStart = Perf.start();
         if (activeCaveLayer >= 0) {
             caveTracker.scan(mc, world, mc.thePlayer, getCaveLayer(activeCaveLayer), activeCaveLayer, null, budget);
@@ -911,7 +911,7 @@ public class MapManager implements IResourceManagerReloadListener, MapDrawer.Lig
         }
 
         long now = System.currentTimeMillis();
-        if (now - lastAutosave >= Config.autosaveIntervalSeconds * 1000L) {
+        if (now - lastAutosave >= Config.autosaveIntervalSeconds.get() * 1000L) {
             lastAutosave = now;
             long start = System.nanoTime();
             int queued = 0, maps = 0;

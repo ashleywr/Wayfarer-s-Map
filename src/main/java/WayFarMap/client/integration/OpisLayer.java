@@ -98,7 +98,7 @@ public final class OpisLayer {
         if (since != 0 && now - since > NO_ANSWER_MS) {
             allowed = false;
         }
-        long recheck = Math.max(RECHECK_MS, 2000L * Config.opisRefresh);
+        long recheck = Math.max(RECHECK_MS, 2000L * Config.opisRefresh.get());
         if (!allowed || since == 0 && now - lastAnswer > recheck) {
             LOADED_REQUEST.poll(PROBE_DIMENSION, PROBE_MS);
         }
@@ -340,7 +340,7 @@ public final class OpisLayer {
         double top = centerZ - height / 2.0 / scale;
         double cell = 16 * scale;
         double pixel = 1.0 / ScaledScreen.currentFactor();
-        long interval = Config.opisRefresh * 1000L;
+        long interval = Config.opisRefresh.get() * 1000L;
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);

@@ -332,7 +332,7 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
                 "ae2:" + dimension + ":" + p.x + ":" + p.y + ":" + p.z,
                 sx,
                 sy,
-                Config.wirelessFullRange ? full : slice,
+                Config.wirelessFullRange.get() ? full : slice,
                 mouseX,
                 mouseY)) {
                 areaHovered = p;
@@ -361,7 +361,7 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
                     !p.known ? 32 : p.active ? 48 : 40,
                     !p.known ? 0 : p.active ? 2 : 1));
         }
-        CoverageDrawer.draw(coverage, minimap, Config.wirelessFullRange);
+        CoverageDrawer.draw(coverage, minimap, Config.wirelessFullRange.get());
         if (!minimap && areaCircle != null) {
             CoverageDrawer.highlight(
                 areaCircle[0],
@@ -369,7 +369,7 @@ public final class WirelessLayer extends MachineLayer<WirelessLayer.Saved> {
                 areaCircle[2],
                 areaCircle[3],
                 color(areaHovered),
-                Config.wirelessFullRange,
+                Config.wirelessFullRange.get(),
                 minimap);
         }
 

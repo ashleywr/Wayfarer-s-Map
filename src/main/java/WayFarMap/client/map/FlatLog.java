@@ -170,9 +170,9 @@ public final class FlatLog {
                 + " maxMemMB="
                 + (runtime.maxMemory() >> 20)
                 + " chunksScannedPerTick="
-                + Config.chunksScannedPerTick
+                + Config.chunksScannedPerTick.get()
                 + " autosaveSec="
-                + Config.autosaveIntervalSeconds
+                + Config.autosaveIntervalSeconds.get()
                 + " java="
                 + System.getProperty("java.version"));
         line(

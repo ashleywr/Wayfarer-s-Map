@@ -12,11 +12,11 @@ final class OreLabels {
 
     /** Names of all veins that fit (not only the one under the mouse). */
     static boolean always() {
-        return Config.oreLabels == Config.LABELS_ALWAYS;
+        return Config.oreLabels.get() == Config.LABELS_ALWAYS;
     }
 
     /** Longest name, in pixels. */
     static int maxWidth() {
-        return Config.oreLabelMaxWidth;
+        return Config.oreLabelMaxWidth.get();
     }
 }

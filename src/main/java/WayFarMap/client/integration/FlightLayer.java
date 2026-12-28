@@ -476,7 +476,7 @@ public final class FlightLayer extends MachineLayer<FlightLayer.Saved> {
                 coverage
                     .add(new CoverageDrawer.Circle(sx, sy, full, slice, color(p), fill(p), priority(p), p.square()));
                 String key = "flight:" + dimension + ":" + p.x + ":" + p.y + ":" + p.z;
-                double zone = Config.flightFullRange ? full : slice;
+                double zone = Config.flightFullRange.get() ? full : slice;
                 if (!minimap && (p.square() ? CoverageHover.trackSquare(key, sx, sy, zone, mouseX, mouseY)
                     : CoverageHover.track(key, sx, sy, zone, mouseX, mouseY))) {
                     areaHovered = p;
@@ -493,7 +493,7 @@ public final class FlightLayer extends MachineLayer<FlightLayer.Saved> {
         if (marked.isEmpty()) {
             return;
         }
-        CoverageDrawer.draw(coverage, minimap, Config.flightFullRange);
+        CoverageDrawer.draw(coverage, minimap, Config.flightFullRange.get());
         if (!minimap && areaZone != null) {
             CoverageDrawer.highlight(
                 areaZone[0],
@@ -501,7 +501,7 @@ public final class FlightLayer extends MachineLayer<FlightLayer.Saved> {
                 areaZone[2],
                 areaZone[3],
                 color(areaHovered),
-                Config.flightFullRange,
+                Config.flightFullRange.get(),
                 minimap,
                 areaHovered.square());
         }

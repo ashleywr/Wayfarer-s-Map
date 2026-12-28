@@ -99,7 +99,7 @@ public final class PollutionLayer {
             return;
         }
         long now = System.currentTimeMillis();
-        if (now - lastAsk >= Math.max(2, Config.pollutionRefresh) * 1000L) {
+        if (now - lastAsk >= Math.max(2, Config.pollutionRefresh.get()) * 1000L) {
             lastAsk = now;
             List<int[]> ask = Collections
                 .singletonList(new int[] { mc.theWorld.provider.dimensionId, ASK_RADIUS, 0, 0 });
@@ -188,7 +188,7 @@ public final class PollutionLayer {
         double top = centerZ - height / 2.0 / scale;
         int cx0 = (int) Math.floor(left / 16), cz0 = (int) Math.floor(top / 16);
         int cx1 = (int) Math.floor((left + width / scale) / 16), cz1 = (int) Math.floor((top + height / scale) / 16);
-        if (Config.pollutionStyle == Config.POLLUTION_SMOOTH
+        if (Config.pollutionStyle.get() == Config.POLLUTION_SMOOTH
             && drawSmooth(dimension, shown, cx0, cz0, cx1, cz1, left, top, scale, x, y, width, height)) {
             return;
         }

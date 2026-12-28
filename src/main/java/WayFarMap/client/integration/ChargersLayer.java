@@ -571,7 +571,7 @@ public final class ChargersLayer extends MachineLayer<ChargersLayer.Saved> {
                     "charger:" + dimension + ":" + p.x + ":" + p.y + ":" + p.z,
                     sx,
                     sy,
-                    Config.chargersFullRange ? full : slice,
+                    Config.chargersFullRange.get() ? full : slice,
                     mouseX,
                     mouseY)) {
                     areaHovered = p;
@@ -588,7 +588,7 @@ public final class ChargersLayer extends MachineLayer<ChargersLayer.Saved> {
         if (marked.isEmpty()) {
             return;
         }
-        CoverageDrawer.draw(coverage, minimap, Config.chargersFullRange);
+        CoverageDrawer.draw(coverage, minimap, Config.chargersFullRange.get());
         if (!minimap && areaCircle != null) {
             CoverageDrawer.highlight(
                 areaCircle[0],
@@ -596,7 +596,7 @@ public final class ChargersLayer extends MachineLayer<ChargersLayer.Saved> {
                 areaCircle[2],
                 areaCircle[3],
                 color(areaHovered),
-                Config.chargersFullRange,
+                Config.chargersFullRange.get(),
                 minimap);
         }
 

@@ -214,43 +214,43 @@ public final class MapLayers {
     /** Test markers before coverage areas, with the topmost marker first. */
     public static List<String> tooltip(int dimension, int chunkX, int chunkZ, boolean local) {
         List<String> tip = null;
-        if (Config.showPowerfails && Mods.isPowerfailsAvailable()) {
+        if (Config.showPowerfails.get() && Mods.isPowerfailsAvailable()) {
             tip = query(Addon.POWERFAILS, () -> PowerfailLayer.getHoveredTooltip(), null);
         }
-        if (tip == null && Config.showThaumcraftNodes && Mods.isThaumcraftNodesAvailable()) {
+        if (tip == null && Config.showThaumcraftNodes.get() && Mods.isThaumcraftNodesAvailable()) {
             tip = query(Addon.THAUMCRAFT_NODES, () -> ThaumcraftNodes.getHoveredTooltip(), null);
         }
         for (boolean area : new boolean[] { false, true }) {
-            if (tip == null && Config.showWireless && Mods.isAe2Loaded()) {
+            if (tip == null && Config.showWireless.get() && Mods.isAe2Loaded()) {
                 tip = query(Addon.AE2_WIRELESS, () -> WirelessLayer.getHoveredTooltip(area), null);
             }
-            if (tip == null && Config.showChargers && Mods.isChargersAvailable()) {
+            if (tip == null && Config.showChargers.get() && Mods.isChargersAvailable()) {
                 tip = query(Addon.CHARGERS, () -> ChargersLayer.getHoveredTooltip(area), null);
             }
-            if (tip == null && Config.showDrones && Mods.isDronesAvailable()) {
+            if (tip == null && Config.showDrones.get() && Mods.isDronesAvailable()) {
                 tip = query(Addon.DRONES, () -> DronesLayer.getHoveredTooltip(area), null);
             }
-            if (tip == null && Config.showGuards && Mods.isGuardsAvailable()) {
+            if (tip == null && Config.showGuards.get() && Mods.isGuardsAvailable()) {
                 tip = query(Addon.GUARDS, () -> GuardsLayer.getHoveredTooltip(area), null);
             }
-            if (tip == null && Config.showFlight && Mods.isFlightAvailable()) {
+            if (tip == null && Config.showFlight.get() && Mods.isFlightAvailable()) {
                 tip = query(Addon.FLIGHT, () -> FlightLayer.getHoveredTooltip(area), null);
             }
         }
-        if (tip == null && Config.showOreVeins && Mods.isVisualProspectingLoaded()) {
+        if (tip == null && Config.showOreVeins.get() && Mods.isVisualProspectingLoaded()) {
             tip = query(Addon.VISUAL_PROSPECTING, () -> ProspectingLayer.getHoveredTooltip(), null);
         }
-        if (tip == null && Config.showPollution && Mods.isPollutionAvailable()) {
+        if (tip == null && Config.showPollution.get() && Mods.isPollutionAvailable()) {
             tip = query(Addon.POLLUTION, () -> PollutionLayer.tooltip(dimension, chunkX, chunkZ), null);
         }
         if (tip != null) return tip;
-        if ((Config.showOpisTimes || Config.showOpisLoaded) && Mods.isOpisAllowed()) {
+        if ((Config.showOpisTimes.get() || Config.showOpisLoaded.get()) && Mods.isOpisAllowed()) {
             tip = query(
                 Addon.OPIS,
-                () -> OpisLayer.tooltip(dimension, chunkX, chunkZ, Config.showOpisTimes, Config.showOpisLoaded),
+                () -> OpisLayer.tooltip(dimension, chunkX, chunkZ, Config.showOpisTimes.get(), Config.showOpisLoaded.get()),
                 null);
         }
-        if (local && Config.showClaims && Mods.isClaimsAvailable()) {
+        if (local && Config.showClaims.get() && Mods.isClaimsAvailable()) {
             List<String> claims = query(Addon.CLAIMS, () -> ClaimsLayer.tooltip(chunkX, chunkZ, dimension), null);
             if (tip == null) return claims;
             if (claims != null) {

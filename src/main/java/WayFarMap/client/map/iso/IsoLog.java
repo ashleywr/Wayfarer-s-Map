@@ -174,9 +174,9 @@ public final class IsoLog {
                 + " isoCaptureMs="
                 + Config.isoCaptureMs.get()
                 + " chunksScannedPerTick="
-                + Config.chunksScannedPerTick
+                + Config.chunksScannedPerTick.get()
                 + " autosaveSec="
-                + Config.autosaveIntervalSeconds
+                + Config.autosaveIntervalSeconds.get()
                 + " java="
                 + System.getProperty("java.version"));
         line(
@@ -1690,7 +1690,7 @@ public final class IsoLog {
             advice.add(
                 "scanning chunks for the 2D map takes " + f1(scan)
                     + "ms a tick: lower chunksScannedPerTick (now "
-                    + Config.chunksScannedPerTick
+                    + Config.chunksScannedPerTick.get()
                     + ")");
         }
         if (isoDraw > 4) {
@@ -1730,7 +1730,7 @@ public final class IsoLog {
             } else if (wait.startsWith("load->seen")) {
                 advice.add(
                     "new chunks wait most for the scanner to find them after the game loaded them: it scans "
-                        + Config.chunksScannedPerTick
+                        + Config.chunksScannedPerTick.get()
                         + " a tick (chunksScannedPerTick) from a queue around the player built again only now and "
                         + "then");
             } else if (wait.startsWith("settle")) {

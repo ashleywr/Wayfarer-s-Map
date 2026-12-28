@@ -442,7 +442,7 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
                     "guard:" + dimension + ":" + p.x + ":" + p.y + ":" + p.z,
                     sx,
                     sy,
-                    Config.guardsFullRange ? full : slice,
+                    Config.guardsFullRange.get() ? full : slice,
                     mouseX,
                     mouseY)) {
                     areaHovered = p;
@@ -459,7 +459,7 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
         if (marked.isEmpty()) {
             return;
         }
-        CoverageDrawer.draw(coverage, minimap, Config.guardsFullRange);
+        CoverageDrawer.draw(coverage, minimap, Config.guardsFullRange.get());
         if (!minimap && areaCircle != null) {
             CoverageDrawer.highlight(
                 areaCircle[0],
@@ -467,7 +467,7 @@ public final class GuardsLayer extends MachineLayer<GuardsLayer.Saved> {
                 areaCircle[2],
                 areaCircle[3],
                 color(areaHovered),
-                Config.guardsFullRange,
+                Config.guardsFullRange.get(),
                 minimap);
         }
 

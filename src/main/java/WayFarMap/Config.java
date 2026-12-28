@@ -258,41 +258,41 @@ public static final BoolOption isoWholeChunks;
     /** {@code /wf chunkload}: client milliseconds per tick for mapping a batch's chunks. */
     public static int chunkloadClientMs = 6;
     /** VisualProspecting layers (only used when it is installed). */
-    public static boolean showOreVeins = true;
+public static final BoolOption showOreVeins;
     /** Ore vein names on the world map: always (those that don't overlap), or only the one under the mouse. */
-    public static int oreLabels = 0;
+public static final ChoiceOption oreLabels;
     /** Longest ore vein name on the world map, in pixels; longer ones end with '...'. */
-    public static int oreLabelMaxWidth = 100;
-    public static boolean showUndergroundFluids = false;
+public static final IntOption oreLabelMaxWidth;
+public static final BoolOption showUndergroundFluids;
     /** ServerUtilities claims layer on the world map (only used when it is installed). */
-    public static boolean showClaims = false;
-    public static boolean showPowerfails = true;
-    public static boolean showThaumcraftNodes = true;
+public static final BoolOption showClaims;
+public static final BoolOption showPowerfails;
+public static final BoolOption showThaumcraftNodes;
     /** AE2 wireless access point coverage (only used when AE2 is installed). */
-    public static boolean showWireless = true;
+public static final BoolOption showWireless;
     /** The thin ring of the full range around the coverage circles, besides the slice at the player's height. */
-    public static boolean wirelessFullRange = true;
+public static final BoolOption wirelessFullRange;
     /** GregTech and EnderIO wireless chargers (only used when either is installed), and their full range ring. */
-    public static boolean showChargers = true, chargersFullRange = true;
+public static final BoolOption showChargers, chargersFullRange;
     /** GregTech's drone centres (only used when GregTech has them), and their full range ring. */
-    public static boolean showDrones = true, dronesFullRange = true;
+public static final BoolOption showDrones, dronesFullRange;
     /** Monster Repellators and Magnum Torches (only used when either is installed), and their full range ring. */
-    public static boolean showGuards = true, guardsFullRange = true;
+public static final BoolOption showGuards, guardsFullRange;
     /** GregTech pollution of each chunk, as the server tells, on the maps. */
-    public static boolean showPollution;
+public static final BoolOption showPollution;
     /** How often the server is asked for the pollution around the player while it is shown, in seconds. */
-    public static int pollutionRefresh = 5;
+public static final IntOption pollutionRefresh;
     /** Pollution drawn as squares of chunks, or as a smooth cloud blending the chunks into each other. */
     public static final int POLLUTION_CHUNKS = 0, POLLUTION_SMOOTH = 1;
-    public static int pollutionStyle = POLLUTION_CHUNKS;
+public static final ChoiceOption pollutionStyle;
     /** Opis' chunk update times and loaded chunks (only used when Opis is installed). */
-    public static boolean showOpisTimes = false, showOpisLoaded = false;
+public static final BoolOption showOpisTimes, showOpisLoaded;
     /** How often the server is asked for them while shown, in seconds. */
-    public static int opisRefresh = 10;
+public static final IntOption opisRefresh;
     /** MagLev Pylons and Thaumostatic Spires (only used when either is installed), and their full range outline. */
-    public static boolean showFlight = true, flightFullRange = true;
+public static final BoolOption showFlight, flightFullRange;
     /** Share the explored map with the ServerUtilities team (where the server has the mod). */
-    public static boolean shareMapWithTeam = true;
+public static final BoolOption shareMapWithTeam;
 public static final BoolOption useTextureColors;
     /** Clear glass shows what is under it, lightly tinted with the glass color. */
 public static final BoolOption seeThroughGlass;
@@ -303,8 +303,8 @@ public static final BoolOption seeThroughGlass;
 public static final DoubleOption biomeColorSaturation;
     /** Grass and flowers drawn on the flat map (off: the block under them shows, the "2D map without plants"). */
 public static final BoolOption showPlants;
-    public static int chunksScannedPerTick = 16;
-    public static int autosaveIntervalSeconds = 60;
+public static final IntOption chunksScannedPerTick;
+public static final IntOption autosaveIntervalSeconds;
 
     public static boolean showOtherPlayers = true;
     /** Hostile mobs (red). */
@@ -574,248 +574,58 @@ public static final ChoiceOption updateCheck;
         tab(TAB_MOD_LAYERS);
         group("oreVeins");
         parent(null);
-        bool(
-            c,
-            "oreVeins",
-            "Show ore veins prospected with VisualProspecting (if installed).",
-            true,
-            () -> showOreVeins,
-            v -> {
-                showOreVeins = v;
-                // Ore veins and underground fluids are shown one at a time.
-                if (v) showUndergroundFluids = false;
-            });
+        showOreVeins = bool(c, "oreVeins", "Show ore veins prospected with VisualProspecting (if installed).", true);
         parent("oreVeins");
-        choice(
-            c,
-            "oreLabels",
-            "Ore vein names on the world map: always (those that would overlap others are left out), or only for the "
-                + "vein under the mouse.",
-            0,
-            new String[] { "always", "hover" },
-            () -> oreLabels,
-            v -> oreLabels = v);
-        integer(
-            c,
-            "oreLabelMaxWidth",
-            "Maximum width of ore vein names on the world map, in pixels; longer names end with '...'.",
-            100,
-            30,
-            300,
-            10,
-            () -> oreLabelMaxWidth,
-            v -> oreLabelMaxWidth = v);
+        oreLabels = choice(c, "oreLabels", "Ore vein names on the world map: always (those that would overlap others are left out), or only for the " + "vein under the mouse.", 0, new String[] { "always", "hover" });
+        oreLabelMaxWidth = integer(c, "oreLabelMaxWidth", "Maximum width of ore vein names on the world map, in pixels; longer names end with '...'.", 100, 30, 300, 10);
         parent(null);
-        bool(
-            c,
-            "undergroundFluids",
-            "Show underground fluids prospected with VisualProspecting (if installed).",
-            false,
-            () -> showUndergroundFluids,
-            v -> {
-                showUndergroundFluids = v;
-                if (v) showOreVeins = false;
-            });
-        bool(
-            c,
-            "claims",
-            "Show ServerUtilities chunk claims on the world map (if installed).",
-            false,
-            () -> showClaims,
-            v -> showClaims = v);
-        bool(
-            c,
-            "powerfails",
-            "Show GregTech power failures on the world map and the minimap (if GregTech has them).",
-            true,
-            () -> showPowerfails,
-            v -> showPowerfails = v);
-        bool(
-            c,
-            "thaumcraftNodes",
-            "Show the Thaumcraft aura nodes found with TCNodeTracker on the maps (if installed).",
-            true,
-            () -> showThaumcraftNodes,
-            v -> showThaumcraftNodes = v);
+        showUndergroundFluids = bool(c, "undergroundFluids", "Show underground fluids prospected with VisualProspecting (if installed).", false);
+        showUndergroundFluids.exclude(showOreVeins);
+        showClaims = bool(c, "claims", "Show ServerUtilities chunk claims on the world map (if installed).", false);
+        showPowerfails = bool(c, "powerfails", "Show GregTech power failures on the world map and the minimap (if GregTech has them).", true);
+        showThaumcraftNodes = bool(c, "thaumcraftNodes", "Show the Thaumcraft aura nodes found with TCNodeTracker on the maps (if installed).", true);
         group("wireless");
         parent(null);
-        bool(
-            c,
-            "wireless",
-            "Show the coverage of AE2 wireless access points on the maps (if installed).",
-            true,
-            () -> showWireless,
-            v -> showWireless = v);
+        showWireless = bool(c, "wireless", "Show the coverage of AE2 wireless access points on the maps (if installed).", true);
         parent("wireless");
-        bool(
-            c,
-            "wirelessFullRange",
-            "A thin ring of the full range around the coverage circles, besides the filled slice at the player's "
-                + "height.",
-            true,
-            () -> wirelessFullRange,
-            v -> wirelessFullRange = v);
+        wirelessFullRange = bool(c, "wirelessFullRange", "A thin ring of the full range around the coverage circles, besides the filled slice at the player's " + "height.", true);
         group("chargers");
         parent(null);
-        bool(
-            c,
-            "chargers",
-            "Show where GregTech and EnderIO wireless chargers charge your items, on the maps (if installed).",
-            true,
-            () -> showChargers,
-            v -> showChargers = v);
+        showChargers = bool(c, "chargers", "Show where GregTech and EnderIO wireless chargers charge your items, on the maps (if installed).", true);
         parent("chargers");
-        bool(
-            c,
-            "chargersFullRange",
-            "A thin ring of the full range around the chargers' circles, besides the filled slice at the player's "
-                + "height.",
-            true,
-            () -> chargersFullRange,
-            v -> chargersFullRange = v);
+        chargersFullRange = bool(c, "chargersFullRange", "A thin ring of the full range around the chargers' circles, besides the filled slice at the player's " + "height.", true);
         group("drones");
         parent(null);
-        bool(
-            c,
-            "drones",
-            "Show where GregTech drone centres reach the drone downlink modules, on the maps (if GregTech has them).",
-            true,
-            () -> showDrones,
-            v -> showDrones = v);
+        showDrones = bool(c, "drones", "Show where GregTech drone centres reach the drone downlink modules, on the maps (if GregTech has them).", true);
         parent("drones");
-        bool(
-            c,
-            "dronesFullRange",
-            "A thin ring of the full range around the drone centres' circles, besides the filled slice at the "
-                + "player's height.",
-            true,
-            () -> dronesFullRange,
-            v -> dronesFullRange = v);
+        dronesFullRange = bool(c, "dronesFullRange", "A thin ring of the full range around the drone centres' circles, besides the filled slice at the " + "player's height.", true);
         parent(null);
         group("guards");
-        bool(
-            c,
-            "guards",
-            "Show where GregTech Monster Repellators and Extra Utilities Magnum Torches and Chandeliers keep monsters "
-                + "from spawning, on the maps (if either is installed).",
-            true,
-            () -> showGuards,
-            v -> showGuards = v);
+        showGuards = bool(c, "guards", "Show where GregTech Monster Repellators and Extra Utilities Magnum Torches and Chandeliers keep monsters " + "from spawning, on the maps (if either is installed).", true);
         parent("guards");
-        bool(
-            c,
-            "guardsFullRange",
-            "A thin ring of the full range around the circles of mob protection, besides the filled slice at the "
-                + "player's height.",
-            true,
-            () -> guardsFullRange,
-            v -> guardsFullRange = v);
+        guardsFullRange = bool(c, "guardsFullRange", "A thin ring of the full range around the circles of mob protection, besides the filled slice at the " + "player's height.", true);
         parent(null);
         group("pollution");
-        bool(
-            c,
-            "pollution",
-            "Show GregTech pollution on the maps: each chunk tinted by what it does, at GregTech's own limits "
-                + "(the server must have the mod; it tells the loaded chunks around the player).",
-            false,
-            () -> showPollution,
-            v -> showPollution = v);
+        showPollution = bool(c, "pollution", "Show GregTech pollution on the maps: each chunk tinted by what it does, at GregTech's own limits " + "(the server must have the mod; it tells the loaded chunks around the player).", false);
         parent("pollution");
-        integer(
-            c,
-            "pollutionRefresh",
-            "How often the server is asked for the pollution around the player while it is shown, in seconds.",
-            5,
-            2,
-            60,
-            1,
-            () -> pollutionRefresh,
-            v -> pollutionRefresh = v);
-        choice(
-            c,
-            "pollutionStyle",
-            "How pollution looks: 0 = a square for each chunk, 1 = a smooth cloud blending the chunks into each other.",
-            POLLUTION_CHUNKS,
-            new String[] { "chunks", "smooth" },
-            () -> pollutionStyle,
-            v -> pollutionStyle = v);
+        pollutionRefresh = integer(c, "pollutionRefresh", "How often the server is asked for the pollution around the player while it is shown, in seconds.", 5, 2, 60, 1);
+        pollutionStyle = choice(c, "pollutionStyle", "How pollution looks: 0 = a square for each chunk, 1 = a smooth cloud blending the chunks into each other.", POLLUTION_CHUNKS, new String[] { "chunks", "smooth" });
         parent(null);
         group("opis");
-        bool(
-            c,
-            "opisTimes",
-            "Show the slowest chunks of the last Opis run on the maps (if installed; the server answers only players "
-                + "with Opis rights).",
-            false,
-            () -> showOpisTimes,
-            v -> showOpisTimes = v);
-        bool(
-            c,
-            "opisLoaded",
-            "Show the chunks the server has loaded, as Opis knows them, on the maps (if installed; the server answers "
-                + "only players with Opis rights).",
-            false,
-            () -> showOpisLoaded,
-            v -> showOpisLoaded = v);
-        integer(
-            c,
-            "opisRefresh",
-            "How often the server is asked for Opis' chunks while they are shown, in seconds. Each time it goes "
-                + "through everything it has loaded or timed, so less often is easier on the server.",
-            10,
-            2,
-            300,
-            1,
-            () -> opisRefresh,
-            v -> opisRefresh = v);
+        showOpisTimes = bool(c, "opisTimes", "Show the slowest chunks of the last Opis run on the maps (if installed; the server answers only players " + "with Opis rights).", false);
+        showOpisLoaded = bool(c, "opisLoaded", "Show the chunks the server has loaded, as Opis knows them, on the maps (if installed; the server answers " + "only players with Opis rights).", false);
+        opisRefresh = integer(c, "opisRefresh", "How often the server is asked for Opis' chunks while they are shown, in seconds. Each time it goes " + "through everything it has loaded or timed, so less often is easier on the server.", 10, 2, 300, 1);
         group("flight");
-        bool(
-            c,
-            "flight",
-            "Show where GregTech MagLev Pylons let players fly and Automagy Thaumostatic Spires refuel thaumostatic "
-                + "harnesses, on the maps (if either is installed).",
-            true,
-            () -> showFlight,
-            v -> showFlight = v);
+        showFlight = bool(c, "flight", "Show where GregTech MagLev Pylons let players fly and Automagy Thaumostatic Spires refuel thaumostatic " + "harnesses, on the maps (if either is installed).", true);
         parent("flight");
-        bool(
-            c,
-            "flightFullRange",
-            "A thin outline of a MagLev Pylon's whole square where your height is out of its reach.",
-            true,
-            () -> flightFullRange,
-            v -> flightFullRange = v);
+        flightFullRange = bool(c, "flightFullRange", "A thin outline of a MagLev Pylon's whole square where your height is out of its reach.", true);
         parent(null);
         tab(TAB_MAP_2D);
         group("data");
         parent(null);
-        integer(
-            c,
-            "chunksScannedPerTick",
-            "How many loaded chunks may be scanned into the map per client tick.",
-            16,
-            1,
-            64,
-            1,
-            () -> chunksScannedPerTick,
-            v -> chunksScannedPerTick = v);
-        integer(
-            c,
-            "autosaveIntervalSeconds",
-            "How often explored map data is written to disk.",
-            60,
-            10,
-            600,
-            10,
-            () -> autosaveIntervalSeconds,
-            v -> autosaveIntervalSeconds = v);
-        bool(
-            c,
-            "shareWithTeam",
-            "Share the explored map with your ServerUtilities team, on servers that have this mod too.",
-            true,
-            () -> shareMapWithTeam,
-            v -> shareMapWithTeam = v);
+        chunksScannedPerTick = integer(c, "chunksScannedPerTick", "How many loaded chunks may be scanned into the map per client tick.", 16, 1, 64, 1);
+        autosaveIntervalSeconds = integer(c, "autosaveIntervalSeconds", "How often explored map data is written to disk.", 60, 10, 600, 10);
+        shareMapWithTeam = bool(c, "shareWithTeam", "Share the explored map with your ServerUtilities team, on servers that have this mod too.", true);
 
         tab(null);
         c = CATEGORY_PLAYER_MARKER;
@@ -1629,73 +1439,73 @@ public static final ChoiceOption updateCheck;
 
     /** Ore veins and underground fluids are exclusive: turning one on turns the other off. */
     public static void toggleOreVeins() {
-        showOreVeins = !showOreVeins;
-        if (showOreVeins) {
-            showUndergroundFluids = false;
+        showOreVeins.set(!showOreVeins.get());
+        if (showOreVeins.get()) {
+            showUndergroundFluids.set(false);
         }
         save();
     }
 
     public static void toggleUndergroundFluids() {
-        showUndergroundFluids = !showUndergroundFluids;
-        if (showUndergroundFluids) {
-            showOreVeins = false;
+        showUndergroundFluids.set(!showUndergroundFluids.get());
+        if (showUndergroundFluids.get()) {
+            showOreVeins.set(false);
         }
         save();
     }
 
     public static void toggleThaumcraftNodes() {
-        showThaumcraftNodes = !showThaumcraftNodes;
+        showThaumcraftNodes.set(!showThaumcraftNodes.get());
         save();
     }
 
     public static void toggleDrones() {
-        showDrones = !showDrones;
+        showDrones.set(!showDrones.get());
         save();
     }
 
     public static void toggleGuards() {
-        showGuards = !showGuards;
+        showGuards.set(!showGuards.get());
         save();
     }
 
     public static void togglePollution() {
-        showPollution = !showPollution;
+        showPollution.set(!showPollution.get());
         save();
     }
 
     public static void toggleOpisTimes() {
-        showOpisTimes = !showOpisTimes;
+        showOpisTimes.set(!showOpisTimes.get());
         save();
     }
 
     public static void toggleOpisLoaded() {
-        showOpisLoaded = !showOpisLoaded;
+        showOpisLoaded.set(!showOpisLoaded.get());
         save();
     }
 
     public static void toggleFlight() {
-        showFlight = !showFlight;
+        showFlight.set(!showFlight.get());
         save();
     }
 
     public static void toggleChargers() {
-        showChargers = !showChargers;
+        showChargers.set(!showChargers.get());
         save();
     }
 
     public static void toggleWireless() {
-        showWireless = !showWireless;
+        showWireless.set(!showWireless.get());
         save();
     }
 
     public static void togglePowerfails() {
-        showPowerfails = !showPowerfails;
+        showPowerfails.set(!showPowerfails.get());
         save();
     }
 
     public static void toggleClaims() {
-        showClaims = !showClaims;
+        showClaims.set(!showClaims.get());
         save();
     }
 
@@ -1808,55 +1618,55 @@ public static final ChoiceOption updateCheck;
     }
 
     public static boolean oreVeins(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapOreVeins.get() : showOreVeins;
+        return minimap && minimapOwnLayers.get() ? minimapOreVeins.get() : showOreVeins.get();
     }
 
     public static boolean undergroundFluids(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapUndergroundFluids.get() : showUndergroundFluids;
+        return minimap && minimapOwnLayers.get() ? minimapUndergroundFluids.get() : showUndergroundFluids.get();
     }
 
     public static boolean claims(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapClaims.get() : showClaims;
+        return minimap && minimapOwnLayers.get() ? minimapClaims.get() : showClaims.get();
     }
 
     public static boolean powerfails(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapPowerfails.get() : showPowerfails;
+        return minimap && minimapOwnLayers.get() ? minimapPowerfails.get() : showPowerfails.get();
     }
 
     public static boolean thaumcraftNodes(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapThaumcraftNodes.get() : showThaumcraftNodes;
+        return minimap && minimapOwnLayers.get() ? minimapThaumcraftNodes.get() : showThaumcraftNodes.get();
     }
 
     public static boolean drones(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapDrones.get() : showDrones;
+        return minimap && minimapOwnLayers.get() ? minimapDrones.get() : showDrones.get();
     }
 
     public static boolean guards(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapGuards.get() : showGuards;
+        return minimap && minimapOwnLayers.get() ? minimapGuards.get() : showGuards.get();
     }
 
     public static boolean pollution(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapPollution.get() : showPollution;
+        return minimap && minimapOwnLayers.get() ? minimapPollution.get() : showPollution.get();
     }
 
     public static boolean opisTimes(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapOpisTimes.get() : showOpisTimes;
+        return minimap && minimapOwnLayers.get() ? minimapOpisTimes.get() : showOpisTimes.get();
     }
 
     public static boolean opisLoaded(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapOpisLoaded.get() : showOpisLoaded;
+        return minimap && minimapOwnLayers.get() ? minimapOpisLoaded.get() : showOpisLoaded.get();
     }
 
     public static boolean flight(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapFlight.get() : showFlight;
+        return minimap && minimapOwnLayers.get() ? minimapFlight.get() : showFlight.get();
     }
 
     public static boolean chargers(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapChargers.get() : showChargers;
+        return minimap && minimapOwnLayers.get() ? minimapChargers.get() : showChargers.get();
     }
 
     public static boolean wireless(boolean minimap) {
-        return minimap && minimapOwnLayers.get() ? minimapWireless.get() : showWireless;
+        return minimap && minimapOwnLayers.get() ? minimapWireless.get() : showWireless.get();
     }
 
     public static boolean otherPlayers(boolean minimap) {
@@ -1902,19 +1712,19 @@ public static final ChoiceOption updateCheck;
 
     public static void ownMinimapLayers() {
         if (!minimapOwnLayers.get()) {
-            minimapOreVeins.set(showOreVeins);
-            minimapUndergroundFluids.set(showUndergroundFluids);
-            minimapClaims.set(showClaims);
-            minimapPowerfails.set(showPowerfails);
-            minimapThaumcraftNodes.set(showThaumcraftNodes);
-            minimapWireless.set(showWireless);
-            minimapChargers.set(showChargers);
-            minimapDrones.set(showDrones);
-            minimapGuards.set(showGuards);
-            minimapPollution.set(showPollution);
-            minimapOpisTimes.set(showOpisTimes);
-            minimapOpisLoaded.set(showOpisLoaded);
-            minimapFlight.set(showFlight);
+            minimapOreVeins.set(showOreVeins.get());
+            minimapUndergroundFluids.set(showUndergroundFluids.get());
+            minimapClaims.set(showClaims.get());
+            minimapPowerfails.set(showPowerfails.get());
+            minimapThaumcraftNodes.set(showThaumcraftNodes.get());
+            minimapWireless.set(showWireless.get());
+            minimapChargers.set(showChargers.get());
+            minimapDrones.set(showDrones.get());
+            minimapGuards.set(showGuards.get());
+            minimapPollution.set(showPollution.get());
+            minimapOpisTimes.set(showOpisTimes.get());
+            minimapOpisLoaded.set(showOpisLoaded.get());
+            minimapFlight.set(showFlight.get());
             minimapOwnLayers.set(true);
         }
     }

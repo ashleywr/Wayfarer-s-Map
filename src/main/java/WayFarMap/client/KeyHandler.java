@@ -231,56 +231,56 @@ public class KeyHandler {
         }
         if (ORES.isPressed() && installed(mc, ORES, Mods.isVisualProspectingLoaded())) {
             Config.toggleOreVeins();
-            tell(mc, ORES, Config.showOreVeins);
+            tell(mc, ORES, Config.showOreVeins.get());
         }
         if (FLUIDS.isPressed() && installed(mc, FLUIDS, Mods.isVisualProspectingLoaded())) {
             Config.toggleUndergroundFluids();
-            tell(mc, FLUIDS, Config.showUndergroundFluids);
+            tell(mc, FLUIDS, Config.showUndergroundFluids.get());
         }
         if (CLAIMS.isPressed() && installed(mc, CLAIMS, Mods.isClaimsAvailable())) {
             Config.toggleClaims();
-            if (Config.showClaims) {
+            if (Config.showClaims.get()) {
                 ClaimsLayer.onShow();
             }
-            tell(mc, CLAIMS, Config.showClaims);
+            tell(mc, CLAIMS, Config.showClaims.get());
         }
         if (POWERFAILS.isPressed() && installed(mc, POWERFAILS, Mods.isPowerfailsAvailable())) {
             Config.togglePowerfails();
-            tell(mc, POWERFAILS, Config.showPowerfails);
+            tell(mc, POWERFAILS, Config.showPowerfails.get());
         }
         if (NODES.isPressed() && installed(mc, NODES, Mods.isThaumcraftNodesAvailable())) {
             Config.toggleThaumcraftNodes();
-            tell(mc, NODES, Config.showThaumcraftNodes);
+            tell(mc, NODES, Config.showThaumcraftNodes.get());
         }
         if (WIRELESS.isPressed() && installed(mc, WIRELESS, Mods.isAe2Loaded())) {
             Config.toggleWireless();
-            tell(mc, WIRELESS, Config.showWireless);
+            tell(mc, WIRELESS, Config.showWireless.get());
         }
         if (CHARGERS.isPressed() && installed(mc, CHARGERS, Mods.isChargersAvailable())) {
             Config.toggleChargers();
-            tell(mc, CHARGERS, Config.showChargers);
+            tell(mc, CHARGERS, Config.showChargers.get());
         }
         if (DRONES.isPressed() && installed(mc, DRONES, Mods.isDronesAvailable())) {
             Config.toggleDrones();
-            tell(mc, DRONES, Config.showDrones);
+            tell(mc, DRONES, Config.showDrones.get());
         }
         if (GUARDS.isPressed() && installed(mc, GUARDS, Mods.isGuardsAvailable())) {
             Config.toggleGuards();
-            tell(mc, GUARDS, Config.showGuards);
+            tell(mc, GUARDS, Config.showGuards.get());
         }
         if (OPIS_TIMES.isPressed() && opisAllowed(mc, OPIS_TIMES)) {
             Config.toggleOpisTimes();
             OpisLayer.onShow();
-            tell(mc, OPIS_TIMES, Config.showOpisTimes);
+            tell(mc, OPIS_TIMES, Config.showOpisTimes.get());
         }
         if (OPIS_LOADED.isPressed() && opisAllowed(mc, OPIS_LOADED)) {
             Config.toggleOpisLoaded();
             OpisLayer.onShow();
-            tell(mc, OPIS_LOADED, Config.showOpisLoaded);
+            tell(mc, OPIS_LOADED, Config.showOpisLoaded.get());
         }
         if (FLIGHT.isPressed() && installed(mc, FLIGHT, Mods.isFlightAvailable())) {
             Config.toggleFlight();
-            tell(mc, FLIGHT, Config.showFlight);
+            tell(mc, FLIGHT, Config.showFlight.get());
         }
         if (CHUNK_GRID.isPressed()) {
             Config.toggleChunkGrid();

@@ -40,6 +40,12 @@
   "use strict";
   var M = window.WFM;
   var ru = (navigator.language || "").toLowerCase().indexOf("ru") === 0;
+  if (!M) {
+    document.body.textContent = ru
+      ? "Нет данных карты. Откройте index.html в одной папке с map.js и каталогом tiles."
+      : "Map data is missing. Open index.html alongside map.js and the tiles folder.";
+    return;
+  }
   var T = {
     preview: ru ? "Превью" : "Preview",
     overview: ru ? "Вся карта в полном разрешении" : "Whole map at full detail",

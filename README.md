@@ -206,11 +206,15 @@ The **Stats** and **Bin** buttons on the world map show disk usage and clean up 
 
 </details>
 
-## 3D map test menu
+## Map test menu
 
 The regular mod JAR includes the test menu. On first launch, the client creates `wayfarmap/Test/ToggleTest.properties` in the game directory with `test=false`. Set it to `test=true` and restart Minecraft to open the test menu at startup. Choose **Turn test mode off** to return to the main menu, or set `test=false` before the next launch.
 
-The menu lets you choose blocks, configure the camera benchmark and start a run. Results and the `wayfarmap-test.zip` archive go to `wayfarmap/Test/`. If you enabled automatic runs, set `auto=false` in `wayfarmap/Test/TestSettings.properties` to wait at the test menu again.
+Open **Test settings** to select square, round and 3D minimaps, the 2D world map or the 3D world map. Choose both times of day and enable all five suites for the full 600-case run. **Choose blocks** is independent and can add the original block and benchmark tests to the same run. The test recreates the dedicated `wfall` save. Keep personal worlds under other names.
+
+Each run builds the same 512 × 512 control region for the selected map suites. The camera visits unlit areas, torches and lava on the surface and underground. The game saves screenshots, FPS, server TPS, tick times and diagnostics to `wayfarmap/Test/wayfarmap-test.zip`. Start with `Test/summary.txt` inside the ZIP. Inspect the game logs for personal information before sharing them.
+
+The full matrix spends at least 18½ minutes warming up and sampling, plus world generation, loading and archiving. To wait at the menu after enabling automatic runs, set `auto=false` in `wayfarmap/Test/TestSettings.properties`. See the [scenario matrix and report guide in Russian](docs/map-test-plan.md).
 
 ## 🛠️ Building from source
 
@@ -224,7 +228,7 @@ cd Wayfarer-s-Map
 
 The jar is written to `build/libs/`. Run `./gradlew spotlessApply` before committing to format the code.
 
-Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups, packet formats and the test menu switch without starting Minecraft. The normal `check` task includes these checks.
+Run `./gradlew storageChecks` to exercise file recovery, world changes, waypoint backups, packet formats, the test menu, scenario combinations, terrain, measurements and report packaging without starting Minecraft. The normal `check` task includes these checks.
 
 Stress and dump commands live in `src/dev` and are excluded from the release JAR. Use `./gradlew devClasses` to compile them, or `./gradlew -PwayfarerDev=true -Dwayfarmap.devStress=true runClient` to run with these commands. For direct access to the benchmark with F9 on the 3D map, run `./gradlew -PwayfarerDev=true -Dwayfarmap.bench3d=true runClient`.
 

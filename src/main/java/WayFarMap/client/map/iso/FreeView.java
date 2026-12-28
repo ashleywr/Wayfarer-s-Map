@@ -165,6 +165,7 @@ public final class FreeView {
 
     private final Map<Long, Near> nears = new HashMap<>();
     private long nearBytes;
+    private int detailLimit = MAX_NEAR;
     @SuppressWarnings("unchecked")
     private final Map<Long, Tile>[] tiles = new Map[FreeLod.LEVELS + 1];
     @SuppressWarnings("unchecked")
@@ -220,6 +221,7 @@ public final class FreeView {
         }
         nears.clear();
         nearBytes = 0;
+        detailLimit = MAX_NEAR;
         for (int level = 1; level <= FreeLod.LEVELS; level++) {
             for (Tile tile : tiles[level].values()) {
                 free(tile);
@@ -1556,13 +1558,31 @@ public final class FreeView {
             }
         }
         chunks.sort((a, b) -> Long.compare(a[2], b[2]));
-        nearInSight2 = chunks.isEmpty() ? 0 : chunks.get(Math.min(chunks.size(), MAX_NEAR) - 1)[2];
+        long estimate = Math.max(128L << 10, nearBytes / Math.max(1, nears.size()));
+        long bytes = 0;
+        int fits = 0;
+        for (long[] chunk : chunks) {
+            Near near = nears.get(key((int) chunk[0], (int) chunk[1]));
+            long cost = near == null || !near.ready ? estimate : near.bytes;
+            long limit = fits < detailLimit ? MemoryBudget.NEAR_BYTES : MemoryBudget.NEAR_BYTES * 9 / 10;
+            if (fits >= MAX_NEAR || bytes + cost > limit) {
+                break;
+            }
+            bytes += cost;
+            fits++;
+        }
+        if (fits < chunks.size() && fits < detailLimit) {
+            detailLimit = fits;
+        } else if (fits > detailLimit) {
+            detailLimit = Math.min(fits, detailLimit + 16);
+        }
+        nearInSight2 = fits == 0 ? 0 : chunks.get(Math.min(fits, detailLimit) - 1)[2];
         // By little tile (4x4 chunks): block by block if all its chunks in sight are, else from afar.
         Map<Long, List<long[]>> groups = new LinkedHashMap<>();
         for (int i = 0; i < chunks.size(); i++) {
             long[] c = chunks.get(i);
             groups.computeIfAbsent(key((int) c[0] >> 2, (int) c[1] >> 2), k -> new ArrayList<>())
-                .add(new long[] { c[0], c[1], c[2], i < MAX_NEAR ? 1 : 0 });
+                .add(new long[] { c[0], c[1], c[2], i < detailLimit ? 1 : 0 });
         }
         for (Map.Entry<Long, List<long[]>> group : groups.entrySet()) {
             boolean all = true;
@@ -1585,7 +1605,6 @@ public final class FreeView {
             } else if (tile != null && !eligible) {
                 tile.lastFrame = frame;
                 f.tiles.add(tile);
-                pending = true;
             } else if (tile != null) {
                 // The chunks ready block by block, the others as their own part of the tile meanwhile: never the
                 // whole tile over chunks already drawn (they would turn to cubes and lose their models).

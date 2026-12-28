@@ -305,6 +305,7 @@ public final class AllBlocksTest {
 
     private final List<Shot> shots = new ArrayList<>();
     private int shotIndex = -1, shotFrames, settledFrames, ingameWait;
+    private int ingameNeed = 20, ingameStuck, ingameReady, ingameFrames, settleReady;
     private boolean snapPending, nightNow;
     private String lastArea;
 

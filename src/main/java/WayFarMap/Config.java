@@ -93,50 +93,47 @@ public class Config {
     public static final int CAVE_SOLID_BLACK = 0, CAVE_SOLID_CUT = 1, CAVE_SOLID_GRAY = 2;
     public static final int DISPLAY_BLOCKS = 0, DISPLAY_BIOMES = 1, DISPLAY_TOPO = 2;
 
-    public static boolean minimapEnabled = true;
-    public static int minimapSize = 100;
+public static final BoolOption minimapEnabled;
+public static final IntOption minimapSize;
     /**
      * Where the minimap is: 0 puts it at the left (top) edge of the screen, 1 at the right (bottom) one, in between
      * anywhere on the way. Kept as a share of the free room, so it stays on screen at any window size.
      */
     public static double minimapX = 1.0, minimapY = 0.0;
-    public static int minimapZoom = 3;
-    public static boolean minimapShowCoordinates = true;
-    public static boolean minimapShowBiome = true;
+public static final ChoiceOption minimapZoom;
+public static final BoolOption minimapShowCoordinates;
+public static final BoolOption minimapShowBiome;
     public static final int SHAPE_SQUARE = 0, SHAPE_ROUND = 1, SHAPE_DIORAMA = 2;
-    public static int minimapShape = SHAPE_SQUARE;
+public static final ChoiceOption minimapShape;
     /** Resolution limit of the HUD cutout only. Level 1 = 16 pixels per block. */
-    public static int minimapDioramaQuality = 1;
+public static final IntOption minimapDioramaQuality;
     /** Model size for mobs on the 3D minimap, in percent. Players have their own scale. */
-    public static int minimapDioramaMobScale = 65;
+public static final IntOption minimapDioramaMobScale;
     /** Turn the minimap with the player, so the view direction is always up. */
-    public static boolean minimapRotate = false;
+public static final BoolOption minimapRotate;
     /** N, E, S and W on the edge of the minimap. */
-    public static boolean minimapCompass = true;
+public static final BoolOption minimapCompass;
     /** Size of the compass letters, of the text under the minimap (1 = the game's font), and its room from the map. */
-    public static double minimapCompassScale = 1.0, minimapTextScale = 1.0;
+public static final DoubleOption minimapCompassScale, minimapTextScale;
     /** Names of other players and teammates under their heads on the minimap. */
-    public static boolean minimapPlayerNames = true;
-    public static int minimapTextGap = 3;
+public static final BoolOption minimapPlayerNames;
+public static final IntOption minimapTextGap;
     /** Frame around the minimap, and the color of its line (RGB). */
-    public static boolean minimapFrame = true;
+public static final BoolOption minimapFrame;
     public static final int MINIMAP_FRAME_COLOR = 0x2A313B;
-    public static int minimapFrameColor = MINIMAP_FRAME_COLOR;
+public static final ColorOption minimapFrameColor;
     /** How opaque the minimap's frame is, in percent, and how thick its colored line is, in pixels. */
-    public static int minimapFrameOpacity = 100, minimapFrameWidth = 1;
+public static final IntOption minimapFrameOpacity, minimapFrameWidth;
     /** The minimap's own settings; each group is used only while its switch is on, else the world map's are. */
-    public static boolean minimapOwnView, minimapOwnLayers, minimapOwnGrid, minimapOwnMobs;
+public static final BoolOption minimapOwnView, minimapOwnLayers, minimapOwnGrid, minimapOwnMobs;
     public static final int MINIMAP_VIEW_FLAT = 0, MINIMAP_VIEW_BARE = 1, MINIMAP_VIEW_TOPO = 2,
         MINIMAP_VIEW_BIOMES = 3;
-    public static int minimapView = MINIMAP_VIEW_FLAT, minimapLightMode = LIGHT_AUTO;
-    public static boolean minimapOreVeins = true, minimapUndergroundFluids, minimapClaims, minimapPowerfails = true,
-        minimapThaumcraftNodes = true, minimapWireless = true, minimapChargers = true, minimapDrones = true,
-        minimapGuards = true, minimapOpisTimes, minimapOpisLoaded, minimapFlight = true, minimapPollution;
-    public static boolean minimapChunkGrid;
-    public static boolean minimapPlayers = true, minimapHostileMobs = true, minimapPassiveMobs = true,
-        minimapAmbientMobs = true, minimapOtherEntities = true, minimapPets = true;
+public static final ChoiceOption minimapView, minimapLightMode;
+public static final BoolOption minimapOreVeins, minimapUndergroundFluids, minimapClaims, minimapPowerfails, minimapThaumcraftNodes, minimapWireless, minimapChargers, minimapDrones, minimapGuards, minimapOpisTimes, minimapOpisLoaded, minimapFlight, minimapPollution;
+public static final BoolOption minimapChunkGrid;
+public static final BoolOption minimapPlayers, minimapHostileMobs, minimapPassiveMobs, minimapAmbientMobs, minimapOtherEntities, minimapPets;
     /** Items lying on the ground on the minimap (with its own players and mobs). */
-    public static boolean minimapItems;
+public static final BoolOption minimapItems;
     /** The player's marker on the world map and the minimap: its look, size (percent), color and outline. */
     public static final int MARKER_ARROW = 0, MARKER_TRIANGLE = 1, MARKER_CHEVRON = 2, MARKER_KITE = 3,
         MARKER_CIRCLE = 4, MARKER_DOT = 5;
@@ -409,334 +406,81 @@ public class Config {
         String c = CATEGORY_MINIMAP;
         group("general");
         parent(null);
-        bool(c, "enabled", "Show the minimap on the HUD.", true, () -> minimapEnabled, v -> minimapEnabled = v);
+        minimapEnabled = bool(c, "enabled", "Show the minimap on the HUD.", true);
         parent("enabled");
         add(new PositionOption(c, "position", 1.0, 0.0));
-        integer(c, "size", "Minimap size in GUI pixels.", 100, 48, 256, 4, () -> minimapSize, v -> minimapSize = v);
+        minimapSize = integer(c, "size", "Minimap size in GUI pixels.", 100, 48, 256, 4);
         group("mapView");
         parent("enabled");
-        choice(
-            c,
-            "shape",
-            "Minimap shape: 0 = square, 1 = round, 2 = local 3D diorama.",
-            SHAPE_SQUARE,
-            new String[] { "square", "round", "diorama" },
-            () -> minimapShape,
-            v -> minimapShape = v);
-        integer(
-            c,
-            "dioramaQuality",
-            "Diorama rendering detail: 0 = 8, 1 = 16, 2 = 32, 3 = 64 pixels per block at most.",
-            1,
-            0,
-            ISO_QUALITY_MAX,
-            1,
-            () -> minimapDioramaQuality,
-            v -> minimapDioramaQuality = v);
-        integer(
-            c,
-            "dioramaMobScale",
-            "Size of mob models in the 3D minimap, as a percentage of their original size.",
-            65,
-            30,
-            150,
-            5,
-            () -> minimapDioramaMobScale,
-            v -> minimapDioramaMobScale = v);
-        choice(
-            c,
-            "zoomLevel",
-            "Minimap zoom level index (0 = farthest: 1 pixel for 8 blocks).",
-            3,
-            new String[] { "z8", "z4", "z0", "z1", "z2", "z3" },
-            () -> minimapZoom,
-            v -> minimapZoom = v);
-        bool(
-            c,
-            "rotate",
-            "Turn the minimap with the player so the view direction is always up.",
-            false,
-            () -> minimapRotate,
-            v -> minimapRotate = v);
+        minimapShape = choice(c, "shape", "Minimap shape: 0 = square, 1 = round, 2 = local 3D diorama.", SHAPE_SQUARE, new String[] { "square", "round", "diorama" });
+        minimapDioramaQuality = integer(c, "dioramaQuality", "Diorama rendering detail: 0 = 8, 1 = 16, 2 = 32, 3 = 64 pixels per block at most.", 1, 0, ISO_QUALITY_MAX, 1);
+        minimapDioramaMobScale = integer(c, "dioramaMobScale", "Size of mob models in the 3D minimap, as a percentage of their original size.", 65, 30, 150, 5);
+        minimapZoom = choice(c, "zoomLevel", "Minimap zoom level index (0 = farthest: 1 pixel for 8 blocks).", 3, new String[] { "z8", "z4", "z0", "z1", "z2", "z3" });
+        minimapRotate = bool(c, "rotate", "Turn the minimap with the player so the view direction is always up.", false);
         group("compass");
         parent("enabled");
-        bool(
-            c,
-            "compass",
-            "Show N, E, S and W on the edge of the minimap.",
-            true,
-            () -> minimapCompass,
-            v -> minimapCompass = v);
+        minimapCompass = bool(c, "compass", "Show N, E, S and W on the edge of the minimap.", true);
         parent("compass");
-        decimal(
-            c,
-            "compassScale",
-            "Size of the N, E, S and W letters: 1.0 = the game's font.",
-            1.0,
-            0.5,
-            3.0,
-            0.1,
-            () -> minimapCompassScale,
-            v -> minimapCompassScale = v);
+        minimapCompassScale = decimal(c, "compassScale", "Size of the N, E, S and W letters: 1.0 = the game's font.", 1.0, 0.5, 3.0, 0.1);
         group("frame");
         parent("enabled");
-        bool(c, "frame", "Draw a frame around the minimap.", true, () -> minimapFrame, v -> minimapFrame = v);
+        minimapFrame = bool(c, "frame", "Draw a frame around the minimap.", true);
         parent("frame");
-        color(
-            c,
-            "frameColor",
-            "Color of the minimap frame, as #RRGGBB.",
-            MINIMAP_FRAME_COLOR,
-            () -> minimapFrameColor,
-            v -> minimapFrameColor = v);
-        integer(
-            c,
-            "frameOpacity",
-            "How opaque the minimap frame is, in percent: lower lets the world show through it.",
-            100,
-            0,
-            100,
-            5,
-            () -> minimapFrameOpacity,
-            v -> minimapFrameOpacity = v);
-        integer(
-            c,
-            "frameWidth",
-            "Thickness of the minimap frame's colored line, in pixels.",
-            1,
-            1,
-            3,
-            1,
-            () -> minimapFrameWidth,
-            v -> minimapFrameWidth = v);
+        minimapFrameColor = color(c, "frameColor", "Color of the minimap frame, as #RRGGBB.", MINIMAP_FRAME_COLOR);
+        minimapFrameOpacity = integer(c, "frameOpacity", "How opaque the minimap frame is, in percent: lower lets the world show through it.", 100, 0, 100, 5);
+        minimapFrameWidth = integer(c, "frameWidth", "Thickness of the minimap frame's colored line, in pixels.", 1, 1, 3, 1);
         group("info");
         parent("enabled");
-        bool(
-            c,
-            "showCoordinates",
-            "Show coordinates under the minimap.",
-            true,
-            () -> minimapShowCoordinates,
-            v -> minimapShowCoordinates = v);
-        bool(
-            c,
-            "showBiome",
-            "Show the current biome under the minimap.",
-            true,
-            () -> minimapShowBiome,
-            v -> minimapShowBiome = v);
-        bool(
-            c,
-            "playerNames",
-            "Names of other players and teammates under their heads on the minimap.",
-            true,
-            () -> minimapPlayerNames,
-            v -> minimapPlayerNames = v);
+        minimapShowCoordinates = bool(c, "showCoordinates", "Show coordinates under the minimap.", true);
+        minimapShowBiome = bool(c, "showBiome", "Show the current biome under the minimap.", true);
+        minimapPlayerNames = bool(c, "playerNames", "Names of other players and teammates under their heads on the minimap.", true);
         // Only while there is text under the minimap.
-        when(() -> minimapShowCoordinates || minimapShowBiome);
-        decimal(
-            c,
-            "textScale",
-            "Size of the coordinates and the biome under the minimap: 1.0 = the game's font.",
-            1.0,
-            0.5,
-            2.0,
-            0.25,
-            () -> minimapTextScale,
-            v -> minimapTextScale = v);
-        integer(
-            c,
-            "textGap",
-            "Room between the minimap and the text under it, in pixels.",
-            3,
-            0,
-            16,
-            1,
-            () -> minimapTextGap,
-            v -> minimapTextGap = v);
+        when(() -> minimapShowCoordinates.get() || minimapShowBiome.get());
+        minimapTextScale = decimal(c, "textScale", "Size of the coordinates and the biome under the minimap: 1.0 = the game's font.", 1.0, 0.5, 2.0, 0.25);
+        minimapTextGap = integer(c, "textGap", "Room between the minimap and the text under it, in pixels.", 3, 0, 16, 1);
 
         group("ownView");
         parent("enabled");
-        bool(
-            c,
-            "ownView",
-            "The minimap has its own map view instead of the world map's.",
-            false,
-            () -> minimapOwnView,
-            v -> minimapOwnView = v);
+        minimapOwnView = bool(c, "ownView", "The minimap has its own map view instead of the world map's.", false);
         parent("ownView");
-        choice(
-            c,
-            "view",
-            "Minimap view: 0 = 2D, 1 = 2D without plants (also hides diorama plants), 2 = topography, 3 = biomes.",
-            MINIMAP_VIEW_FLAT,
-            new String[] { "flat", "bare", "topo", "biomes" },
-            () -> minimapView,
-            v -> minimapView = v);
-        choice(
-            c,
-            "light",
-            "Minimap lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.",
-            LIGHT_AUTO,
-            new String[] { "auto", "day", "night" },
-            () -> minimapLightMode,
-            v -> minimapLightMode = v);
+        minimapView = choice(c, "view", "Minimap view: 0 = 2D, 1 = 2D without plants (also hides diorama plants), 2 = topography, 3 = biomes.", MINIMAP_VIEW_FLAT, new String[] { "flat", "bare", "topo", "biomes" });
+        minimapLightMode = choice(c, "light", "Minimap lighting: 0 = follow the day/night cycle, 1 = always day, 2 = always night.", LIGHT_AUTO, new String[] { "auto", "day", "night" });
         tab(TAB_MOD_LAYERS);
         group("ownLayers");
         parent("enabled");
-        bool(
-            c,
-            "ownLayers",
-            "The minimap has its own choice of mod layers instead of the world map's.",
-            false,
-            () -> minimapOwnLayers,
-            v -> minimapOwnLayers = v);
+        minimapOwnLayers = bool(c, "ownLayers", "The minimap has its own choice of mod layers instead of the world map's.", false);
         parent("ownLayers");
-        bool(c, "layerOreVeins", "Ore veins on the minimap.", true, () -> minimapOreVeins, v -> {
-            minimapOreVeins = v;
-            // One at a time, as on the world map.
-            if (v) minimapUndergroundFluids = false;
-        });
-        bool(
-            c,
-            "layerUndergroundFluids",
-            "Underground fluids on the minimap.",
-            false,
-            () -> minimapUndergroundFluids,
-            v -> {
-                minimapUndergroundFluids = v;
-                if (v) minimapOreVeins = false;
-            });
-        bool(c, "layerClaims", "Chunk claims on the minimap.", false, () -> minimapClaims, v -> minimapClaims = v);
-        bool(
-            c,
-            "layerPowerfails",
-            "GregTech power failures on the minimap.",
-            true,
-            () -> minimapPowerfails,
-            v -> minimapPowerfails = v);
-        bool(
-            c,
-            "layerThaumcraftNodes",
-            "Thaumcraft nodes on the minimap.",
-            true,
-            () -> minimapThaumcraftNodes,
-            v -> minimapThaumcraftNodes = v);
-        bool(
-            c,
-            "layerWireless",
-            "AE2 wireless access point coverage on the minimap.",
-            true,
-            () -> minimapWireless,
-            v -> minimapWireless = v);
-        bool(
-            c,
-            "layerChargers",
-            "GregTech and EnderIO wireless chargers on the minimap.",
-            true,
-            () -> minimapChargers,
-            v -> minimapChargers = v);
-        bool(
-            c,
-            "layerDrones",
-            "GregTech drone centres on the minimap.",
-            true,
-            () -> minimapDrones,
-            v -> minimapDrones = v);
-        bool(
-            c,
-            "layerGuards",
-            "Monster Repellators, Magnum Torches and Chandeliers on the minimap.",
-            true,
-            () -> minimapGuards,
-            v -> minimapGuards = v);
-        bool(
-            c,
-            "layerPollution",
-            "GregTech pollution of the chunks on the minimap.",
-            false,
-            () -> minimapPollution,
-            v -> minimapPollution = v);
-        bool(
-            c,
-            "layerOpisTimes",
-            "Opis chunk update times on the minimap.",
-            false,
-            () -> minimapOpisTimes,
-            v -> minimapOpisTimes = v);
-        bool(
-            c,
-            "layerOpisLoaded",
-            "Opis loaded chunks on the minimap.",
-            false,
-            () -> minimapOpisLoaded,
-            v -> minimapOpisLoaded = v);
-        bool(
-            c,
-            "layerFlight",
-            "MagLev Pylons and Thaumostatic Spires on the minimap.",
-            true,
-            () -> minimapFlight,
-            v -> minimapFlight = v);
+        minimapOreVeins = bool(c, "layerOreVeins", "Ore veins on the minimap.", true);
+        minimapUndergroundFluids = bool(c, "layerUndergroundFluids", "Underground fluids on the minimap.", false);
+        minimapUndergroundFluids.exclude(minimapOreVeins);
+        minimapClaims = bool(c, "layerClaims", "Chunk claims on the minimap.", false);
+        minimapPowerfails = bool(c, "layerPowerfails", "GregTech power failures on the minimap.", true);
+        minimapThaumcraftNodes = bool(c, "layerThaumcraftNodes", "Thaumcraft nodes on the minimap.", true);
+        minimapWireless = bool(c, "layerWireless", "AE2 wireless access point coverage on the minimap.", true);
+        minimapChargers = bool(c, "layerChargers", "GregTech and EnderIO wireless chargers on the minimap.", true);
+        minimapDrones = bool(c, "layerDrones", "GregTech drone centres on the minimap.", true);
+        minimapGuards = bool(c, "layerGuards", "Monster Repellators, Magnum Torches and Chandeliers on the minimap.", true);
+        minimapPollution = bool(c, "layerPollution", "GregTech pollution of the chunks on the minimap.", false);
+        minimapOpisTimes = bool(c, "layerOpisTimes", "Opis chunk update times on the minimap.", false);
+        minimapOpisLoaded = bool(c, "layerOpisLoaded", "Opis loaded chunks on the minimap.", false);
+        minimapFlight = bool(c, "layerFlight", "MagLev Pylons and Thaumostatic Spires on the minimap.", true);
         tab(null);
         group("ownGrid");
         parent("enabled");
-        bool(
-            c,
-            "ownGrid",
-            "The minimap has its own chunk grid switch instead of the world map's.",
-            false,
-            () -> minimapOwnGrid,
-            v -> minimapOwnGrid = v);
+        minimapOwnGrid = bool(c, "ownGrid", "The minimap has its own chunk grid switch instead of the world map's.", false);
         parent("ownGrid");
-        bool(c, "grid", "Chunk borders on the minimap.", false, () -> minimapChunkGrid, v -> minimapChunkGrid = v);
+        minimapChunkGrid = bool(c, "grid", "Chunk borders on the minimap.", false);
         group("ownMobs");
         parent("enabled");
-        bool(
-            c,
-            "ownMobs",
-            "The minimap has its own choice of players and mobs instead of the world map's.",
-            false,
-            () -> minimapOwnMobs,
-            v -> minimapOwnMobs = v);
+        minimapOwnMobs = bool(c, "ownMobs", "The minimap has its own choice of players and mobs instead of the world map's.", false);
         parent("ownMobs");
-        bool(c, "mobsPlayers", "Other players on the minimap.", true, () -> minimapPlayers, v -> minimapPlayers = v);
-        bool(
-            c,
-            "mobsHostile",
-            "Hostile mobs on the minimap.",
-            true,
-            () -> minimapHostileMobs,
-            v -> minimapHostileMobs = v);
-        bool(
-            c,
-            "mobsPassive",
-            "Neutral mobs on the minimap.",
-            true,
-            () -> minimapPassiveMobs,
-            v -> minimapPassiveMobs = v);
-        bool(
-            c,
-            "mobsAmbient",
-            "Ambient mobs on the minimap.",
-            true,
-            () -> minimapAmbientMobs,
-            v -> minimapAmbientMobs = v);
-        bool(
-            c,
-            "mobsFriendly",
-            "Friendly mobs on the minimap.",
-            true,
-            () -> minimapOtherEntities,
-            v -> minimapOtherEntities = v);
-        bool(c, "mobsPets", "Tamed mobs on the minimap.", true, () -> minimapPets, v -> minimapPets = v);
-        bool(
-            c,
-            "mobsItems",
-            "Items lying on the ground on the minimap.",
-            false,
-            () -> minimapItems,
-            v -> minimapItems = v);
+        minimapPlayers = bool(c, "mobsPlayers", "Other players on the minimap.", true);
+        minimapHostileMobs = bool(c, "mobsHostile", "Hostile mobs on the minimap.", true);
+        minimapPassiveMobs = bool(c, "mobsPassive", "Neutral mobs on the minimap.", true);
+        minimapAmbientMobs = bool(c, "mobsAmbient", "Ambient mobs on the minimap.", true);
+        minimapOtherEntities = bool(c, "mobsFriendly", "Friendly mobs on the minimap.", true);
+        minimapPets = bool(c, "mobsPets", "Tamed mobs on the minimap.", true);
+        minimapItems = bool(c, "mobsItems", "Items lying on the ground on the minimap.", false);
         c = CATEGORY_MAP;
         tab(TAB_MAP);
         group("language");
@@ -762,8 +506,7 @@ public class Config {
             new String[] { "graphite", "forest", "nether", "ocean", "end", "desert", "snow", "vanilla" },
             () -> uiTheme,
             v -> uiTheme = v);
-        add(
-            new StringOption(
+        add(new StringOption(
                 c,
                 "themeName",
                 "Name of the chosen theme: a built-in one (graphite, forest, nether, ocean, end, desert, snow, "
@@ -1688,8 +1431,7 @@ public class Config {
             true,
             () -> itemHideJunk,
             v -> itemHideJunk = v);
-        add(
-            new StringOption(
+        add(new StringOption(
                 c,
                 "itemJunk",
                 "Items the item radar leaves out while itemHideJunk is on: registry names (modid:name), optionally "
@@ -2217,12 +1959,12 @@ public class Config {
     }
 
     public static void setMinimapZoom(int zoom) {
-        minimapZoom = Math.max(0, Math.min(MINIMAP_ZOOMS.length - 1, zoom));
+        minimapZoom.set(Math.max(0, Math.min(MINIMAP_ZOOMS.length - 1, zoom)));
         save();
     }
 
     public static void setMinimapEnabled(boolean enabled) {
-        minimapEnabled = enabled;
+        minimapEnabled.set(enabled);
         save();
     }
 
@@ -2389,15 +2131,15 @@ public class Config {
     // What a map shows: the minimap's own settings where it has them, else the world map's.
 
     public static int displayMode(boolean minimap) {
-        if (!minimap || !minimapOwnView) {
+        if (!minimap || !minimapOwnView.get()) {
             return mapDisplayMode;
         }
-        return minimapView == MINIMAP_VIEW_BIOMES ? DISPLAY_BIOMES
-            : minimapView == MINIMAP_VIEW_TOPO ? DISPLAY_TOPO : DISPLAY_BLOCKS;
+        return minimapView.get() == MINIMAP_VIEW_BIOMES ? DISPLAY_BIOMES
+            : minimapView.get() == MINIMAP_VIEW_TOPO ? DISPLAY_TOPO : DISPLAY_BLOCKS;
     }
 
     public static boolean showPlants(boolean minimap) {
-        return minimap && minimapOwnView ? minimapView != MINIMAP_VIEW_BARE : showPlants;
+        return minimap && minimapOwnView.get() ? minimapView.get() != MINIMAP_VIEW_BARE : showPlants;
     }
 
     public static int lightMode(boolean minimap) {
@@ -2405,142 +2147,142 @@ public class Config {
             // The biome map shows the biomes' own colors: no night over them, nor dark caves or Nether.
             return LIGHT_DAY;
         }
-        return minimap && minimapOwnView ? minimapLightMode : mapLightMode;
+        return minimap && minimapOwnView.get() ? minimapLightMode.get() : mapLightMode;
     }
 
     public static boolean chunkGrid(boolean minimap) {
-        return minimap && minimapOwnGrid ? minimapChunkGrid : chunkGrid;
+        return minimap && minimapOwnGrid.get() ? minimapChunkGrid.get() : chunkGrid;
     }
 
     public static boolean oreVeins(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapOreVeins : showOreVeins;
+        return minimap && minimapOwnLayers.get() ? minimapOreVeins.get() : showOreVeins;
     }
 
     public static boolean undergroundFluids(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapUndergroundFluids : showUndergroundFluids;
+        return minimap && minimapOwnLayers.get() ? minimapUndergroundFluids.get() : showUndergroundFluids;
     }
 
     public static boolean claims(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapClaims : showClaims;
+        return minimap && minimapOwnLayers.get() ? minimapClaims.get() : showClaims;
     }
 
     public static boolean powerfails(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapPowerfails : showPowerfails;
+        return minimap && minimapOwnLayers.get() ? minimapPowerfails.get() : showPowerfails;
     }
 
     public static boolean thaumcraftNodes(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapThaumcraftNodes : showThaumcraftNodes;
+        return minimap && minimapOwnLayers.get() ? minimapThaumcraftNodes.get() : showThaumcraftNodes;
     }
 
     public static boolean drones(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapDrones : showDrones;
+        return minimap && minimapOwnLayers.get() ? minimapDrones.get() : showDrones;
     }
 
     public static boolean guards(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapGuards : showGuards;
+        return minimap && minimapOwnLayers.get() ? minimapGuards.get() : showGuards;
     }
 
     public static boolean pollution(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapPollution : showPollution;
+        return minimap && minimapOwnLayers.get() ? minimapPollution.get() : showPollution;
     }
 
     public static boolean opisTimes(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapOpisTimes : showOpisTimes;
+        return minimap && minimapOwnLayers.get() ? minimapOpisTimes.get() : showOpisTimes;
     }
 
     public static boolean opisLoaded(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapOpisLoaded : showOpisLoaded;
+        return minimap && minimapOwnLayers.get() ? minimapOpisLoaded.get() : showOpisLoaded;
     }
 
     public static boolean flight(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapFlight : showFlight;
+        return minimap && minimapOwnLayers.get() ? minimapFlight.get() : showFlight;
     }
 
     public static boolean chargers(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapChargers : showChargers;
+        return minimap && minimapOwnLayers.get() ? minimapChargers.get() : showChargers;
     }
 
     public static boolean wireless(boolean minimap) {
-        return minimap && minimapOwnLayers ? minimapWireless : showWireless;
+        return minimap && minimapOwnLayers.get() ? minimapWireless.get() : showWireless;
     }
 
     public static boolean otherPlayers(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapPlayers : showOtherPlayers;
+        return minimap && minimapOwnMobs.get() ? minimapPlayers.get() : showOtherPlayers;
     }
 
     public static boolean hostileMobs(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapHostileMobs : showHostileMobs;
+        return minimap && minimapOwnMobs.get() ? minimapHostileMobs.get() : showHostileMobs;
     }
 
     public static boolean passiveMobs(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapPassiveMobs : showPassiveMobs;
+        return minimap && minimapOwnMobs.get() ? minimapPassiveMobs.get() : showPassiveMobs;
     }
 
     public static boolean ambientMobs(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapAmbientMobs : showAmbientMobs;
+        return minimap && minimapOwnMobs.get() ? minimapAmbientMobs.get() : showAmbientMobs;
     }
 
     public static boolean otherEntities(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapOtherEntities : showOtherEntities;
+        return minimap && minimapOwnMobs.get() ? minimapOtherEntities.get() : showOtherEntities;
     }
 
     public static boolean pets(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapPets : showPets;
+        return minimap && minimapOwnMobs.get() ? minimapPets.get() : showPets;
     }
 
     /** Whether the item radar is on for this map. */
     public static boolean items(boolean minimap) {
-        return minimap && minimapOwnMobs ? minimapItems : showItems;
+        return minimap && minimapOwnMobs.get() ? minimapItems.get() : showItems;
     }
 
     // The minimap's keys: a group that was following the world map starts its own settings from what is shown now.
 
     public static void ownMinimapView() {
-        if (!minimapOwnView) {
-            minimapView = mapDisplayMode == DISPLAY_BIOMES ? MINIMAP_VIEW_BIOMES
+        if (!minimapOwnView.get()) {
+            minimapView.set(mapDisplayMode == DISPLAY_BIOMES ? MINIMAP_VIEW_BIOMES
                 : mapDisplayMode == DISPLAY_TOPO ? MINIMAP_VIEW_TOPO
-                    : showPlants ? MINIMAP_VIEW_FLAT : MINIMAP_VIEW_BARE;
-            minimapLightMode = mapLightMode;
-            minimapOwnView = true;
+                    : showPlants ? MINIMAP_VIEW_FLAT : MINIMAP_VIEW_BARE);
+            minimapLightMode.set(mapLightMode);
+            minimapOwnView.set(true);
         }
     }
 
     public static void ownMinimapLayers() {
-        if (!minimapOwnLayers) {
-            minimapOreVeins = showOreVeins;
-            minimapUndergroundFluids = showUndergroundFluids;
-            minimapClaims = showClaims;
-            minimapPowerfails = showPowerfails;
-            minimapThaumcraftNodes = showThaumcraftNodes;
-            minimapWireless = showWireless;
-            minimapChargers = showChargers;
-            minimapDrones = showDrones;
-            minimapGuards = showGuards;
-            minimapPollution = showPollution;
-            minimapOpisTimes = showOpisTimes;
-            minimapOpisLoaded = showOpisLoaded;
-            minimapFlight = showFlight;
-            minimapOwnLayers = true;
+        if (!minimapOwnLayers.get()) {
+            minimapOreVeins.set(showOreVeins);
+            minimapUndergroundFluids.set(showUndergroundFluids);
+            minimapClaims.set(showClaims);
+            minimapPowerfails.set(showPowerfails);
+            minimapThaumcraftNodes.set(showThaumcraftNodes);
+            minimapWireless.set(showWireless);
+            minimapChargers.set(showChargers);
+            minimapDrones.set(showDrones);
+            minimapGuards.set(showGuards);
+            minimapPollution.set(showPollution);
+            minimapOpisTimes.set(showOpisTimes);
+            minimapOpisLoaded.set(showOpisLoaded);
+            minimapFlight.set(showFlight);
+            minimapOwnLayers.set(true);
         }
     }
 
     public static void ownMinimapGrid() {
-        if (!minimapOwnGrid) {
-            minimapChunkGrid = chunkGrid;
-            minimapOwnGrid = true;
+        if (!minimapOwnGrid.get()) {
+            minimapChunkGrid.set(chunkGrid);
+            minimapOwnGrid.set(true);
         }
     }
 
     public static void ownMinimapMobs() {
-        if (!minimapOwnMobs) {
-            minimapPlayers = showOtherPlayers;
-            minimapHostileMobs = showHostileMobs;
-            minimapPassiveMobs = showPassiveMobs;
-            minimapAmbientMobs = showAmbientMobs;
-            minimapOtherEntities = showOtherEntities;
-            minimapPets = showPets;
-            minimapItems = showItems;
-            minimapOwnMobs = true;
+        if (!minimapOwnMobs.get()) {
+            minimapPlayers.set(showOtherPlayers);
+            minimapHostileMobs.set(showHostileMobs);
+            minimapPassiveMobs.set(showPassiveMobs);
+            minimapAmbientMobs.set(showAmbientMobs);
+            minimapOtherEntities.set(showOtherEntities);
+            minimapPets.set(showPets);
+            minimapItems.set(showItems);
+            minimapOwnMobs.set(true);
         }
     }
 
@@ -2662,6 +2404,13 @@ public class Config {
     public static class BoolOption extends Option {
 
         public final boolean defaultValue;
+        private boolean value;
+        private BoolOption exclusive;
+
+        private void exclude(BoolOption other) {
+            exclusive = other;
+            other.exclusive = this;
+        }
         private final Supplier<Boolean> getter;
         private final Consumer<Boolean> setter;
 
@@ -2669,16 +2418,19 @@ public class Config {
             Consumer<Boolean> setter) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
+            this.value = defaultValue;
             this.getter = getter;
             this.setter = setter;
         }
 
         public boolean get() {
-            return getter.get();
+            return getter == null ? value : getter.get();
         }
 
         public void set(boolean value) {
-            setter.accept(value);
+            if (value && exclusive != null) exclusive.set(false);
+            if (setter == null) this.value = value;
+            else setter.accept(value);
         }
 
         @Override
@@ -2707,6 +2459,7 @@ public class Config {
         public final int defaultValue, min, step;
         /** The highest value; the theme list's grows with the themes added. */
         public int max;
+        private int value;
         private final IntSupplier getter;
         private final IntConsumer setter;
 
@@ -2714,6 +2467,7 @@ public class Config {
             IntSupplier getter, IntConsumer setter) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
+            this.value = defaultValue;
             this.min = min;
             this.max = max;
             this.step = step;
@@ -2722,11 +2476,12 @@ public class Config {
         }
 
         public int get() {
-            return getter.getAsInt();
+            return getter == null ? value : getter.getAsInt();
         }
 
         public void set(int value) {
-            setter.accept(Math.max(min, Math.min(max, value)));
+            if (setter == null) this.value = Math.max(min, Math.min(max, value));
+            else setter.accept(Math.max(min, Math.min(max, value)));
         }
 
         @Override
@@ -2766,6 +2521,7 @@ public class Config {
     public static class DoubleOption extends Option {
 
         public final double defaultValue, min, max, step;
+        private double value;
         private final DoubleSupplier getter;
         private final DoubleConsumer setter;
 
@@ -2773,6 +2529,7 @@ public class Config {
             double step, DoubleSupplier getter, DoubleConsumer setter) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
+            this.value = defaultValue;
             this.min = min;
             this.max = max;
             this.step = step;
@@ -2781,12 +2538,13 @@ public class Config {
         }
 
         public double get() {
-            return getter.getAsDouble();
+            return getter == null ? value : getter.getAsDouble();
         }
 
         public void set(double value) {
             double snapped = Math.round(value / step) * step;
-            setter.accept(Math.max(min, Math.min(max, snapped)));
+            if (setter == null) this.value = Math.max(min, Math.min(max, snapped));
+            else setter.accept(Math.max(min, Math.min(max, snapped)));
         }
 
         @Override
@@ -2817,6 +2575,7 @@ public class Config {
     public static class ColorOption extends Option {
 
         public final int defaultValue;
+        private int value;
         private final IntSupplier getter;
         private final IntConsumer setter;
 
@@ -2824,16 +2583,18 @@ public class Config {
             IntConsumer setter) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
+            this.value = defaultValue;
             this.getter = getter;
             this.setter = setter;
         }
 
         public int get() {
-            return getter.getAsInt();
+            return getter == null ? value : getter.getAsInt();
         }
 
         public void set(int rgb) {
-            setter.accept(rgb & 0xFFFFFF);
+            if (setter == null) this.value = rgb & 0xFFFFFF;
+            else setter.accept(rgb & 0xFFFFFF);
         }
 
         /** 0x2A313B -> #2A313B. */
@@ -2872,6 +2633,7 @@ public class Config {
     public static class StringOption extends Option {
 
         public final String defaultValue;
+        private String value;
         private final Supplier<String> getter;
         private final Consumer<String> setter;
 
@@ -2879,30 +2641,40 @@ public class Config {
             Consumer<String> setter) {
             super(category, key, comment);
             this.defaultValue = defaultValue;
+            this.value = defaultValue;
             this.getter = getter;
             this.setter = setter;
         }
 
+        public String get() {
+            return getter == null ? value : getter.get();
+        }
+
+        public void set(String value) {
+            if (setter == null) this.value = value;
+            else setter.accept(value);
+        }
+
         @Override
         void load(Configuration configuration) {
-            setter.accept(
+            set(
                 configuration.getString(key, category, defaultValue, comment)
                     .trim());
         }
 
         @Override
         void save(Configuration configuration) {
-            setIfChanged(configuration.get(category, key, defaultValue, comment), getter.get());
+            setIfChanged(configuration.get(category, key, defaultValue, comment), get());
         }
 
         @Override
         public void reset() {
-            setter.accept(defaultValue);
+            set(defaultValue);
         }
 
         @Override
         public boolean isDefault() {
-            return defaultValue.equals(getter.get());
+            return defaultValue.equals(get());
         }
     }
 
@@ -3019,7 +2791,7 @@ public class Config {
         }
     }
 
-    private static void add(Option option) {
+    private static <T extends Option> T add(T option) {
         option.group = currentGroup;
         if (currentTab != null) {
             option.tab = currentTab;
@@ -3027,6 +2799,28 @@ public class Config {
         option.parent = currentParent;
         option.condition = currentCondition;
         OPTIONS.add(option);
+        return option;
+    }
+
+    private static BoolOption bool(String category, String key, String comment, boolean def) {
+        return add(new BoolOption(category, key, comment, def, null, null));
+    }
+
+    private static IntOption integer(String category, String key, String comment, int def, int min, int max, int step) {
+        return add(new IntOption(category, key, comment, def, min, max, step, null, null));
+    }
+
+    private static DoubleOption decimal(String category, String key, String comment, double def, double min, double max,
+        double step) {
+        return add(new DoubleOption(category, key, comment, def, min, max, step, null, null));
+    }
+
+    private static ChoiceOption choice(String category, String key, String comment, int def, String[] values) {
+        return add(new ChoiceOption(category, key, comment, def, values, null, null));
+    }
+
+    private static ColorOption color(String category, String key, String comment, int def) {
+        return add(new ColorOption(category, key, comment, def, null, null));
     }
 
     private static void bool(String category, String key, String comment, boolean def, Supplier<Boolean> getter,

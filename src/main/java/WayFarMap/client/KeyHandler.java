@@ -178,13 +178,13 @@ public class KeyHandler {
             mc.displayGuiScreen(new GuiWorldMap());
         }
         if (TOGGLE_MINIMAP.isPressed()) {
-            Config.setMinimapEnabled(!Config.minimapEnabled);
+            Config.setMinimapEnabled(!Config.minimapEnabled.get());
         }
         if (ZOOM_IN.isPressed()) {
-            Config.setMinimapZoom(Config.minimapZoom + 1);
+            Config.setMinimapZoom(Config.minimapZoom.get() + 1);
         }
         if (ZOOM_OUT.isPressed()) {
-            Config.setMinimapZoom(Config.minimapZoom - 1);
+            Config.setMinimapZoom(Config.minimapZoom.get() - 1);
         }
         if (NEW_WAYPOINT.isPressed() && mc.thePlayer != null) {
             mc.displayGuiScreen(
@@ -338,24 +338,24 @@ public class KeyHandler {
         }
         Runnable layers = Config::ownMinimapLayers;
         if (MINIMAP_ORES.isPressed() && installed(mc, MINIMAP_ORES, Mods.isVisualProspectingLoaded())) {
-            minimapToggle(mc, MINIMAP_ORES, layers, () -> Config.minimapOreVeins, on -> {
-                Config.minimapOreVeins = on;
+            minimapToggle(mc, MINIMAP_ORES, layers, () -> Config.minimapOreVeins.get(), on -> {
+                Config.minimapOreVeins.set(on);
                 if (on) {
-                    Config.minimapUndergroundFluids = false;
+                    Config.minimapUndergroundFluids.set(false);
                 }
             });
         }
         if (MINIMAP_FLUIDS.isPressed() && installed(mc, MINIMAP_FLUIDS, Mods.isVisualProspectingLoaded())) {
-            minimapToggle(mc, MINIMAP_FLUIDS, layers, () -> Config.minimapUndergroundFluids, on -> {
-                Config.minimapUndergroundFluids = on;
+            minimapToggle(mc, MINIMAP_FLUIDS, layers, () -> Config.minimapUndergroundFluids.get(), on -> {
+                Config.minimapUndergroundFluids.set(on);
                 if (on) {
-                    Config.minimapOreVeins = false;
+                    Config.minimapOreVeins.set(false);
                 }
             });
         }
         if (MINIMAP_CLAIMS.isPressed() && installed(mc, MINIMAP_CLAIMS, Mods.isClaimsAvailable())) {
-            minimapToggle(mc, MINIMAP_CLAIMS, layers, () -> Config.minimapClaims, on -> {
-                Config.minimapClaims = on;
+            minimapToggle(mc, MINIMAP_CLAIMS, layers, () -> Config.minimapClaims.get(), on -> {
+                Config.minimapClaims.set(on);
                 if (on) {
                     ClaimsLayer.onShow();
                 }
@@ -366,38 +366,38 @@ public class KeyHandler {
                 mc,
                 MINIMAP_POWERFAILS,
                 layers,
-                () -> Config.minimapPowerfails,
-                on -> Config.minimapPowerfails = on);
+                () -> Config.minimapPowerfails.get(),
+                on -> Config.minimapPowerfails.set(on));
         }
         if (MINIMAP_NODES.isPressed() && installed(mc, MINIMAP_NODES, Mods.isThaumcraftNodesAvailable())) {
             minimapToggle(
                 mc,
                 MINIMAP_NODES,
                 layers,
-                () -> Config.minimapThaumcraftNodes,
-                on -> Config.minimapThaumcraftNodes = on);
+                () -> Config.minimapThaumcraftNodes.get(),
+                on -> Config.minimapThaumcraftNodes.set(on));
         }
         if (MINIMAP_WIRELESS.isPressed() && installed(mc, MINIMAP_WIRELESS, Mods.isAe2Loaded())) {
             minimapToggle(
                 mc,
                 MINIMAP_WIRELESS,
                 layers,
-                () -> Config.minimapWireless,
-                on -> Config.minimapWireless = on);
+                () -> Config.minimapWireless.get(),
+                on -> Config.minimapWireless.set(on));
         }
         if (MINIMAP_CHARGERS.isPressed() && installed(mc, MINIMAP_CHARGERS, Mods.isChargersAvailable())) {
             minimapToggle(
                 mc,
                 MINIMAP_CHARGERS,
                 layers,
-                () -> Config.minimapChargers,
-                on -> Config.minimapChargers = on);
+                () -> Config.minimapChargers.get(),
+                on -> Config.minimapChargers.set(on));
         }
         if (MINIMAP_DRONES.isPressed() && installed(mc, MINIMAP_DRONES, Mods.isDronesAvailable())) {
-            minimapToggle(mc, MINIMAP_DRONES, layers, () -> Config.minimapDrones, on -> Config.minimapDrones = on);
+            minimapToggle(mc, MINIMAP_DRONES, layers, () -> Config.minimapDrones.get(), on -> Config.minimapDrones.set(on));
         }
         if (MINIMAP_GUARDS.isPressed() && installed(mc, MINIMAP_GUARDS, Mods.isGuardsAvailable())) {
-            minimapToggle(mc, MINIMAP_GUARDS, layers, () -> Config.minimapGuards, on -> Config.minimapGuards = on);
+            minimapToggle(mc, MINIMAP_GUARDS, layers, () -> Config.minimapGuards.get(), on -> Config.minimapGuards.set(on));
         }
         if (MINIMAP_OPIS_TIMES.isPressed() && opisAllowed(mc, MINIMAP_OPIS_TIMES)) {
             OpisLayer.onShow();
@@ -405,8 +405,8 @@ public class KeyHandler {
                 mc,
                 MINIMAP_OPIS_TIMES,
                 layers,
-                () -> Config.minimapOpisTimes,
-                on -> Config.minimapOpisTimes = on);
+                () -> Config.minimapOpisTimes.get(),
+                on -> Config.minimapOpisTimes.set(on));
         }
         if (MINIMAP_OPIS_LOADED.isPressed() && opisAllowed(mc, MINIMAP_OPIS_LOADED)) {
             OpisLayer.onShow();
@@ -414,19 +414,19 @@ public class KeyHandler {
                 mc,
                 MINIMAP_OPIS_LOADED,
                 layers,
-                () -> Config.minimapOpisLoaded,
-                on -> Config.minimapOpisLoaded = on);
+                () -> Config.minimapOpisLoaded.get(),
+                on -> Config.minimapOpisLoaded.set(on));
         }
         if (MINIMAP_FLIGHT.isPressed() && installed(mc, MINIMAP_FLIGHT, Mods.isFlightAvailable())) {
-            minimapToggle(mc, MINIMAP_FLIGHT, layers, () -> Config.minimapFlight, on -> Config.minimapFlight = on);
+            minimapToggle(mc, MINIMAP_FLIGHT, layers, () -> Config.minimapFlight.get(), on -> Config.minimapFlight.set(on));
         }
         if (MINIMAP_CHUNK_GRID.isPressed()) {
             minimapToggle(
                 mc,
                 MINIMAP_CHUNK_GRID,
                 Config::ownMinimapGrid,
-                () -> Config.minimapChunkGrid,
-                on -> Config.minimapChunkGrid = on);
+                () -> Config.minimapChunkGrid.get(),
+                on -> Config.minimapChunkGrid.set(on));
         }
         Runnable mobs = Config::ownMinimapMobs;
         if (MINIMAP_HOSTILE_MOBS.isPressed()) {
@@ -434,58 +434,58 @@ public class KeyHandler {
                 mc,
                 MINIMAP_HOSTILE_MOBS,
                 mobs,
-                () -> Config.minimapHostileMobs,
-                on -> Config.minimapHostileMobs = on);
+                () -> Config.minimapHostileMobs.get(),
+                on -> Config.minimapHostileMobs.set(on));
         }
         if (MINIMAP_PASSIVE_MOBS.isPressed()) {
             minimapToggle(
                 mc,
                 MINIMAP_PASSIVE_MOBS,
                 mobs,
-                () -> Config.minimapPassiveMobs,
-                on -> Config.minimapPassiveMobs = on);
+                () -> Config.minimapPassiveMobs.get(),
+                on -> Config.minimapPassiveMobs.set(on));
         }
         if (MINIMAP_AMBIENT_MOBS.isPressed()) {
             minimapToggle(
                 mc,
                 MINIMAP_AMBIENT_MOBS,
                 mobs,
-                () -> Config.minimapAmbientMobs,
-                on -> Config.minimapAmbientMobs = on);
+                () -> Config.minimapAmbientMobs.get(),
+                on -> Config.minimapAmbientMobs.set(on));
         }
         if (MINIMAP_FRIENDLY_MOBS.isPressed()) {
             minimapToggle(
                 mc,
                 MINIMAP_FRIENDLY_MOBS,
                 mobs,
-                () -> Config.minimapOtherEntities,
-                on -> Config.minimapOtherEntities = on);
+                () -> Config.minimapOtherEntities.get(),
+                on -> Config.minimapOtherEntities.set(on));
         }
         if (MINIMAP_PETS.isPressed()) {
-            minimapToggle(mc, MINIMAP_PETS, mobs, () -> Config.minimapPets, on -> Config.minimapPets = on);
+            minimapToggle(mc, MINIMAP_PETS, mobs, () -> Config.minimapPets.get(), on -> Config.minimapPets.set(on));
         }
         if (MINIMAP_PLAYERS.isPressed()) {
-            minimapToggle(mc, MINIMAP_PLAYERS, mobs, () -> Config.minimapPlayers, on -> Config.minimapPlayers = on);
+            minimapToggle(mc, MINIMAP_PLAYERS, mobs, () -> Config.minimapPlayers.get(), on -> Config.minimapPlayers.set(on));
         }
         if (MINIMAP_ITEMS.isPressed()) {
-            minimapToggle(mc, MINIMAP_ITEMS, mobs, () -> Config.minimapItems, on -> Config.minimapItems = on);
+            minimapToggle(mc, MINIMAP_ITEMS, mobs, () -> Config.minimapItems.get(), on -> Config.minimapItems.set(on));
         }
         if (MINIMAP_LIGHT.isPressed()) {
             Config.ownMinimapView();
-            Config.minimapLightMode = (Config.minimapLightMode + 1) % LIGHT_MODE_KEYS.length;
+            Config.minimapLightMode.set((Config.minimapLightMode.get() + 1) % LIGHT_MODE_KEYS.length);
             Config.save();
             say(
                 mc,
                 Lang.format("key.wayfarmap.minimap_light.name") + ": "
-                    + Lang.format("wayfarmap.option.minimap.light." + LIGHT_MODE_KEYS[Config.minimapLightMode]));
+                    + Lang.format("wayfarmap.option.minimap.light." + LIGHT_MODE_KEYS[Config.minimapLightMode.get()]));
         }
     }
 
     /** {@code toggles}: pressed again, the view goes back to the 2D map. */
     private static void minimapView(Minecraft mc, KeyBinding key, int view, boolean toggles) {
         Config.ownMinimapView();
-        boolean on = !toggles || Config.minimapView != view;
-        Config.minimapView = on ? view : Config.MINIMAP_VIEW_FLAT;
+        boolean on = !toggles || Config.minimapView.get() != view;
+        Config.minimapView.set(on ? view : Config.MINIMAP_VIEW_FLAT);
         Config.save();
         tell(mc, key, toggles ? on : null);
     }

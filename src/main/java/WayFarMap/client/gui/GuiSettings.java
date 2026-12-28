@@ -1528,7 +1528,7 @@ public class GuiSettings extends ScaledScreen {
             drawMadeUpMinimap(x0, y0, x1, y1);
         }
 
-        if (!Config.minimapEnabled) {
+        if (!Config.minimapEnabled.get()) {
             Theme.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, Theme.alpha(Theme.FIELD, 0xC0));
             Theme.centered(
                 fontRendererObj,
@@ -1543,20 +1543,20 @@ public class GuiSettings extends ScaledScreen {
     /** The preview without a world: made-up land with the frame, zoom, turning, compass and text the minimap has. */
     private void drawMadeUpMinimap(int x0, int y0, int x1, int y1) {
         // Smaller than the real one, but growing with it.
-        int size = 28 + (Config.minimapSize - 48) * 28 / 208;
+        int size = 28 + (Config.minimapSize.get() - 48) * 28 / 208;
         List<String> lines = new ArrayList<>();
-        if (Config.minimapShowCoordinates) {
+        if (Config.minimapShowCoordinates.get()) {
             lines.add("128, 64, -256");
         }
-        if (Config.minimapShowBiome) {
+        if (Config.minimapShowBiome.get()) {
             lines.add("Plains");
         }
-        double textScale = Config.minimapTextScale;
+        double textScale = Config.minimapTextScale.get();
         int lineHeight = Math.max(1, (int) Math.round(10 * textScale));
-        int blockHeight = size + (lines.isEmpty() ? 0 : Config.minimapTextGap + lines.size() * lineHeight - 3);
+        int blockHeight = size + (lines.isEmpty() ? 0 : Config.minimapTextGap.get() + lines.size() * lineHeight - 3);
         int mapX = x0 + (x1 - x0) * 2 / 5 - size / 2;
         int mapY = y0 + (y1 - y0 - blockHeight) / 2;
-        if (Config.minimapShape == Config.SHAPE_DIORAMA) {
+        if (Config.minimapShape.get() == Config.SHAPE_DIORAMA) {
             // No world loaded: tilt the sample land like the real cutout.
             GL11.glPushMatrix();
             GL11.glTranslated(mapX + size / 2.0, mapY + size / 2.0, 0);
@@ -1569,7 +1569,7 @@ public class GuiSettings extends ScaledScreen {
         } else {
             drawPreviewMap(mapX, mapY, size);
         }
-        int textY = mapY + size + Config.minimapTextGap;
+        int textY = mapY + size + Config.minimapTextGap.get();
         for (String line : lines) {
             // At the size and with the room from the map the minimap has.
             GL11.glPushMatrix();
@@ -1583,27 +1583,27 @@ public class GuiSettings extends ScaledScreen {
 
     /** The preview's minimap, its top left at (x, y). */
     private void drawPreviewMap(int x, int y, int size) {
-        boolean round = Config.minimapShape == Config.SHAPE_ROUND;
+        boolean round = Config.minimapShape.get() == Config.SHAPE_ROUND;
         double half = size / 2.0;
         double centerX = x + half, centerY = y + half;
         // The frame as the minimap draws it: its line right around the map, as see-through and thick as set.
-        float opacity = Config.minimapFrameOpacity / 100f;
-        int frameColor = Math.round(255 * opacity) << 24 | Config.minimapFrameColor;
-        int line = Config.minimapFrameWidth;
+        float opacity = Config.minimapFrameOpacity.get() / 100f;
+        int frameColor = Math.round(255 * opacity) << 24 | Config.minimapFrameColor.get();
+        int line = Config.minimapFrameWidth.get();
         if (round) {
-            if (Config.minimapFrame) {
+            if (Config.minimapFrame.get()) {
                 fillRing(centerX, centerY, half, half + line, frameColor);
             }
-        } else if (Config.minimapFrame && Config.minimapShape != Config.SHAPE_DIORAMA) {
+        } else if (Config.minimapFrame.get() && Config.minimapShape.get() != Config.SHAPE_DIORAMA) {
             frameBand(x - line, y - line, x + size + line, y + size + line, line, frameColor);
         }
 
         // The player turns round slowly, so the minimap's turning shows.
         float yaw = (System.currentTimeMillis() % 12000L) * 360f / 12000f;
-        float rotation = Config.minimapRotate ? -180f - yaw : 0f;
-        int zoom = Math.max(0, Math.min(Config.MINIMAP_ZOOMS.length - 1, Config.minimapZoom));
+        float rotation = Config.minimapRotate.get() ? -180f - yaw : 0f;
+        int zoom = Math.max(0, Math.min(Config.MINIMAP_ZOOMS.length - 1, Config.minimapZoom.get()));
         // As many blocks across as the real minimap shows.
-        double blocksPerPixel = Config.minimapSize / Config.MINIMAP_ZOOMS[zoom] / size;
+        double blocksPerPixel = Config.minimapSize.get() / Config.MINIMAP_ZOOMS[zoom] / size;
         double angle = Math.toRadians(-rotation), cos = Math.cos(angle), sin = Math.sin(angle);
         for (int row = 0; row < size; row += PREVIEW_CELL) {
             int rowBottom = Math.min(size, row + PREVIEW_CELL);
@@ -1633,8 +1633,8 @@ public class GuiSettings extends ScaledScreen {
         }
 
         MapDrawer.drawPlayerArrow(centerX, centerY, yaw + rotation, 3f);
-        if (Config.minimapCompass) {
-            double letterScale = Config.minimapCompassScale;
+        if (Config.minimapCompass.get()) {
+            double letterScale = Config.minimapCompassScale.get();
             double edge = half - 5 * letterScale;
             for (int i = 0; i < COMPASS_LETTERS.length; i++) {
                 String letter = COMPASS_LETTERS[i];
@@ -1666,7 +1666,7 @@ public class GuiSettings extends ScaledScreen {
         int screenWidth = Math.max(1, hud.getScaledWidth()), screenHeight = Math.max(1, hud.getScaledHeight());
         int mapLeft = x + MinimapRenderer.left(screenWidth) * w / screenWidth;
         int mapTop = y + MinimapRenderer.top(screenHeight) * h / screenHeight;
-        int mapWidth = Math.max(3, Config.minimapSize * w / screenWidth);
+        int mapWidth = Math.max(3, Config.minimapSize.get() * w / screenWidth);
         int mapHeight = Math.max(3, MinimapRenderer.boxHeight() * h / screenHeight);
         Theme.fill(mapLeft, mapTop, mapLeft + mapWidth, mapTop + mapHeight, Theme.ACCENT_DIM);
         Theme.outline(mapLeft, mapTop, mapLeft + mapWidth, mapTop + mapHeight, Theme.ACCENT);
@@ -1906,7 +1906,7 @@ public class GuiSettings extends ScaledScreen {
             // Themes added by a resource pack or the CustomThemes folder have names of their own.
             return Theme.displayName(value);
         }
-        if (Config.minimapShape == Config.SHAPE_DIORAMA && Config.CATEGORY_MINIMAP.equals(choice.category)
+        if (Config.minimapShape.get() == Config.SHAPE_DIORAMA && Config.CATEGORY_MINIMAP.equals(choice.category)
             && "zoomLevel".equals(choice.key)) {
             return MinimapRenderer.dioramaZoomText(value);
         }

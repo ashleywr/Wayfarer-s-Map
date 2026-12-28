@@ -55,7 +55,7 @@ public class GuiMinimapPosition extends GuiScreen {
 
     /** Room the minimap can move in, across and down. */
     private int freeWidth() {
-        return Math.max(0, width - 2 * MinimapRenderer.MARGIN - Config.minimapSize);
+        return Math.max(0, width - 2 * MinimapRenderer.MARGIN - Config.minimapSize.get());
     }
 
     private int freeHeight() {
@@ -113,7 +113,7 @@ public class GuiMinimapPosition extends GuiScreen {
             }
         }
         int x = boxLeft(), y = boxTop();
-        int x1 = x + Config.minimapSize, y1 = y + MinimapRenderer.boxHeight();
+        int x1 = x + Config.minimapSize.get(), y1 = y + MinimapRenderer.boxHeight();
         if (button == 0 && Theme.inside(mouseX, mouseY, x - 2, y - 2, x1 + 2, y1)) {
             dragging = true;
             grabX = mouseX - x;
@@ -171,7 +171,7 @@ public class GuiMinimapPosition extends GuiScreen {
         // The minimap itself is drawn by the HUD under this screen; here only its outline and the hints.
         updateDrag();
         int x = boxLeft(), y = boxTop();
-        int x1 = x + Config.minimapSize, y1 = y + MinimapRenderer.boxHeight();
+        int x1 = x + Config.minimapSize.get(), y1 = y + MinimapRenderer.boxHeight();
         if (centeredX) {
             Theme.fill(width / 2, 0, width / 2 + 1, height, Theme.ACCENT_DIM);
         }
@@ -179,7 +179,7 @@ public class GuiMinimapPosition extends GuiScreen {
             int middle = MinimapRenderer.MARGIN + freeHeight() / 2 + MinimapRenderer.boxHeight() / 2;
             Theme.fill(0, middle, width, middle + 1, Theme.ACCENT_DIM);
         }
-        if (!Config.minimapEnabled) {
+        if (!Config.minimapEnabled.get()) {
             Theme.fill(x, y, x1, y1, Theme.PANEL);
         }
         boolean hovered = dragging || Theme.inside(mouseX, mouseY, x - 2, y - 2, x1 + 2, y1);

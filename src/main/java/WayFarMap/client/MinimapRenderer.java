@@ -63,17 +63,17 @@ public class MinimapRenderer {
     /** Height of the minimap with the lines of text under it. */
     public static int boxHeight() {
         // The text starts its gap under the map; the last line's height is its font's, not a whole line's.
-        return Config.minimapSize + (shownLines > 0 ? Config.minimapTextGap + shownLines * lineHeight() - 3 : 0);
+        return Config.minimapSize.get() + (shownLines > 0 ? Config.minimapTextGap.get() + shownLines * lineHeight() - 3 : 0);
     }
 
     /** Height of a line of text under the minimap, at its size. */
     private static int lineHeight() {
-        return Math.max(1, (int) Math.round(LINE_HEIGHT * Config.minimapTextScale));
+        return Math.max(1, (int) Math.round(LINE_HEIGHT * Config.minimapTextScale.get()));
     }
 
     /** Left of the minimap on a screen this wide (GUI pixels of the HUD). */
     public static int left(int screenWidth) {
-        return MARGIN + (int) Math.round(Config.minimapX * Math.max(0, screenWidth - 2 * MARGIN - Config.minimapSize));
+        return MARGIN + (int) Math.round(Config.minimapX * Math.max(0, screenWidth - 2 * MARGIN - Config.minimapSize.get()));
     }
 
     /** Top of the minimap on a screen this high. */
@@ -87,7 +87,7 @@ public class MinimapRenderer {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerList(RenderGameOverlayEvent.Pre event) {
-        if (event.type != RenderGameOverlayEvent.ElementType.PLAYER_LIST || !Config.minimapEnabled) {
+        if (event.type != RenderGameOverlayEvent.ElementType.PLAYER_LIST || !Config.minimapEnabled.get()) {
             return;
         }
         // The HUD is in another state here than at its end (blend on, alpha test off): the minimap gets the state it
@@ -115,7 +115,7 @@ public class MinimapRenderer {
             drawnUnderPlayerList = false;
             return;
         }
-        if (!Config.minimapEnabled) {
+        if (!Config.minimapEnabled.get()) {
             return;
         }
         long perf = Perf.start();
@@ -165,18 +165,18 @@ public class MinimapRenderer {
         }
         List<String> lines = lines(mc);
         shownLines = lines.size();
-        int size = Config.minimapSize;
-        int frame = Config.minimapFrame && Config.minimapShape != Config.SHAPE_DIORAMA ? Config.minimapFrameWidth : 0;
+        int size = Config.minimapSize.get();
+        int frame = Config.minimapFrame.get() && Config.minimapShape.get() != Config.SHAPE_DIORAMA ? Config.minimapFrameWidth.get() : 0;
         double textWidth = 0;
         for (String line : lines) {
-            textWidth = Math.max(textWidth, mc.fontRenderer.getStringWidth(line) * Config.minimapTextScale);
+            textWidth = Math.max(textWidth, mc.fontRenderer.getStringWidth(line) * Config.minimapTextScale.get());
         }
         int screenFactor = ScaledScreen.currentFactor();
         int hudFactor = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
         double real = hudFactor / (double) screenFactor;
         // The text at its size on the screen; smaller only when it is wider than the box, or would leave the map
         // less than half of its height.
-        double textHeight = lines.isEmpty() ? 0 : Config.minimapTextGap + lines.size() * lineHeight() - 3;
+        double textHeight = lines.isEmpty() ? 0 : Config.minimapTextGap.get() + lines.size() * lineHeight() - 3;
         double textUnit = real;
         if (textWidth > 0) {
             textUnit = Math.min(textUnit, width / textWidth);
@@ -216,7 +216,7 @@ public class MinimapRenderer {
             mc.fontRenderer,
             lines,
             left + size * shrink / 2,
-            top + size * shrink + Config.minimapTextGap * textUnit,
+            top + size * shrink + Config.minimapTextGap.get() * textUnit,
             textUnit);
         GL11.glColor4f(1f, 1f, 1f, 1f);
         return Math.min(1, shrink / real);
@@ -224,7 +224,7 @@ public class MinimapRenderer {
 
     /** The map the minimap shows: the world map's, without plants when that one is. */
     private static MapDimension shownDimension() {
-        if (Config.minimapShape == Config.SHAPE_DIORAMA) {
+        if (Config.minimapShape.get() == Config.SHAPE_DIORAMA) {
             // Only the surface has height data. Biome IDs and topographic flags are not heights.
             return MapManager.INSTANCE.getSurfaceMap();
         }
@@ -244,15 +244,15 @@ public class MinimapRenderer {
         List<String> lines = new ArrayList<>();
         int blockX = MathHelper.floor_double(player.posX);
         int blockZ = MathHelper.floor_double(player.posZ);
-        if (Config.minimapShowCoordinates) {
+        if (Config.minimapShowCoordinates.get()) {
             lines.add(blockX + ", " + MathHelper.floor_double(player.boundingBox.minY) + ", " + blockZ);
         }
         int caveLayer = MapManager.INSTANCE.getActiveCaveLayer();
         if (caveLayer >= 0
-            && (Config.minimapShape == Config.SHAPE_DIORAMA || Config.displayMode(true) == Config.DISPLAY_BLOCKS)) {
+            && (Config.minimapShape.get() == Config.SHAPE_DIORAMA || Config.displayMode(true) == Config.DISPLAY_BLOCKS)) {
             lines.add(Lang.format("wayfarmap.gui.cave_layer", caveLayer * 16, caveLayer * 16 + 15));
         }
-        if (Config.minimapShowBiome) {
+        if (Config.minimapShowBiome.get()) {
             lines.add(mc.theWorld.getBiomeGenForCoords(blockX, blockZ).biomeName);
         }
         return lines;
@@ -269,19 +269,19 @@ public class MinimapRenderer {
         double px = player.prevPosX + (player.posX - player.prevPosX) * partialTicks;
         double pz = player.prevPosZ + (player.posZ - player.prevPosZ) * partialTicks;
 
-        int size = Config.minimapSize;
-        int zoom = Math.max(0, Math.min(Config.MINIMAP_ZOOMS.length - 1, Config.minimapZoom));
-        boolean diorama = Config.minimapShape == Config.SHAPE_DIORAMA;
+        int size = Config.minimapSize.get();
+        int zoom = Math.max(0, Math.min(Config.MINIMAP_ZOOMS.length - 1, Config.minimapZoom.get()));
+        boolean diorama = Config.minimapShape.get() == Config.SHAPE_DIORAMA;
         double scale = easedScale(Config.MINIMAP_ZOOMS[zoom]);
         if (zoom != labelZoom) {
             // Not on the first frame: the minimap only just appeared, nothing was changed.
             zoomChangedAt = labelZoom < 0 ? 0 : System.currentTimeMillis();
             labelZoom = zoom;
         }
-        boolean round = Config.minimapShape == Config.SHAPE_ROUND;
+        boolean round = Config.minimapShape.get() == Config.SHAPE_ROUND;
         float yaw = player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partialTicks;
         // Turning with the player: the view direction (yaw + 90 degrees on the map) ends up pointing up.
-        float rotation = Config.minimapRotate ? MathHelper.wrapAngleTo180_float(-180f - yaw)
+        float rotation = Config.minimapRotate.get() ? MathHelper.wrapAngleTo180_float(-180f - yaw)
             : diorama ? DioramaRenderer.AZIMUTH : 0f;
         double half = size / 2.0;
         double centerX = x + half, centerY = y + half;
@@ -308,11 +308,11 @@ public class MinimapRenderer {
                 }
                 MapDrawer.drawPlayerArrow(centerX, centerY, yaw + rotation, 3.5f);
             }
-            if (Config.minimapCompass) {
+            if (Config.minimapCompass.get()) {
                 drawCompass(mc.fontRenderer, centerX, centerY, half, round, rotation);
             }
             drawZoomLabel(mc.fontRenderer, x, y, size, zoom);
-            drawLines(mc.fontRenderer, lines, x + half, y + size + Config.minimapTextGap, 1);
+            drawLines(mc.fontRenderer, lines, x + half, y + size + Config.minimapTextGap.get(), 1);
         } finally {
             if (diorama) {
                 GL11.glPopAttrib();
@@ -325,23 +325,23 @@ public class MinimapRenderer {
 
     private static void drawFrame(int x, int y, int size, double half, double centerX, double centerY, boolean round) {
         // The frame: a line of its color right around the map, as see-through and thick as it is set.
-        float opacity = Config.minimapFrameOpacity / 100f;
-        int frameColor = Math.round(255 * opacity) << 24 | Config.minimapFrameColor;
-        int frameWidth = Config.minimapFrameWidth;
+        float opacity = Config.minimapFrameOpacity.get() / 100f;
+        int frameColor = Math.round(255 * opacity) << 24 | Config.minimapFrameColor.get();
+        int frameWidth = Config.minimapFrameWidth.get();
         // The theme's picture of the frame, when it has one, instead of the line of the frame's color.
-        Skin.Sprite frameSprite = Config.minimapFrame ? Skin.get(round ? "minimap.frame.round" : "minimap.frame")
+        Skin.Sprite frameSprite = Config.minimapFrame.get() ? Skin.get(round ? "minimap.frame.round" : "minimap.frame")
             : null;
         if (frameSprite != null) {
             int reach = Math.max(frameWidth, frameSprite.drawWidth);
             Skin.draw(frameSprite, x - reach, y - reach, x + size + reach, y + size + reach, -1, opacity);
         }
         if (round) {
-            if (Config.minimapFrame && frameSprite == null) {
+            if (Config.minimapFrame.get() && frameSprite == null) {
                 fillRing(centerX, centerY, half, half + frameWidth, frameColor);
             }
             fillCircle(centerX, centerY, half, 0xFF0C0E11);
         } else {
-            if (Config.minimapFrame && frameSprite == null) {
+            if (Config.minimapFrame.get() && frameSprite == null) {
                 frameRect(
                     x - frameWidth,
                     y - frameWidth,
@@ -362,7 +362,7 @@ public class MinimapRenderer {
         if (OpenGlHelper.isFramebufferEnabled()) {
             int pixels = Math.max(1, (int) Math.ceil(size * pixelsPerUnit - 1e-6));
             if (diorama) {
-                pixels = DioramaRenderer.bufferSize(pixels, size, Config.minimapZoom, Config.minimapDioramaQuality);
+                pixels = DioramaRenderer.bufferSize(pixels, size, Config.minimapZoom.get(), Config.minimapDioramaQuality.get());
             }
             // The preview has its own, so neither is made again at the other's size every frame.
             Framebuffer buffer = preview ? previewBuffer : hudBuffer;
@@ -449,7 +449,7 @@ public class MinimapRenderer {
      * {@code unit}.
      */
     private static void drawLines(FontRenderer font, List<String> lines, double centerX, double top, double unit) {
-        double textScale = Config.minimapTextScale * unit;
+        double textScale = Config.minimapTextScale.get() * unit;
         double textY = top;
         for (String line : lines) {
             GL11.glPushMatrix();
@@ -485,7 +485,7 @@ public class MinimapRenderer {
         }
         double fade = Math.min(1, (ZOOM_LABEL_MS - shown) / (double) ZOOM_LABEL_FADE_MS);
         double scale = Config.MINIMAP_ZOOMS[zoom];
-        String text = Config.minimapShape == Config.SHAPE_DIORAMA ? dioramaZoomText(zoom)
+        String text = Config.minimapShape.get() == Config.SHAPE_DIORAMA ? dioramaZoomText(zoom)
             : scale >= 1 ? Math.round(scale) + ":1" : "1:" + Math.round(1 / scale);
         int textWidth = font.getStringWidth(text);
         int left = x + (size - textWidth) / 2 - 4, top = y + size - 16;
@@ -527,7 +527,7 @@ public class MinimapRenderer {
         double px = step > 0 ? Math.round(playerX * step) / step : playerX;
         double pz = step > 0 ? Math.round(playerZ * step) / step : playerZ;
         // A turned map needs a bigger square under it to fill the corners.
-        int inner = Config.minimapRotate ? (int) Math.ceil(size * Math.sqrt(2)) + 2 : size;
+        int inner = Config.minimapRotate.get() ? (int) Math.ceil(size * Math.sqrt(2)) + 2 : size;
         GL11.glPushMatrix();
         GL11.glTranslated(size / 2.0, size / 2.0, 0);
         GL11.glRotatef(rotation, 0f, 0f, 1f);
@@ -562,7 +562,7 @@ public class MinimapRenderer {
             PlayerTrail.draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, playerX, playerZ);
             // Items under the mobs.
             MapDrawer.drawItems(mc, px, pz, scale, 0, 0, inner, inner, 6f, -1, -1);
-            MapDrawer.drawEntities(mc, px, pz, scale, 0, 0, inner, inner, partialTicks, 6f, Config.minimapPlayerNames);
+            MapDrawer.drawEntities(mc, px, pz, scale, 0, 0, inner, inner, partialTicks, 6f, Config.minimapPlayerNames.get());
             MapDrawer.drawTeammates(
                 mc,
                 mc.theWorld.provider.dimensionId,
@@ -575,7 +575,7 @@ public class MinimapRenderer {
                 inner,
                 partialTicks,
                 6f,
-                Config.minimapPlayerNames);
+                Config.minimapPlayerNames.get());
         } finally {
             MapDrawer.iconRotation = 0f;
             MapDrawer.minimapPass = false;
@@ -631,14 +631,14 @@ public class MinimapRenderer {
     /** N, E, S and W on the edge of the minimap, in white, turning with it. */
     private static void drawCompass(FontRenderer font, double cx, double cy, double half, boolean round,
         float rotation) {
-        double scale = Config.minimapCompassScale;
+        double scale = Config.minimapCompassScale.get();
         // Bigger letters sit further in from the edge.
         double edge = half - 5 * scale;
         for (int i = 0; i < COMPASS_LETTERS.length; i++) {
             double[] direction = rotate(COMPASS_DIRECTIONS[i][0], COMPASS_DIRECTIONS[i][1], rotation);
             // The diorama's compass follows its tilted plane. The flat map follows its square or circular rim.
             double reach = edge;
-            if (Config.minimapShape == Config.SHAPE_DIORAMA) {
+            if (Config.minimapShape.get() == Config.SHAPE_DIORAMA) {
                 direction[1] *= DioramaRenderer.SIN;
             } else if (!round) {
                 reach /= Math.max(Math.abs(direction[0]), Math.abs(direction[1]));

@@ -102,7 +102,7 @@ final class DioramaRenderer {
         side = WIDTHS[zoom];
         left = MathHelper.floor_double(px) - side / 2;
         top = MathHelper.floor_double(pz) - side / 2;
-        size = Config.minimapSize;
+        size = Config.minimapSize.get();
         center = size / 2.0;
         int layer = MapManager.INSTANCE.getActiveCaveLayer();
         boolean underground = layer >= 0 && Config.lightMode(true) != Config.LIGHT_DAY;
@@ -202,7 +202,7 @@ final class DioramaRenderer {
         if (Config.waypointsOnMinimap) {
             drawWaypoints();
         }
-        if (Config.minimapPlayerNames) {
+        if (Config.minimapPlayerNames.get()) {
             for (EntityLivingBase entity : models) {
                 if (entity instanceof EntityPlayer && !broken(entity)) {
                     drawName((EntityPlayer) entity);
@@ -308,7 +308,7 @@ final class DioramaRenderer {
         double minimum = playerScale * (entity instanceof EntityPlayer ? 0.9 : 0.8);
         double fit = extent < 1 ? Math.max(0.6, extent) : Math.max(1, extent / 2);
         float natural = (float) Math.max(scale, minimum / fit);
-        return entity instanceof EntityPlayer ? natural : natural * Config.minimapDioramaMobScale / 100f;
+        return entity instanceof EntityPlayer ? natural : natural * Config.minimapDioramaMobScale.get() / 100f;
     }
 
     private boolean drawEntity(EntityLivingBase entity, boolean self) {

@@ -988,6 +988,13 @@ public class MapRegion implements PixelSource {
         }
     }
 
+    static MapRegion readForExport(File file, int rx, int rz) throws IOException {
+        long start = System.nanoTime();
+        if (java.nio.file.Files.size(file.toPath()) > 8L << 20) throw new IOException("Oversized region " + file);
+        byte[] image = java.nio.file.Files.readAllBytes(file.toPath());
+        return decode(file, rx, rz, new IoTrace(), start, new java.io.ByteArrayInputStream(image));
+    }
+
     static SafeFile.Loaded<MapRegion> load(File file, int rx, int rz, IoTrace trace) {
         return SafeFile.load(
             file,

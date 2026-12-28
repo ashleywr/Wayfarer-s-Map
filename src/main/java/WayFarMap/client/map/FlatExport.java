@@ -154,7 +154,7 @@ public final class FlatExport implements TilePyramid.Source {
         if (fallbackDirectory != null && !file.isFile()) {
             file = MapRegion.getFile(fallbackDirectory, rx, rz);
         }
-        MapRegion read = MapRegion.read(file, rx, rz);
+        MapRegion read = MapRegion.readForExport(file, rx, rz);
         int[] pixels = topography ? Topography.picture(read, nether) : read.pixelArray();
         synchronized (regions) {
             regions.put(key, pixels);

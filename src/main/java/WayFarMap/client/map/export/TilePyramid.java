@@ -109,6 +109,17 @@ public final class TilePyramid {
         return (int) key;
     }
 
+    // A row covers the entire width, including transparent gaps in a sparse map.
+    private static long rowWork(int[] bounds) {
+        return Math.max(1L, (long) bounds[2] - bounds[0] + 1);
+    }
+
+    private static long overviewWork(Set<Long> tiles) {
+        if (tiles.isEmpty()) return 0;
+        int[] b = bounds(tiles);
+        return Math.multiplyExact(rowWork(b), (long) b[3] - b[1] + 1);
+    }
+
     /**
      * Draws and writes everything into the folder.
      *
@@ -119,7 +130,7 @@ public final class TilePyramid {
         int size = source.tileSize();
         File tiles = new File(folder, "tiles");
         Set<Long> wanted = source.tiles();
-        long[] total = { wanted.size() + wanted.size() / 3 + 1 };
+        long[] total = { overviewWork(wanted) + wanted.size() + wanted.size() / 3 + 1 };
         AtomicLong done = new AtomicLong();
 
         // The finest level: drawn by the source.
@@ -127,8 +138,8 @@ public final class TilePyramid {
         Set<Long> finest = renderFinest(source, wanted, new File(tiles, "0"), progress, done, total);
         levels.add(finest);
         int[] finestBounds = bounds(finest);
-        int tileRows = finestBounds[3] - finestBounds[1] + 1;
-        total[0] = done.get() + finest.size() / 3 + tileRows + 1;
+        long rowWeight = rowWork(finestBounds);
+        total[0] = done.get() + finest.size() / 3 + overviewWork(finest) + 1;
 
         // Coarser levels: each tile from the four below it, half the size, until the map fits in a couple of tiles.
         while (levels.size() < MAX_LEVELS && extent(levels.get(levels.size() - 1)) > 2) {
@@ -168,7 +179,7 @@ public final class TilePyramid {
             size,
             new File(folder, "overview.png"),
             progress,
-            () -> { progress.progress(done.incrementAndGet(), Math.max(total[0], done.get() + 1)); });
+            () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
         writeScript(levels, size, info, new File(folder, "map.js"));
         copyViewer(new File(folder, "index.html"));
         progress.progress(total[0], total[0]);
@@ -184,20 +195,21 @@ public final class TilePyramid {
     public static int writePicture(Source source, File file, Progress progress) throws IOException, CancelledException {
         int size = source.tileSize();
         Set<Long> wanted = source.tiles();
-        long[] total = { wanted.size() + 1 };
+        long[] total = { overviewWork(wanted) + wanted.size() + 1 };
         AtomicLong done = new AtomicLong();
         File work = new File(file.getParentFile(), "." + file.getName() + ".tiles");
         try {
             Set<Long> finest = renderFinest(source, wanted, work, progress, done, total);
             int[] b = bounds(finest);
-            total[0] = done.get() + b[3] - b[1] + 1;
+            long rowWeight = rowWork(b);
+            total[0] = done.get() + overviewWork(finest) + 1;
             writeOverview(
                 finest,
                 work,
                 size,
                 file,
                 progress,
-                () -> { progress.progress(done.incrementAndGet(), Math.max(total[0], done.get() + 1)); });
+                () -> { progress.progress(done.addAndGet(rowWeight), Math.max(total[0], done.get() + 1)); });
             progress.progress(total[0], total[0]);
             return finest.size();
         } finally {

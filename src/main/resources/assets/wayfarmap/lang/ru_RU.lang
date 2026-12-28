@@ -1296,3 +1296,6 @@ wayfarmap.files.damaged=Повреждённый файл %s сохранён с
 wayfarmap.files.newer=Файл %s создан более новой версией. Запись отключена.
 wayfarmap.files.unavailable=Не удалось прочитать %s. Изменения могут не сохраниться.
 wayfarmap.gui.load_missing_unreadable=Пропущено нечитаемых регионов: %s
+wayfarmap.tp.denied=Телепортация недоступна для этого игрока.
+wayfarmap.tp.invalid=Измерение или координаты недоступны.
+wayfarmap.tp.unsafe=В этой точке нет безопасного места.

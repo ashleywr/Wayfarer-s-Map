@@ -3,9 +3,11 @@ package WayFarMap.share;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.Teleporter;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -59,18 +61,28 @@ public final class TeleportServer {
     }
 
     private void teleport(EntityPlayerMP player, ShareNetwork.TeleportRequest request) {
-        if (player.playerNetServerHandler == null || player.isDead
-            || !player.canCommandSenderUseCommand(2, "wf")
-            || !DimensionManager.isDimensionRegistered(request.dimension)) {
+        if (player.playerNetServerHandler == null) return;
+        if (player.isDead || !player.canCommandSenderUseCommand(2, "wf")) {
+            player.addChatMessage(new ChatComponentTranslation("wayfarmap.tp.denied"));
+            return;
+        }
+        int x = request.x, z = request.z;
+        if (!DimensionManager.isDimensionRegistered(request.dimension)
+            || Math.abs((long) x) >= 30000000 || Math.abs((long) z) >= 30000000) {
+            player.addChatMessage(new ChatComponentTranslation("wayfarmap.tp.invalid"));
             return;
         }
         MinecraftServer server = MinecraftServer.getServer();
         WorldServer world = server.worldServerForDimension(request.dimension);
-        if (world == null) {
+        if (world == null || world.provider.dimensionId != request.dimension) {
+            player.addChatMessage(new ChatComponentTranslation("wayfarmap.tp.invalid"));
             return;
         }
-        int x = request.x, z = request.z;
-        int y = request.y > 0 && request.y < 256 ? request.y : safeY(world, x, z);
+        int y = safeY(world, x, z, request.y);
+        if (y < 0) {
+            player.addChatMessage(new ChatComponentTranslation("wayfarmap.tp.unsafe"));
+            return;
+        }
         if (player.ridingEntity != null) {
             player.mountEntity(null);
         }
@@ -87,27 +99,28 @@ public final class TeleportServer {
         player.fallDistance = 0;
     }
 
-    /** The highest spot of the column with solid ground under it and room for the player. */
-    private static int safeY(World world, int x, int z) {
-        // Loads (or generates) the chunk, so its blocks are known.
+    /** Prefer the requested floor, then the highest dry floor. Water is a last resort. */
+    private static int safeY(World world, int x, int z, int requested) {
         world.getChunkFromBlockCoords(x, z);
-        // Under a roof of bedrock (the Nether), from below the roof: going down, the first free spot on ground.
-        int top = world.provider.hasNoSky ? Math.min(world.getActualHeight(), 128) - 3 : world.getHeight() - 2;
+        int top = world.provider.isHellWorld ? Math.min(world.getHeight(), 128) - 3 : world.getHeight() - 2;
+        if (requested > 0 && requested <= top && safe(world, x, requested, z, false)) return requested;
+        int wet = -1;
         for (int y = top; y > 0; y--) {
-            boolean free = !world.getBlock(x, y, z)
-                .getMaterial()
-                .blocksMovement()
-                && !world.getBlock(x, y + 1, z)
-                    .getMaterial()
-                    .blocksMovement();
-            boolean ground = world.getBlock(x, y - 1, z)
-                .getMaterial()
-                .blocksMovement();
-            if (free && ground) {
-                return y;
-            }
+            if (safe(world, x, y, z, false)) return y;
+            if (wet < 0 && safe(world, x, y, z, true)) wet = y;
         }
-        return Math.max(1, world.getTopSolidOrLiquidBlock(x, z));
+        return wet;
+    }
+
+    private static boolean safe(World world, int x, int y, int z, boolean water) {
+        Material ground = world.getBlock(x, y - 1, z).getMaterial();
+        if (!ground.blocksMovement() || ground == Material.cactus) return false;
+        for (int dy = 0; dy <= 1; dy++) {
+            Material m = world.getBlock(x, y + dy, z).getMaterial();
+            if (m.blocksMovement() || m == Material.lava || m == Material.fire
+                || (m.isLiquid() && !(water && m == Material.water))) return false;
+        }
+        return true;
     }
 
     /** Moves the player into the other dimension without looking for or building a portal. */

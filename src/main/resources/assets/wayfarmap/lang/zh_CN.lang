@@ -1296,3 +1296,6 @@ wayfarmap.files.damaged=已将损坏的文件 %s 重命名，添加了 .bad- 后
 wayfarmap.files.newer=文件 %s 由较新版本创建，已禁止写入。
 wayfarmap.files.unavailable=无法读取 %s，更改可能无法保存。
 wayfarmap.gui.load_missing_unreadable=已跳过无法读取的区域：%s
+wayfarmap.tp.denied=当前无法传送。
+wayfarmap.tp.invalid=无法到达指定维度或坐标。
+wayfarmap.tp.unsafe=该坐标没有安全落脚点。

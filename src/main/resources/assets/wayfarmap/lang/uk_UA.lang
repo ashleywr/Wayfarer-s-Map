@@ -1296,3 +1296,6 @@ wayfarmap.files.damaged=Пошкоджений файл %s збережено і
 wayfarmap.files.newer=Файл %s створено новішою версією. Запис вимкнено.
 wayfarmap.files.unavailable=Не вдалося прочитати %s. Зміни можуть не зберегтися.
 wayfarmap.gui.load_missing_unreadable=Пропущено нечитабельних регіонів: %s
+wayfarmap.tp.denied=Телепортація зараз недоступна.
+wayfarmap.tp.invalid=Вимір або координати недоступні.
+wayfarmap.tp.unsafe=Немає безпечного місця для приземлення.

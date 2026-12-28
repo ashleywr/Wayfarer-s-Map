@@ -51,6 +51,8 @@ import WayFarMap.client.integration.CoverageHover;
 import WayFarMap.client.integration.DronesLayer;
 import WayFarMap.client.integration.FlightLayer;
 import WayFarMap.client.integration.GuardsLayer;
+import WayFarMap.client.integration.MapLayers;
+import WayFarMap.client.integration.MapViewport;
 import WayFarMap.client.integration.Mods;
 import WayFarMap.client.integration.OpisLayer;
 import WayFarMap.client.integration.PollutionLayer;
@@ -2022,88 +2024,10 @@ public class GuiWorldMap extends ScaledScreen {
         if (Config.chunkGrid) {
             MapDrawer.drawChunkGrid(centerX, centerZ, scale, 0, 0, width, height);
         }
-        if (claimsShown()) {
-            updateClaimPaint(mouseX, mouseY);
-            Mods.draw(
-                Mods.Addon.CLAIMS,
-                () -> ClaimsLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, claimSelection, claimAction));
-        }
-        if (pollutionShown()) {
-            Mods.draw(
-                Mods.Addon.POLLUTION,
-                () -> PollutionLayer.draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height));
-        }
-        if (opisShown()) {
-            Mods.draw(
-                Mods.Addon.OPIS,
-                () -> OpisLayer.draw(
-                    dimensionId,
-                    Config.showOpisTimes,
-                    Config.showOpisLoaded,
-                    centerX,
-                    centerZ,
-                    scale,
-                    0,
-                    0,
-                    width,
-                    height));
-        }
-        if (prospecting && Config.showUndergroundFluids) {
-            Mods.draw(
-                Mods.Addon.VISUAL_PROSPECTING,
-                () -> ProspectingLayer.drawFluids(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false));
-        }
-        if (prospecting && Config.showOreVeins && Mods.isVisualProspectingLoaded()) {
-            Mods.draw(
-                Mods.Addon.VISUAL_PROSPECTING,
-                () -> ProspectingLayer
-                    .drawOreVeins(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (nodesShown()) {
-            Mods.draw(
-                Mods.Addon.THAUMCRAFT_NODES,
-                () -> ThaumcraftNodes
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (flightShown()) {
-            Mods.draw(
-                Mods.Addon.FLIGHT,
-                () -> FlightLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (guardsShown()) {
-            Mods.draw(
-                Mods.Addon.GUARDS,
-                () -> GuardsLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (dronesShown()) {
-            Mods.draw(
-                Mods.Addon.DRONES,
-                () -> DronesLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (chargersShown()) {
-            Mods.draw(
-                Mods.Addon.CHARGERS,
-                () -> ChargersLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (wirelessShown()) {
-            Mods.draw(
-                Mods.Addon.AE2_WIRELESS,
-                () -> WirelessLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        if (powerfailsShown()) {
-            Mods.draw(
-                Mods.Addon.POWERFAILS,
-                () -> PowerfailLayer
-                    .draw(dimensionId, centerX, centerZ, scale, 0, 0, width, height, false, mouseX, mouseY));
-        }
-        // The coverage circle under the mouse, of the circles the layers offered.
-        CoverageDrawer.flush();
+        if (claimsShown()) updateClaimPaint(mouseX, mouseY);
+        MapLayers.drawAll(new MapViewport(
+            dimensionId, centerX, centerZ, scale, width, height, false, mouseX, mouseY,
+            !otherDimension, claimSelection, claimAction));
         CoverageHover.endFrame();
         if (!otherDimension) {
             double px = mc.thePlayer.prevPosX + (mc.thePlayer.posX - mc.thePlayer.prevPosX) * partialTicks;
@@ -2118,7 +2042,6 @@ public class GuiWorldMap extends ScaledScreen {
     /** Header, footer, menus and tooltips over the map. */
     private void drawOverlay(int mouseX, int mouseY, float partialTicks, MapDimension dimension, int dimensionId,
         boolean otherDimension, boolean iso) {
-        boolean prospecting = Mods.isVisualProspectingLoaded();
         // Header and footer.
         Theme.fill(0, 0, width, HEADER_HEIGHT, Theme.PANEL);
         Theme.fill(0, HEADER_HEIGHT - 1, width, HEADER_HEIGHT, Theme.BORDER);
@@ -2295,50 +2218,8 @@ public class GuiWorldMap extends ScaledScreen {
                 // Items of the item radar are drawn over the layers (also in 3D), so their tooltip comes first; then
                 // power failures, drawn on top of the rest.
                 List<String> tooltip = MapDrawer.hoveredItemTooltip();
-                if (tooltip == null && powerfailsShown()) {
-                    tooltip = PowerfailLayer.getHoveredTooltip();
-                }
-                if (tooltip == null && nodesShown()) {
-                    tooltip = ThaumcraftNodes.getHoveredTooltip();
-                }
-                // Marks of every coverage layer first: a circle of one layer must not hide a mark of another.
-                for (boolean area : new boolean[] { false, true }) {
-                    if (tooltip == null && wirelessShown()) {
-                        tooltip = WirelessLayer.getHoveredTooltip(area);
-                    }
-                    if (tooltip == null && chargersShown()) {
-                        tooltip = ChargersLayer.getHoveredTooltip(area);
-                    }
-                    if (tooltip == null && dronesShown()) {
-                        tooltip = DronesLayer.getHoveredTooltip(area);
-                    }
-                    if (tooltip == null && guardsShown()) {
-                        tooltip = GuardsLayer.getHoveredTooltip(area);
-                    }
-                    if (tooltip == null && flightShown()) {
-                        tooltip = FlightLayer.getHoveredTooltip(area);
-                    }
-                }
-                if (tooltip == null && prospecting && Config.showOreVeins) {
-                    tooltip = ProspectingLayer.getHoveredTooltip();
-                }
-                if (tooltip == null && pollutionShown()) {
-                    tooltip = PollutionLayer.tooltip(dimensionId, hoverX >> 4, hoverZ >> 4);
-                }
-                List<String> opis = tooltip != null || !opisShown() ? null
-                    : OpisLayer
-                        .tooltip(dimensionId, hoverX >> 4, hoverZ >> 4, Config.showOpisTimes, Config.showOpisLoaded);
-                if (opis != null) {
-                    tooltip = opis;
-                }
-                if ((tooltip == null || opis != null) && claimsShown()) {
-                    List<String> claim = ClaimsLayer.tooltip(hoverX >> 4, hoverZ >> 4, dimensionId);
-                    if (opis != null && claim != null) {
-                        // Both are about the chunk.
-                        opis.addAll(claim);
-                    } else if (claim != null) {
-                        tooltip = claim;
-                    }
+                if (tooltip == null) {
+                    tooltip = MapLayers.tooltip(dimensionId, hoverX >> 4, hoverZ >> 4, !otherDimension);
                 }
                 if (tooltip == null && biomeViewShown() && waypointAt(mouseX, mouseY) == null) {
                     // Biome view: the biome's name by the cursor, where the eye already is.

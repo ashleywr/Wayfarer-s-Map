@@ -29,6 +29,8 @@ import WayFarMap.client.integration.CoverageDrawer;
 import WayFarMap.client.integration.DronesLayer;
 import WayFarMap.client.integration.FlightLayer;
 import WayFarMap.client.integration.GuardsLayer;
+import WayFarMap.client.integration.MapLayers;
+import WayFarMap.client.integration.MapViewport;
 import WayFarMap.client.integration.Mods;
 import WayFarMap.client.integration.OpisLayer;
 import WayFarMap.client.integration.PollutionLayer;
@@ -556,92 +558,8 @@ public class MinimapRenderer {
             if (Config.chunkGrid(true)) {
                 MapDrawer.drawChunkGrid(px, pz, scale, 0, 0, inner, inner);
             }
-            if (Config.claims(true) && Mods.isClaimsAvailable()) {
-                // Claims as on the world map, when they are shown there.
-                Mods.draw(
-                    Mods.Addon.CLAIMS,
-                    () -> ClaimsLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, null, 0));
-            }
-            if (Config.pollution(true) && Mods.isPollutionAvailable()) {
-                Mods.draw(
-                    Mods.Addon.POLLUTION,
-                    () -> PollutionLayer.draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner));
-            }
-            boolean opisTimes = Config.opisTimes(true), opisLoaded = Config.opisLoaded(true);
-            if ((opisTimes || opisLoaded) && Mods.isOpisAllowed()) {
-                Mods.draw(
-                    Mods.Addon.OPIS,
-                    () -> OpisLayer.draw(
-                        mc.theWorld.provider.dimensionId,
-                        opisTimes,
-                        opisLoaded,
-                        px,
-                        pz,
-                        scale,
-                        0,
-                        0,
-                        inner,
-                        inner));
-            }
-            if (Mods.isVisualProspectingLoaded()) {
-                int dimensionId = mc.theWorld.provider.dimensionId;
-                if (Config.undergroundFluids(true)) {
-                    Mods.draw(
-                        Mods.Addon.VISUAL_PROSPECTING,
-                        () -> ProspectingLayer.drawFluids(dimensionId, px, pz, scale, 0, 0, inner, inner, true));
-                }
-                if (Config.oreVeins(true) && Mods.isVisualProspectingLoaded()) {
-                    Mods.draw(
-                        Mods.Addon.VISUAL_PROSPECTING,
-                        () -> ProspectingLayer
-                            .drawOreVeins(dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-                }
-            }
-            if (Config.thaumcraftNodes(true) && Mods.isThaumcraftNodesAvailable()) {
-                Mods.draw(
-                    Mods.Addon.THAUMCRAFT_NODES,
-                    () -> ThaumcraftNodes
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            if (Config.flight(true) && Mods.isFlightAvailable()) {
-                Mods.draw(
-                    Mods.Addon.FLIGHT,
-                    () -> FlightLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            if (Config.guards(true) && Mods.isGuardsAvailable()) {
-                Mods.draw(
-                    Mods.Addon.GUARDS,
-                    () -> GuardsLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            if (Config.drones(true) && Mods.isDronesAvailable()) {
-                Mods.draw(
-                    Mods.Addon.DRONES,
-                    () -> DronesLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            if (Config.chargers(true) && Mods.isChargersAvailable()) {
-                Mods.draw(
-                    Mods.Addon.CHARGERS,
-                    () -> ChargersLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            if (Config.wireless(true) && Mods.isAe2Loaded()) {
-                Mods.draw(
-                    Mods.Addon.AE2_WIRELESS,
-                    () -> WirelessLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            if (Config.powerfails(true) && Mods.isPowerfailsAvailable()) {
-                Mods.draw(
-                    Mods.Addon.POWERFAILS,
-                    () -> PowerfailLayer
-                        .draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, true, 0, 0));
-            }
-            // The coverage layers' marks, over all of their circles.
-            CoverageDrawer.flush();
+            MapLayers.drawAll(
+                new MapViewport(mc.theWorld.provider.dimensionId, px, pz, scale, inner, inner, true, 0, 0, true, null, 0));
             PlayerTrail.draw(mc.theWorld.provider.dimensionId, px, pz, scale, 0, 0, inner, inner, playerX, playerZ);
             // Items under the mobs.
             MapDrawer.drawItems(mc, px, pz, scale, 0, 0, inner, inner, 6f, -1, -1);

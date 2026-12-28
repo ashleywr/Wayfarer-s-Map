@@ -178,7 +178,11 @@ public final class Mods {
         POLLUTION
     }
 
-    private static final Set<Addon> FAILED = new HashSet<>();
+    private static final Set<Addon> FAILED = java.util.Collections.synchronizedSet(new HashSet<>());
+
+    static boolean failed(Addon addon) {
+        return FAILED.contains(addon);
+    }
 
     /**
      * Runs one mod layer's drawing. If the other mod throws (an incompatible version the checks above missed,

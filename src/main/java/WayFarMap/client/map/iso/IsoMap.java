@@ -124,11 +124,11 @@ public final class IsoMap implements BlockStore.Listener {
     /** Chunks whose last copies changed only by noise: copied again seldom ({@link #NOISY_RECAPTURE_MS}). */
     private final Set<Long> noisy = new HashSet<>();
     /**
-     * What the writer did with chunks, for the render thread: {dimension, key, STORED or NOISE, the stored copy's
+     * What the writer did with chunks, for the render thread: {epoch, key, status, the stored copy's
      * signature for NOISE}.
      */
     private final Queue<long[]> writerResults = new ConcurrentLinkedQueue<>();
-    private static final long STORED = 1, NOISE = 2;
+    private static final long STORED = 1, NOISE = 2, FAILED = 3, UNCHANGED = 4;
     /**
      * Chunks copied before they settled (the 8 around them loaded, decoration maybe still arriving): copied again
      * when the surface map scans them settled, which costs next to nothing if they stayed the same.
@@ -426,14 +426,27 @@ public final class IsoMap implements BlockStore.Listener {
             if (result[0] != captureEpoch) {
                 continue;
             }
-            if (result[2] == STORED) {
-                storedAt.put(result[1], now);
-                noisy.remove(result[1]);
-            } else {
-                noisy.add(result[1]);
-                if (signatures.containsKey(result[1])) {
-                    signatures.put(result[1], result[3]);
+            long key = result[1];
+            if (result[2] == FAILED) {
+                signatures.remove(key);
+                quietSignatures.remove(key);
+                lastCapture.remove(key);
+                freshQueue.add(key);
+                continue;
+            }
+            if (result[2] == NOISE) {
+                noisy.add(key);
+            } else if (result[2] == STORED) {
+                storedAt.put(key, now);
+                noisy.remove(key);
+            }
+            if (result.length == 5 && !unfinished.contains(key)) {
+                if (signatures.size() > 100_000) {
+                    signatures.clear();
+                    quietSignatures.clear();
                 }
+                signatures.put(key, result[3]);
+                quietSignatures.put(key, result[4]);
             }
         }
         if (storedAt.size() > 100_000) {
@@ -1003,6 +1016,10 @@ public final class IsoMap implements BlockStore.Listener {
                 }
             }
             modelsToMake = blocks != null && BlockModels.pending(cx, cz);
+        } catch (OutOfMemoryError exhausted) {
+            lastCapture.remove(key);
+            parked.put(key, System.currentTimeMillis() + PARKED_MS);
+            return false;
         } catch (RuntimeException e) {
             Log.LOGGER.debug("Could not copy chunk blocks for the 3D map", e);
             // Where it was thrown too: an exception thrown often loses its message (and its stack trace).
@@ -1079,13 +1096,6 @@ public final class IsoMap implements BlockStore.Listener {
             // Let go with models still to make: copied again when it comes back.
             signatures.remove(key);
             quietSignatures.remove(key);
-        } else {
-            if (signatures.size() > 100_000) {
-                signatures.clear();
-                quietSignatures.clear();
-            }
-            signatures.put(key, signature);
-            quietSignatures.put(key, blocks.quietSignature());
         }
         boolean force = refreshing.remove(key);
         boolean mayBeNoise = !unloading && !whole;
@@ -1129,6 +1139,9 @@ public final class IsoMap implements BlockStore.Listener {
                 }
                 if (!force && blocks.sameAs(before)) {
                     IsoLog.log("STORE_SKIPPED " + cx + "," + cz + " same as stored");
+                    if (!partial && !blocks.modelsPending) {
+                        writerResults.add(new long[] { epoch, key, UNCHANGED, blocks.signature(), blocks.quietSignature() });
+                    }
                     return;
                 }
                 if (!force && mayBeNoise
@@ -1137,19 +1150,21 @@ public final class IsoMap implements BlockStore.Listener {
                     // Fluids flowing or drawing back, leaves, light: the stored copy stays a while longer. Its
                     // signature goes back (the render thread took this copy's): the next copy alike isn't taken
                     // for stored, and is stored once the time is up.
-                    writerResults.add(new long[] { epoch, key, NOISE, before.signature() });
+                    writerResults.add(new long[] { epoch, key, NOISE, before.signature(), before.quietSignature() });
                     IsoLog.noise(cx, cz, "writer", 0, NOISY_RECAPTURE_MS);
                     return;
                 }
                 int[] box = blocks.changedBox(before);
                 dimension.store.put(cx, cz, blocks, timing, box);
-                if (timing[5] != 0) {
-                    writerResults.add(new long[] { epoch, key, STORED, 0 });
+                if (!partial && !blocks.modelsPending) {
+                    writerResults.add(new long[] { epoch, key, timing[5] == 0 ? UNCHANGED : STORED,
+                        blocks.signature(), blocks.quietSignature() });
                 }
                 if (timing[5] != 0 && before != null) {
                     IsoLog.chunkDiff(cx, cz, trace, before, blocks);
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | OutOfMemoryError e) {
+                writerResults.add(new long[] { epoch, key, FAILED });
                 Log.LOGGER.warn("Could not store chunk blocks for the 3D map", e);
                 IsoLog.log("STORE_FAILED " + cx + "," + cz + " " + e);
             } finally {

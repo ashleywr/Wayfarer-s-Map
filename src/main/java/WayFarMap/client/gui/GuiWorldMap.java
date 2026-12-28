@@ -7,11 +7,9 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import net.minecraft.client.Minecraft;
@@ -135,14 +133,9 @@ public class GuiWorldMap extends ScaledScreen {
     private IconButton helpButton;
     private IconButton aboutButton;
 
-    /** Chunks passed while dragging with Ctrl/Shift in the claims layer, applied on release. */
-    private final Set<Long> claimSelection = new LinkedHashSet<>();
-    /** Most chunks a side of a claim drag takes. */
-    private static final int CLAIM_MAX_SIDE = 64;
-    private int claimButton = -1;
-    private int claimAction;
-    /** Chunk where the drag started: the selection is the rectangle from it to the chunk under the mouse. */
-    private int claimStartX, claimStartZ, claimEndX = Integer.MIN_VALUE, claimEndZ;
+    private final SelectionTool areaTool = new SelectionTool(ChunkLoadView.MAX_SIDE, null);
+    private final SelectionTool claimTool = new SelectionTool(64,
+        (action, x, z, dim) -> ClaimsLayer.accepts(action, x, z, dim));
 
     /** Dimension picker under the title; null when closed. */
     private List<MapManager.SavedDimension> dimensionList;
@@ -1769,9 +1762,8 @@ public class GuiWorldMap extends ScaledScreen {
 
     private void cancelDrags() {
         dragging = false;
-        pickButton = claimButton = pickMode = -1;
-        pickSelection.clear();
-        claimSelection.clear();
+        areaTool.cancel();
+        claimTool.cancel();
     }
 
     private void drawWindow(int mouseX, int mouseY, float partialTicks) {
@@ -1945,12 +1937,12 @@ public class GuiWorldMap extends ScaledScreen {
                 0,
                 width,
                 height,
-                pickSelection,
-                pickMode == PICK_DELETE,
+                areaTool.chunks(),
+                areaTool.action() == PICK_DELETE,
                 true,
-                pickMode == PICK_GENERATE_CAVES,
-                pickMode == PICK_SAVED,
-                pickMode == PICK_CANCEL);
+                areaTool.action() == PICK_GENERATE_CAVES,
+                areaTool.action() == PICK_SAVED,
+                areaTool.action() == PICK_CANCEL);
             if (Config.chunkGrid.get()) {
                 MapDrawer.drawChunkGrid(camera.centerX, camera.centerZ, camera.scale, 0, 0, width, height);
             }
@@ -1989,8 +1981,8 @@ public class GuiWorldMap extends ScaledScreen {
                 mouseX,
                 mouseY,
                 !otherDimension,
-                claimSelection,
-                claimAction));
+                claimTool.chunks(),
+                claimTool.action()));
         CoverageHover.endFrame();
         if (!otherDimension) {
             double px = mc.thePlayer.prevPosX + (mc.thePlayer.posX - mc.thePlayer.prevPosX) * partialTicks;
@@ -2194,7 +2186,7 @@ public class GuiWorldMap extends ScaledScreen {
             && !chunkloadShown()
             && mouseY > HEADER_HEIGHT
             && mouseY < height - FOOTER_HEIGHT
-            && claimButton < 0) {
+            && !claimTool.active()) {
                 // Items of the item radar are drawn over the layers (also in 3D), so their tooltip comes first; then
                 // power failures, drawn on top of the rest.
                 List<String> tooltip = MapDrawer.hoveredItemTooltip();
@@ -3506,15 +3498,15 @@ public class GuiWorldMap extends ScaledScreen {
 
     @Override
     public void handleMouseInput() {
-        if (claimButton >= 0 || pickButton >= 0) {
+        if (claimTool.active() || areaTool.active()) {
             int mouseX = Mouse.getEventX() * width / mc.displayWidth;
             int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
-            if (mc.currentScreen != this || isDrawnBehind()) {
+            if (mc.theWorld == null || mc.currentScreen != this || isDrawnBehind()) {
                 cancelDrags();
-            } else if (pickButton >= 0 && chunkloadShown()) {
-                updatePick(mouseX, mouseY);
-            } else if (claimButton >= 0 && claimsShown()) {
-                updateClaimPaint(mouseX, mouseY);
+            } else if (areaTool.active() && chunkloadShown()) {
+                moveSelection(areaTool, mouseX, mouseY, -1, -1);
+            } else if (claimTool.active() && claimsShown()) {
+                moveClaim(mouseX, mouseY, -1, -1);
             } else {
                 cancelDrags();
             }
@@ -3708,28 +3700,21 @@ public class GuiWorldMap extends ScaledScreen {
         if (button == 0) {
             dragging = false;
         }
-        if (button == claimButton) {
-            finishClaimPaint();
+        if (mc.theWorld == null) {
+            cancelDrags();
+            return;
         }
-        if (button == pickButton) {
-            finishPick();
-        }
+        int dimension = mc.theWorld.provider.dimensionId;
+        SelectionTool.Result claim = claimTool.release(button, dimension);
+        SelectionTool.Result area = areaTool.release(button, dimension);
+        if (claim != null) finishClaimPaint(claim);
+        if (area != null) finishPick(area);
     }
 
     // ---------------------------------------------------------------- chunk loading view
 
-    /** Chunks picked by the drag going on in the area loading view. */
-    private final Set<Long> pickSelection = new LinkedHashSet<>();
-    private int pickButton = -1;
-    /**
-     * What the drag going on does, set by the keys held when it started: Ctrl+LMB loads the chunks saved in the world,
-     * Shift+LMB generates the chunks, Ctrl+Shift+LMB generates them with every cave layer, Ctrl+RMB deletes them from
-     * the map, Shift+RMB takes them off the queue.
-     */
-    private int pickMode = -1;
     private static final int PICK_SAVED = 0, PICK_GENERATE = 1, PICK_GENERATE_CAVES = 2, PICK_DELETE = 3,
         PICK_CANCEL = 4;
-    private int pickStartX, pickStartZ, pickEndX = Integer.MIN_VALUE, pickEndZ;
 
     /**
      * The 3D view and the chunk and region loading views always show the surface, as with the cave mode off: the
@@ -4080,7 +4065,7 @@ public class GuiWorldMap extends ScaledScreen {
             String tip = Lang.format(
                 Config.chunkloadHints.get() ? "wayfarmap.gui.load_hints_hide" : "wayfarmap.gui.load_hints_show");
             drawHoveringText(Collections.singletonList(tip), mouseX, mouseY, fontRendererObj);
-        } else if (pickButton >= 0 && !pickSelection.isEmpty()) {
+        } else if (areaTool.active() && !areaTool.chunks().isEmpty()) {
             drawPickInfo(mouseX, mouseY);
         }
     }
@@ -4090,17 +4075,16 @@ public class GuiWorldMap extends ScaledScreen {
      */
     private void drawPickInfo(int mouseX, int mouseY) {
         int dimension = mc.theWorld.provider.dimensionId;
-        int w = Math.min(Math.abs(pickEndX - pickStartX) + 1, ChunkLoadView.MAX_SIDE);
-        int h = Math.min(Math.abs(pickEndZ - pickStartZ) + 1, ChunkLoadView.MAX_SIDE);
-        String size = Lang.format("wayfarmap.gui.pick_size", w, h, pickSelection.size());
+        int w = areaTool.width(), h = areaTool.height();
+        String size = Lang.format("wayfarmap.gui.pick_size", w, h, areaTool.chunks().size());
         String action;
         String count;
         int color;
-        switch (pickMode) {
+        switch (areaTool.action()) {
             case PICK_SAVED:
                 action = Lang.format("wayfarmap.gui.pick_saved");
                 count = Lang
-                    .format("wayfarmap.gui.pick_count_saved", ChunkLoadView.countSaved(dimension, pickSelection));
+                    .format("wayfarmap.gui.pick_count_saved", ChunkLoadView.countSaved(dimension, areaTool.chunks()));
                 color = Config.chunkload3d.get() ? LOAD_3D_COLOR : ChunkLoadView.LEGEND_PENDING;
                 break;
             case PICK_GENERATE:
@@ -4116,7 +4100,7 @@ public class GuiWorldMap extends ScaledScreen {
             case PICK_CANCEL:
                 action = Lang.format("wayfarmap.gui.pick_cancel");
                 count = Lang
-                    .format("wayfarmap.gui.pick_count_queued", ChunkLoadView.countPending(dimension, pickSelection));
+                    .format("wayfarmap.gui.pick_count_queued", ChunkLoadView.countPending(dimension, areaTool.chunks()));
                 color = Theme.TEXT;
                 break;
             case PICK_DELETE:
@@ -4124,14 +4108,14 @@ public class GuiWorldMap extends ScaledScreen {
                     .format(Config.chunkload3d.get() ? "wayfarmap.gui.pick_delete_3d" : "wayfarmap.gui.pick_delete");
                 count = Lang.format(
                     "wayfarmap.gui.pick_count_mapped",
-                    ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), pickSelection));
+                    ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), areaTool.chunks()));
                 color = Theme.DANGER;
                 break;
             default:
                 return;
         }
         if (Config.chunkload3d.get()
-            && (pickMode == PICK_SAVED || pickMode == PICK_GENERATE || pickMode == PICK_GENERATE_CAVES)) {
+            && (areaTool.action() == PICK_SAVED || areaTool.action() == PICK_GENERATE || areaTool.action() == PICK_GENERATE_CAVES)) {
             action += " §6+3D";
         }
         List<String> lines = new ArrayList<>();
@@ -4168,86 +4152,59 @@ public class GuiWorldMap extends ScaledScreen {
 
     /**
      * A drag with Ctrl or Shift picks a rectangle of chunks; what it does depends on the button and the keys held when
-     * it starts (see {@link #pickMode}).
+     * it starts.
      */
     private boolean startPick(int mouseX, int mouseY, int button) {
         boolean ctrl = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
         boolean shift = isShiftDown();
-        if (button == 0) {
-            pickMode = ctrl && shift ? PICK_GENERATE_CAVES : ctrl ? PICK_SAVED : shift ? PICK_GENERATE : -1;
-        } else {
-            pickMode = ctrl ? PICK_DELETE : shift ? PICK_CANCEL : -1;
-        }
-        if (pickMode < 0) {
-            return false;
-        }
-        pickButton = button;
-        pickStartX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
-        pickStartZ = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
-        pickEndX = Integer.MIN_VALUE;
-        updatePickRectangle(pickStartX, pickStartZ);
+        if (!ctrl && !shift) return false;
+        int action = button == 0 ? ctrl && shift ? PICK_GENERATE_CAVES : ctrl ? PICK_SAVED : PICK_GENERATE
+            : ctrl ? PICK_DELETE : PICK_CANCEL;
+        moveSelection(areaTool, mouseX, mouseY, button, action);
         return true;
     }
 
-    private void updatePick(int mouseX, int mouseY) {
+    private void moveSelection(SelectionTool tool, int mouseX, int mouseY, int button, int action) {
         if (mouseX == NO_MOUSE || mouseY == NO_MOUSE) return;
-        if (pickButton < 0) {
-            return;
-        }
-        updatePickRectangle(
-            MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4,
-            MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4);
-    }
-
-    private void updatePickRectangle(int endX, int endZ) {
-        if (endX == pickEndX && endZ == pickEndZ) {
-            return;
-        }
-        pickEndX = endX;
-        pickEndZ = endZ;
-        pickSelection.clear();
-        pickSelection.addAll(ChunkLoadView.rectangle(pickStartX, pickStartZ, endX, endZ));
+        int x = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
+        int z = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
+        int dimension = mc.theWorld.provider.dimensionId;
+        if (button >= 0) tool.press(button, action, dimension, x, z);
+        else tool.move(dimension, x, z);
     }
 
     /**
      * The drag ends and does its work at once: loads, deletes from the map (both for the 3D map too while blocks are
      * recorded) or takes the chunks off the queue.
      */
-    private void finishPick() {
-        if (pickButton < 0) {
-            return;
-        }
-        pickButton = -1;
-        int dimension = mc.theWorld.provider.dimensionId;
-        int mode = pickMode;
-        pickMode = -1;
-        switch (mode) {
+    private void finishPick(SelectionTool.Result picked) {
+        int dimension = picked.dimension;
+        switch (picked.action) {
             case PICK_SAVED:
-                ChunkLoadView.pick(dimension, pickSelection, false, true, false);
+                ChunkLoadView.pick(dimension, picked.chunks, false, true, false);
                 break;
             case PICK_GENERATE:
-                ChunkLoadView.pick(dimension, pickSelection, false, false, false);
+                ChunkLoadView.pick(dimension, picked.chunks, false, false, false);
                 break;
             case PICK_GENERATE_CAVES:
-                ChunkLoadView.pick(dimension, pickSelection, false, false, true);
+                ChunkLoadView.pick(dimension, picked.chunks, false, false, true);
                 break;
             case PICK_CANCEL:
-                if (ChunkLoadView.anyPending(dimension, pickSelection)) {
-                    ChunkLoadView.pick(dimension, pickSelection, true, true, false);
+                if (ChunkLoadView.anyPending(dimension, picked.chunks)) {
+                    ChunkLoadView.pick(dimension, picked.chunks, true, true, false);
                 }
                 break;
             case PICK_DELETE:
-                if (ChunkLoadView.anyPending(dimension, pickSelection)) {
-                    ChunkLoadView.pick(dimension, pickSelection, true, true, false);
+                if (ChunkLoadView.anyPending(dimension, picked.chunks)) {
+                    ChunkLoadView.pick(dimension, picked.chunks, true, true, false);
                 }
-                if (ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), pickSelection) > 0) {
-                    deleteChunks(dimension, new ArrayList<>(pickSelection), Config.chunkload3d.get());
+                if (ChunkLoadView.countOnMap(MapManager.INSTANCE.getViewMap(), picked.chunks) > 0) {
+                    deleteChunks(dimension, new ArrayList<>(picked.chunks), Config.chunkload3d.get());
                 }
                 break;
             default:
                 break;
         }
-        pickSelection.clear();
     }
 
     private void deleteChunks(int dimension, List<Long> chunks, boolean with3d) {
@@ -4282,64 +4239,22 @@ public class GuiWorldMap extends ScaledScreen {
         if (!ctrl && !shift) {
             return false;
         }
-        if (button == 0) {
-            claimAction = ctrl && shift ? ClaimsLayer.CLAIM_AND_LOAD : ctrl ? ClaimsLayer.CLAIM : ClaimsLayer.LOAD;
-        } else {
-            claimAction = ctrl && shift ? ClaimsLayer.UNLOAD_AND_UNCLAIM
-                : ctrl ? ClaimsLayer.UNCLAIM : ClaimsLayer.UNLOAD;
-        }
-        claimButton = button;
-        claimStartX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
-        claimStartZ = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
-        claimEndX = Integer.MIN_VALUE;
-        updateClaimRectangle(claimStartX, claimStartZ);
+        int action = button == 0 ? ctrl && shift ? ClaimsLayer.CLAIM_AND_LOAD : ctrl ? ClaimsLayer.CLAIM : ClaimsLayer.LOAD
+            : ctrl && shift ? ClaimsLayer.UNLOAD_AND_UNCLAIM : ctrl ? ClaimsLayer.UNCLAIM : ClaimsLayer.UNLOAD;
+        moveClaim(mouseX, mouseY, button, action);
         return true;
     }
 
-    /** Called every frame: adds the chunks under the mouse, and finishes when the button was released. */
-    private void updateClaimPaint(int mouseX, int mouseY) {
-        if (mouseX == NO_MOUSE || mouseY == NO_MOUSE) return;
-        if (claimButton < 0) {
-            return;
-        }
-        int chunkX = MathHelper.floor_double(camera.centerX + (mouseX - width / 2.0) / camera.scale) >> 4;
-        int chunkZ = MathHelper.floor_double(camera.centerZ + (mouseY - height / 2.0) / camera.scale) >> 4;
-        updateClaimRectangle(chunkX, chunkZ);
+    private void moveClaim(int mouseX, int mouseY, int button, int action) {
+        if (!MapLayers.query(Mods.Addon.CLAIMS, () -> {
+            moveSelection(claimTool, mouseX, mouseY, button, action);
+            return true;
+        }, false)) claimTool.cancel();
     }
 
-    /** Selects every fitting chunk in the rectangle from the start chunk to the given one. */
-    private void updateClaimRectangle(int endX, int endZ) {
-        if (endX == claimEndX && endZ == claimEndZ) {
-            return;
-        }
-        claimEndX = endX;
-        claimEndZ = endZ;
-        claimSelection.clear();
-        int dimension = mc.theWorld.provider.dimensionId;
-        // Capped so a huge accidental drag can't send thousands of chunks: from the start, whichever way it goes.
-        int limitX = ChunkLoadView.clampEnd(claimStartX, endX, CLAIM_MAX_SIDE);
-        int limitZ = ChunkLoadView.clampEnd(claimStartZ, endZ, CLAIM_MAX_SIDE);
-        int minX = Math.min(claimStartX, limitX), maxX = Math.max(claimStartX, limitX);
-        int minZ = Math.min(claimStartZ, limitZ), maxZ = Math.max(claimStartZ, limitZ);
-        MapLayers.run(Mods.Addon.CLAIMS, () -> {
-            for (int chunkX = minX; chunkX <= maxX; chunkX++) {
-                for (int chunkZ = minZ; chunkZ <= maxZ; chunkZ++) {
-                    if (ClaimsLayer.accepts(claimAction, chunkX, chunkZ, dimension)) {
-                        claimSelection.add(ClaimsLayer.pack(chunkX, chunkZ));
-                    }
-                }
-            }
-        });
-    }
-
-    private void finishClaimPaint() {
-        if (claimButton < 0) {
-            return;
-        }
-        claimButton = -1;
-        int action = claimAction;
-        List<Long> selection = new ArrayList<>(claimSelection);
-        claimSelection.clear();
+    private void finishClaimPaint(SelectionTool.Result claim) {
+        int action = claim.action;
+        List<Long> selection = new ArrayList<>(claim.chunks);
         if (selection.size() > 10 && (action == ClaimsLayer.UNCLAIM || action == ClaimsLayer.UNLOAD
             || action == ClaimsLayer.UNLOAD_AND_UNCLAIM)) {
             int dimension = viewDimension();
@@ -4381,7 +4296,7 @@ public class GuiWorldMap extends ScaledScreen {
             menu = null;
             return;
         }
-        if ((pickButton >= 0 || claimButton >= 0) && keyCode == Keyboard.KEY_ESCAPE) {
+        if ((areaTool.active() || claimTool.active()) && keyCode == Keyboard.KEY_ESCAPE) {
             cancelDrags();
             return;
         }

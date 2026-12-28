@@ -109,7 +109,7 @@ public final class ChunkLoadServer {
          * Chunks picked on the world map ({@link #pack}), or null: then only they are mapped, and loaded with the
          * ring of chunks around them that the game needs to finish them (trees, ores).
          */
-        java.util.Set<Long> selected;
+        ChunkSet selected;
         /**
          * The last pick of the player's map in it ({@link ShareNetwork.LoadChunks#seq}), told back when it ends so the
          * map stops showing those chunks queued. All picks for a job of the commands or one taken up after a restart.
@@ -124,7 +124,7 @@ public final class ChunkLoadServer {
         }
 
         Job(UUID player, int dimension, int centerX, int centerZ, int radius, boolean with3d, int id, long started,
-            int batch, boolean savedOnly, boolean full, java.util.Set<Long> selected) {
+            int batch, boolean savedOnly, boolean full, ChunkSet selected) {
             this.player = player;
             this.dimension = dimension;
             this.centerX = centerX;
@@ -185,11 +185,11 @@ public final class ChunkLoadServer {
         /** A picked chunks job's batches: those holding a picked chunk, nearest first. */
         void selectionOrder() {
             java.util.Set<Long> cells = new java.util.HashSet<>();
-            for (long chunk : selected) {
+            selected.forEach(chunk -> {
                 int i = Math.floorDiv(unpackX(chunk) - centerX + batch / 2, batch);
                 int j = Math.floorDiv(unpackZ(chunk) - centerZ + batch / 2, batch);
                 cells.add(((long) i << 32) | (j & 0xFFFFFFFFL));
-            }
+            });
             orderCells(cells);
             total = selected.size();
         }
@@ -844,7 +844,7 @@ public final class ChunkLoadServer {
             return;
         }
         lastSeq.put(player.getUniqueID(), Math.max(seqOf(player), message.seq));
-        java.util.Set<Long> chunks = new java.util.LinkedHashSet<>();
+        ChunkSet chunks = new ChunkSet();
         if (old != null && old.selected != null && old.dimension == player.dimension && old.order != null) {
             // What the old job hasn't mapped yet: the batch being done and those after it.
             for (int n = old.index; n < old.batches(); n++) {
@@ -884,10 +884,7 @@ public final class ChunkLoadServer {
         // Nothing generated if these picks and those still waiting are all from the world's saved chunks.
         boolean savedOnly = message.savedOnly && (old == null || old.selected == null || old.savedOnly);
         int cx = (int) Math.floor(player.posX) >> 4, cz = (int) Math.floor(player.posZ) >> 4;
-        int radius = 1;
-        for (long chunk : chunks) {
-            radius = Math.max(radius, Math.max(Math.abs(unpackX(chunk) - cx), Math.abs(unpackZ(chunk) - cz)));
-        }
+        int radius = chunks.radius(cx, cz);
         Job job = new Job(
             player.getUniqueID(),
             player.dimension,
@@ -1556,7 +1553,8 @@ public final class ChunkLoadServer {
                     tag.hasKey("batch") ? tag.getInteger("batch") : DEFAULT_BATCH,
                     tag.getBoolean("savedOnly"),
                     tag.getBoolean("full"),
-                    picked(tag.getIntArray("picked")));
+                    tag.hasKey("pickedRegions") ? ChunkSet.read(tag.getIntArray("pickedRegions"))
+                        : ChunkSet.legacy(tag.getIntArray("picked")));
                 job.ownerName = tag.getString("ownerName");
                 job.index = tag.getInteger("index");
                 job.done = tag.getLong("done");
@@ -1609,13 +1607,7 @@ public final class ChunkLoadServer {
             tag.setBoolean("savedOnly", job.savedOnly);
             tag.setBoolean("full", job.full);
             if (job.selected != null) {
-                int[] picked = new int[job.selected.size() * 2];
-                int n = 0;
-                for (long chunk : job.selected) {
-                    picked[n++] = unpackX(chunk);
-                    picked[n++] = unpackZ(chunk);
-                }
-                tag.setIntArray("picked", picked);
+                tag.setIntArray("pickedRegions", job.selected.snapshot());
             }
             tag.setInteger("index", job.index);
             tag.setLong("done", job.done);
@@ -1628,18 +1620,6 @@ public final class ChunkLoadServer {
         } catch (IOException e) {
             WayFarMap.LOG.warn("Could not save " + file, e);
         }
-    }
-
-    /** The picked chunks saved with a job, or null for a job of the commands. */
-    private static java.util.Set<Long> picked(int[] saved) {
-        if (saved == null || saved.length < 2) {
-            return null;
-        }
-        java.util.Set<Long> chunks = new java.util.LinkedHashSet<>();
-        for (int n = 0; n + 1 < saved.length; n += 2) {
-            chunks.add(pack(saved[n], saved[n + 1]));
-        }
-        return chunks;
     }
 
     private static File file() {
